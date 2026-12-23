@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.coverage
+.venv/
+venv/
+.z_agenthub/
+z_agenthub.json
+*.log
+.DS_Store
+Thumbs.db
