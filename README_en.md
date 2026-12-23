@@ -106,7 +106,7 @@ flowchart TB
     LANG --> TOOLS
 ```
 
-- Agent clients such as PasAgent, CppAgent, CsharpAgent, TsAgent, GoAgent, RustAgent, and JavaAgent are independent repositories consuming Z-AgentHub; on the tooling side, `pascal_c_to_mcp` covers 26 target languages. These are different dimensions.
+- Agent clients such as PasAgent, CppAgent, CsharpAgent, TsAgent, GoAgent, RustAgent, JavaAgent, PythonAgent, and RubyAgent are independent repositories consuming Z-AgentHub; on the tooling side, `pascal_c_to_mcp` covers 26 target languages. These are different dimensions.
 
 ## Agent Loop
 
@@ -143,7 +143,7 @@ flowchart LR
 
 ## LingoFuse Server
 
-Z-AgentHub itself is a LingoFuse server. `src/hub_lf_server.py` wraps the hub as a native LingoFuse IPC service. Concrete Pascal, C++, C#, TypeScript, Go, Rust, and Java client projects stay outside this repository and connect through the same protocol.
+Z-AgentHub itself is a LingoFuse server. `src/hub_lf_server.py` wraps the hub as a native LingoFuse IPC service. Concrete Pascal, C++, C#, TypeScript, Go, Rust, Java, Python, and Ruby client projects stay outside this repository and connect through the same protocol.
 
 ```mermaid
 flowchart LR
@@ -155,6 +155,8 @@ flowchart LR
         GO["GoAgent"]
         RU["RustAgent"]
         JA["JavaAgent"]
+        PY["PythonAgent"]
+        RB["RubyAgent"]
     end
     subgraph LF["LingoFuse native IPC"]
         EP["endpoint: ipc:z_agenthub"]
@@ -172,6 +174,8 @@ flowchart LR
     GO --> EP
     RU --> EP
     JA --> EP
+    PY --> EP
+    RB --> EP
     EP --> APP
     APP --> API
     API --> RT

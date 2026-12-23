@@ -1,6 +1,6 @@
 # Multilingual Client Integration
 
-Z-AgentHub is a LingoFuse server, not a client bundle. PasAgent, CppAgent, CsharpAgent, TsAgent, GoAgent, RustAgent, JavaAgent, and other clients are independent projects that connect to one Z-AgentHub instance through the same protocol.
+Z-AgentHub is a LingoFuse server, not a client bundle. PasAgent, CppAgent, CsharpAgent, TsAgent, GoAgent, RustAgent, JavaAgent, PythonAgent, RubyAgent, and other clients are independent projects that connect to one Z-AgentHub instance through the same protocol.
 
 ## Official Client Repositories
 
@@ -12,6 +12,8 @@ Z-AgentHub is a LingoFuse server, not a client bundle. PasAgent, CppAgent, Cshar
 - Go: [LingoFuse-goAgent](https://github.com/PassByYou888/LingoFuse-goAgent)
 - Rust: [LingoFuse-rustAgent](https://github.com/PassByYou888/LingoFuse-rustAgent)
 - Java: [LingoFuse-javaAgent](https://github.com/PassByYou888/LingoFuse-javaAgent)
+- Python: [LingoFuse-pythonAgent](https://github.com/PassByYou888/LingoFuse-pythonAgent)
+- Ruby: [LingoFuse-rubyAgent](https://github.com/PassByYou888/LingoFuse-rubyAgent)
 
 All of them skip a private Python LLM/Agent service and use the unified `ipc:z_agenthub` / `ZAgentHub` LingoFuse JSON contract; sessions and tasks created by one language are shared with the others.
 
@@ -27,6 +29,8 @@ flowchart TB
         GO["GoAgent"]
         RU["RustAgent"]
         JA["JavaAgent"]
+        PY["PythonAgent"]
+        RB["RubyAgent"]
     end
     subgraph BIND["Client LingoFuse bindings"]
         P1["Pascal binding"]
@@ -36,6 +40,8 @@ flowchart TB
         P5["Go binding"]
         P6["Rust binding"]
         P7["Java binding"]
+        P8["Python binding"]
+        P9["Ruby binding"]
     end
     subgraph SERVER["Z-AgentHub server"]
         EP["ipc:z_agenthub"]
@@ -49,6 +55,8 @@ flowchart TB
     GO --> P5 --> EP
     RU --> P6 --> EP
     JA --> P7 --> EP
+    PY --> P8 --> EP
+    RB --> P9 --> EP
     EP --> APP --> HUB
 ```
 
