@@ -6,7 +6,7 @@
 
 - Name: Z-AgentHub
 - Chinese name: Z 智能体应用中枢
-- Version: 1.1.0
+- Version: 1.1.1
 - Runtime: Python 3.10 or newer, core uses only the standard library
 - License: MIT
 - GitHub: https://github.com/PassByYou888/Z-AgentHub

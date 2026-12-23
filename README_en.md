@@ -1,16 +1,20 @@
-![Z-AgentHub](assets/z-agenthub-banner.svg)
+![Z-AgentHub](assets/z-agenthub-banner-v111.svg)
 
 # Z-AgentHub
 
 **Mature Python Agent Hub & LingoFuse Agent Server**
 
-Z-AgentHub is a mature, directly runnable Python agent runtime delivered through nine completed engineering stages. It includes a full agent loop, unified model providers and relay gateway, image multimodal input, persistent chat sessions, DAG orchestration, sub-agents, triggers, MCP server, authentication and audit, evaluation and operations. It is also a native LingoFuse server that exposes one stable JSON call surface to independent Pascal, C++, C#, and other multilingual agent clients; on the tooling side, LingoFuse-Tools `pascal_c_to_mcp` covers MCP tool provider generation for 26 target languages.
+Z-AgentHub is a mature, directly runnable Python agent runtime delivered through nine completed engineering stages. It includes a full agent loop, unified model providers and relay gateway, image multimodal input, persistent chat sessions, DAG orchestration, sub-agents, triggers, MCP server, authentication and audit, evaluation and operations. It is also a native LingoFuse server that exposes one stable JSON call surface to independent Pascal, C++, C#, and other agent clients. **On the tool-integration side, LingoFuse-Tools `pascal_c_to_mcp` covers MCP tool provider generation for 26 target languages**: Pascal, Python, C++, C#, Rust, Node.js, TypeScript, Go, Java, Kotlin, Ruby, Dart, Swift, Zig, Nim, VB.NET, Elixir, Erlang, Julia, R, Fortran, Lean 4, Gleam, MoonBit, V, and Odin.
 
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
-![Version 1.1.0](https://img.shields.io/badge/version-1.1.0-0b6bcb)
+![Version 1.1.1](https://img.shields.io/badge/version-1.1.1-0b6bcb)
 ![Tests 110/110](https://img.shields.io/badge/tests-110%2F110-2e7d32)
 ![License MIT](https://img.shields.io/badge/license-MIT-yellow)
 ![MCP Languages 26](https://img.shields.io/badge/MCP%20languages-26-0b6bcb)
+
+> **All 26 MCP target languages at a glance**: Pascal, Python, C++, C#, Rust, Node.js, TypeScript, Go, Java, Kotlin, Ruby, Dart, Swift, Zig, Nim, VB.NET, Elixir, Erlang, Julia, R, Fortran, Lean 4, Gleam, MoonBit, V, Odin.
+
+![Z-AgentHub 26-language MCP provider coverage](assets/z-agenthub-languages-v111.svg)
 
 > **Maturity statement**: Z-AgentHub is not a toy demo or a single-turn chat shell. It turns model calls into a runtime that can host multi-client workloads: nine stages are implemented, core paths are covered by contract, integration, and native LingoFuse IPC tests, and the default runtime needs no third-party Python packages.
 
@@ -23,7 +27,7 @@ Z-AgentHub is a mature, directly runnable Python agent runtime delivered through
 - **Two protocol exits**: HTTP/OpenAI-compatible API and MCP Server, plus the new native LingoFuse IPC server.
 - **Verified engineering**: 110 tests pass, including a real LingoFuse IPC round trip.
 
-![Z-AgentHub maturity overview](assets/z-agenthub-maturity.svg)
+![Z-AgentHub maturity overview](assets/z-agenthub-maturity-v111.svg)
 
 ### Capability Matrix
 
@@ -58,7 +62,7 @@ Z-AgentHub is a mature, directly runnable Python agent runtime delivered through
 
 ```mermaid
 flowchart TB
-    subgraph Clients["Multilingual client ecosystem"]
+    subgraph Clients["Agent clients (independent repos)"]
         A["PasAgent client"]
         B["C++ Agent client"]
         C["C# Agent client"]
@@ -80,6 +84,7 @@ flowchart TB
         OAI["OpenAI-compatible"]
         TOOLS["Tools / MCP client"]
     end
+    LANG["26-language MCP providers<br/>pascal_c_to_mcp → Beacon ipc:agent"]
     A --> LF
     B --> LF
     C --> LF
@@ -95,7 +100,10 @@ flowchart TB
     PROV --> DS
     PROV --> OAI
     LOOP --> TOOLS
+    LANG --> TOOLS
 ```
+
+- Agent clients such as PasAgent, CppAgent, and CsharpAgent are independent repositories consuming Z-AgentHub; on the tooling side, `pascal_c_to_mcp` covers 26 target languages. These are different dimensions.
 
 ## Agent Loop
 
@@ -198,8 +206,6 @@ flowchart LR
 ## 26-Language MCP Provider Ecosystem
 
 The tool-integration language ceiling of Z-AgentHub is set by the `src/pascal_c_to_mcp` generator in [LingoFuse-Tools](https://github.com/PassByYou888/LingoFuse-Tools): one Pascal unit or C header declaration can emit MCP tool providers in any supported target language; providers register their tools through Beacon endpoint `ipc:agent` and are called by Z-AgentHub. The current GitHub `main` covers **26 target languages**.
-
-![Z-AgentHub 26-language MCP provider coverage](assets/z-agenthub-languages.svg)
 
 ```mermaid
 flowchart LR

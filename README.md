@@ -1,16 +1,20 @@
-![Z-AgentHub](assets/z-agenthub-banner.svg)
+![Z-AgentHub](assets/z-agenthub-banner-v111.svg)
 
 # Z-AgentHub
 
 **Z 智能体应用中枢（LingoFuse Agent Server & Python Agent Hub）**
 
-一个已经完成九阶段建设、可直接运行的成熟 Python 智能体运行时：内置完整智能体主循环、多模型 Provider 与中转站、图像多模态、多轮会话、任务编排、多智能体协作、MCP Server、鉴权与审计、评测与运营能力，同时原生提供 LingoFuse 服务端接口，供 Pascal、C++、C# 等多语言 Agent 客户端统一接入；工具侧经 LingoFuse-Tools 的 `pascal_c_to_mcp` 已覆盖 26 种目标语言的 MCP 工具提供者生成。
+一个已经完成九阶段建设、可直接运行的成熟 Python 智能体运行时：内置完整智能体主循环、多模型 Provider 与中转站、图像多模态、多轮会话、任务编排、多智能体协作、MCP Server、鉴权与审计、评测与运营能力，同时原生提供 LingoFuse 服务端接口，供 Pascal、C++、C# 等 Agent 客户端统一接入。**工具接入语言侧，经 LingoFuse-Tools 的 `pascal_c_to_mcp` 已覆盖 26 种目标语言的 MCP 工具提供者生成**：Pascal、Python、C++、C#、Rust、Node.js、TypeScript、Go、Java、Kotlin、Ruby、Dart、Swift、Zig、Nim、VB.NET、Elixir、Erlang、Julia、R、Fortran、Lean 4、Gleam、MoonBit、V、Odin。
 
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
-![Version 1.1.0](https://img.shields.io/badge/version-1.1.0-0b6bcb)
+![Version 1.1.1](https://img.shields.io/badge/version-1.1.1-0b6bcb)
 ![Tests 110/110](https://img.shields.io/badge/tests-110%2F110-2e7d32)
 ![License MIT](https://img.shields.io/badge/license-MIT-yellow)
 ![MCP Languages 26](https://img.shields.io/badge/MCP%20languages-26-0b6bcb)
+
+> **26 种 MCP 目标语言一屏可见**：Pascal、Python、C++、C#、Rust、Node.js、TypeScript、Go、Java、Kotlin、Ruby、Dart、Swift、Zig、Nim、VB.NET、Elixir、Erlang、Julia、R、Fortran、Lean 4、Gleam、MoonBit、V、Odin。
+
+![Z-AgentHub 26 语言 MCP 工具提供者覆盖](assets/z-agenthub-languages-v111.svg)
 
 > **成熟度声明**：Z-AgentHub 不是概念 Demo，也不是单轮聊天壳。它把智能体应用从“调用模型”推进到“可承载多端业务的运行时”：九个建设阶段全部落地，核心路径有契约、集成与 LingoFuse 原生 IPC 测试覆盖，默认配置无外部 Python 依赖即可运行。
 
@@ -23,7 +27,7 @@
 - **双协议出口**：对外同时提供 HTTP/OpenAI 兼容 API 与 MCP Server，并新增原生 LingoFuse IPC 服务端。
 - **可验证工程**：110 项测试全部通过，包含真实 LingoFuse 原生 IPC 往返测试，不依赖演示型假数据。
 
-![Z-AgentHub 成熟度总览](assets/z-agenthub-maturity.svg)
+![Z-AgentHub 成熟度总览](assets/z-agenthub-maturity-v111.svg)
 
 ### 能力矩阵
 
@@ -58,7 +62,7 @@
 
 ```mermaid
 flowchart TB
-    subgraph Clients["多语言客户端生态"]
+    subgraph Clients["Agent 客户端（独立仓库示例）"]
         A["pasAgent 客户端"]
         B["C++ Agent 客户端"]
         C["C# Agent 客户端"]
@@ -80,6 +84,7 @@ flowchart TB
         OAI["OpenAI 兼容服务"]
         TOOLS["工具 / MCP 客户端"]
     end
+    LANG["26 语言 MCP 工具提供者<br/>pascal_c_to_mcp → Beacon ipc:agent"]
     A --> LF
     B --> LF
     C --> LF
@@ -95,7 +100,10 @@ flowchart TB
     PROV --> DS
     PROV --> OAI
     LOOP --> TOOLS
+    LANG --> TOOLS
 ```
+
+- Agent 客户端（PasAgent、CppAgent、CsharpAgent）是消费 Z-AgentHub 服务的独立仓库；工具提供者侧由 `pascal_c_to_mcp` 覆盖 26 种目标语言，两者不是同一维度。
 
 ## 智能体运行闭环
 
@@ -202,8 +210,6 @@ flowchart LR
 ## 26 语言 MCP 工具提供者生态
 
 Z-AgentHub 的工具接入语言上限由 [LingoFuse-Tools](https://github.com/PassByYou888/LingoFuse-Tools) 的 `src/pascal_c_to_mcp` 生成器决定：一份 Pascal 单元或 C 头文件声明，可生成目标语言的 MCP 工具提供者；提供者连接 Beacon 端点 `ipc:agent` 注册工具后，由 Z-AgentHub 统一调用。当前 GitHub 线上 `main` 已覆盖 **26 种目标语言**。
-
-![Z-AgentHub 26 语言 MCP 工具提供者覆盖](assets/z-agenthub-languages.svg)
 
 ```mermaid
 flowchart LR

@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List
 
-HUB_VERSION = "1.1.0"
+HUB_VERSION = "1.1.1"
 RISK_LEVELS = ("read", "write", "execute")
 
 MCP_PROVIDER_SOURCE = {

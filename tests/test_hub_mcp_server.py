@@ -125,7 +125,7 @@ class HubMCPServerTests(unittest.TestCase):
     # ------------------------------------------------------------- manifest
     def test_manifest_declares_mcp_server_capability(self):
         manifest = self.config.manifest()
-        self.assertEqual(manifest["hub_version"], "1.1.0")
+        self.assertEqual(manifest["hub_version"], "1.1.1")
         self.assertIn("mcp-server", manifest["interfaces"])
         self.assertIn("http-api", manifest["interfaces"])
         mcp_server = manifest["mcp_server"]
@@ -156,7 +156,7 @@ class HubMCPServerTests(unittest.TestCase):
         self.assertEqual(init["id"], 1)
         result = init["result"]
         self.assertEqual(result["protocolVersion"], "2024-11-05")
-        self.assertEqual(result["serverInfo"], {"name": "z-agenthub", "version": "1.1.0"})
+        self.assertEqual(result["serverInfo"], {"name": "z-agenthub", "version": "1.1.1"})
         self.assertFalse(result["capabilities"]["tools"]["listChanged"])
         self.assertFalse(result["capabilities"]["resources"]["listChanged"])
         self.assertFalse(result["capabilities"]["prompts"]["listChanged"])
@@ -297,7 +297,7 @@ class HubMCPServerTests(unittest.TestCase):
         content = manifest_read["result"]["contents"][0]
         self.assertEqual(content["mimeType"], "application/json")
         manifest_data = json.loads(content["text"])
-        self.assertEqual(manifest_data["hub_version"], "1.1.0")
+        self.assertEqual(manifest_data["hub_version"], "1.1.1")
         self.assertTrue(manifest_data["mcp_server"]["resources"])
 
         tools_read = _exchange(

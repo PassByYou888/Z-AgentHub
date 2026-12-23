@@ -12,7 +12,7 @@
   <rect width="1200" height="430" rx="24" fill="url(#card)" stroke="#c4dcf5"/>
   <rect x="0" y="0" width="1200" height="82" rx="24" fill="url(#head)"/>
   <rect x="0" y="48" width="1200" height="34" fill="url(#head)"/>
-  <text x="38" y="51" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="800">Z-AgentHub 1.1.0 · Runtime Maturity Snapshot</text>
+  <text x="38" y="51" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="800">Z-AgentHub 1.1.1 · Runtime Maturity Snapshot</text>
   <text x="1162" y="51" text-anchor="end" fill="#8fd3ff" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600">Mature Agent · Not a Demo</text>
 
   <g font-family="Segoe UI, Arial, sans-serif">
@@ -30,7 +30,7 @@
 
     <rect x="892" y="108" width="274" height="106" rx="16" fill="#0b2545" stroke="#0b2545"/>
     <text x="912" y="146" fill="#8fd3ff" font-size="15" font-weight="700">VERSION</text>
-    <text x="912" y="190" fill="#ffe6a7" font-size="34" font-weight="800">v1.1.0</text>
+    <text x="912" y="190" fill="#ffe6a7" font-size="34" font-weight="800">v1.1.1</text>
   </g>
 
   <g font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">
