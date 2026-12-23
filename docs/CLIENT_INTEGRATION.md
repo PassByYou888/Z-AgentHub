@@ -1,6 +1,6 @@
 # 多语言客户端接入
 
-Z-AgentHub 是 LingoFuse 服务端，不是客户端集合。PasAgent、CppAgent、CsharpAgent、TsAgent、GoAgent 等多语言客户端作为独立项目维护，通过相同协议连接同一个 Z-AgentHub 实例。
+Z-AgentHub 是 LingoFuse 服务端，不是客户端集合。PasAgent、CppAgent、CsharpAgent、TsAgent、GoAgent、RustAgent、JavaAgent 等多语言客户端作为独立项目维护，通过相同协议连接同一个 Z-AgentHub 实例。
 
 ## 官方客户端仓库
 
@@ -10,6 +10,8 @@ Z-AgentHub 是 LingoFuse 服务端，不是客户端集合。PasAgent、CppAgent
 - C# / .NET：[LingoFuse-csharpAgent](https://github.com/PassByYou888/LingoFuse-csharpAgent)
 - TypeScript：[LingoFuse-tsAgent](https://github.com/PassByYou888/LingoFuse-tsAgent)
 - Go：[LingoFuse-goAgent](https://github.com/PassByYou888/LingoFuse-goAgent)
+- Rust：[LingoFuse-rustAgent](https://github.com/PassByYou888/LingoFuse-rustAgent)
+- Java：[LingoFuse-javaAgent](https://github.com/PassByYou888/LingoFuse-javaAgent)
 
 以上客户端都不再自建 Python LLM/Agent 服务，只通过统一的 `ipc:z_agenthub` / `ZAgentHub` LingoFuse JSON 契约接入；任一语言创建的会话与任务可被其他语言客户端共享。
 
@@ -23,6 +25,8 @@ flowchart TB
         CS["CsharpAgent"]
         TS["TsAgent"]
         GO["GoAgent"]
+        RU["RustAgent"]
+        JA["JavaAgent"]
     end
     subgraph BIND["客户端 LingoFuse 绑定"]
         P1["Pascal 绑定"]
@@ -30,6 +34,8 @@ flowchart TB
         P3["C# 绑定"]
         P4["TypeScript 绑定"]
         P5["Go 绑定"]
+        P6["Rust 绑定"]
+        P7["Java 绑定"]
     end
     subgraph SERVER["Z-AgentHub 服务端"]
         EP["ipc:z_agenthub"]
@@ -41,6 +47,8 @@ flowchart TB
     CS --> P3 --> EP
     TS --> P4 --> EP
     GO --> P5 --> EP
+    RU --> P6 --> EP
+    JA --> P7 --> EP
     EP --> APP --> HUB
 ```
 
