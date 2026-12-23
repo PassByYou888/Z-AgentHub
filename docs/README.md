@@ -8,6 +8,7 @@ flowchart LR
     HOME --> LF["LingoFuse 服务端"]
     HOME --> CLIENT["多语言客户端接入"]
     HOME --> DEP["部署与安全"]
+    HOME --> GUI["原生桌面控制台"]
     LF --> CLIENT
     ARCH --> LF
     ARCH --> DEP
@@ -19,6 +20,7 @@ flowchart LR
 | [LINGOFUSE_SERVER](LINGOFUSE_SERVER.md) | LF 服务契约、API、26 语言 MCP 覆盖与错误信封 | 客户端与集成开发者 |
 | [CLIENT_INTEGRATION](CLIENT_INTEGRATION.md) | PasAgent、CppAgent、CsharpAgent 与 MCP provider 接入 | 多语言客户端作者 |
 | [DEPLOYMENT](DEPLOYMENT.md) | 配置、鉴权、网络、运维与排错 | 部署与运维人员 |
+| [DESKTOP_GUI](DESKTOP_GUI.md) | Lazarus + FPC 原生桌面控制台、点击路径与构建 | 桌面用户、界面开发者 |
 
 ## 最小验证路径
 
@@ -26,6 +28,7 @@ flowchart LR
 - 运行全量测试：`python -X utf8 -m unittest discover -s tests`。
 - 用 `--once` 验证 LingoFuse 服务端：`python src/hub_lf_server.py --config z_agenthub.json --once`。
 - 按客户端接入文档连接第一个多语言客户端。
+- 阅读原生桌面控制台文档，使用 `pmmake pmmake.pms --build --mode=Release` 构建并运行 `bin\ZAgentHub.Desktop.exe`。
 
 ## 相关入口
 

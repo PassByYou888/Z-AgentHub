@@ -4,7 +4,7 @@
 
 **Mature Python Agent Hub & LingoFuse Agent Server**
 
-Z-AgentHub is a mature, directly runnable Python agent runtime delivered through nine completed engineering stages. It includes a full agent loop, unified model providers and relay gateway, image multimodal input, persistent chat sessions, DAG orchestration, sub-agents, triggers, MCP server, authentication and audit, evaluation and operations. It is also a native LingoFuse server that exposes one stable JSON call surface to independent Pascal, C++, C#, TypeScript, Go, and other agent clients. **On the tool-integration side, LingoFuse-Tools `pascal_c_to_mcp` covers MCP tool provider generation for 26 target languages**: Pascal, Python, C++, C#, Rust, Node.js, TypeScript, Go, Java, Kotlin, Ruby, Dart, Swift, Zig, Nim, VB.NET, Elixir, Erlang, Julia, R, Fortran, Lean 4, Gleam, MoonBit, V, and Odin.
+Z-AgentHub is a mature, directly runnable Python agent runtime delivered through nine completed engineering stages. It includes a full agent loop, unified model providers and relay gateway, image multimodal input, persistent chat sessions, DAG orchestration, sub-agents, triggers, MCP server, authentication and audit, evaluation and operations. It is also a native LingoFuse server that exposes one stable JSON call surface to independent Pascal, C++, C#, TypeScript, Go, and other agent clients, and it ships a native Lazarus + FPC desktop console for one-click deploy/start/stop, status and logs, live chat, and configuration editing. **On the tool-integration side, LingoFuse-Tools `pascal_c_to_mcp` covers MCP tool provider generation for 26 target languages**: Pascal, Python, C++, C#, Rust, Node.js, TypeScript, Go, Java, Kotlin, Ruby, Dart, Swift, Zig, Nim, VB.NET, Elixir, Erlang, Julia, R, Fortran, Lean 4, Gleam, MoonBit, V, and Odin.
 
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![Version 1.1.1](https://img.shields.io/badge/version-1.1.1-0b6bcb)
@@ -43,6 +43,7 @@ Z-AgentHub is a mature, directly runnable Python agent runtime delivered through
 | Protocol exits | HTTP, OpenAI-compatible, MCP, LingoFuse | `relay_server.py`, `hub_lf_server.py` | Done |
 | Evaluation | Metrics, tracing, reports, quality gate | `hub_eval.py` | Done |
 | Multilingual and MCP | 26 languages via pascal_c_to_mcp generator | `pascal_c_to_mcp`, separate clients | 26-language generation |
+| Native desktop console | Lazarus + FPC LCL GUI | `desktop/` | Done |
 
 ### Nine-Stage Delivery Record
 
@@ -53,7 +54,7 @@ Z-AgentHub is a mature, directly runnable Python agent runtime delivered through
 | 3 | Hub tools, permission, audit, reload | Hub core | Done |
 | 4 | Gateway retry, fallback, rate limit, tokens | Gateway | Done |
 | 5 | DAG orchestration, sub-agents, triggers | Orchestration API | Done |
-| 6 | TUI, Web console, auth service | Multi-client UI | Done |
+| 6 | TUI, Web, desktop console, auth | Multi-client UI | Done |
 | 7 | Evaluation, tracing, reports, gates | Operations API | Done |
 | 8 | Persistent multi-turn sessions | Session API | Done |
 | 9 | Real-time events, MCP resources and prompts | SSE/RPC | Done |
@@ -300,11 +301,27 @@ Run tests:
 python -X utf8 -m unittest discover -s tests
 ```
 
+### Native Desktop Console (Lazarus + FPC)
+
+`desktop/` provides a native LCL GUI for daily use without typing commands: click “一键部署并启动” to check and start the local service, chat with the agent on “智能对话”, and inspect live logs or edit `z_agenthub.json` on “服务日志” / “设置”.
+
+![Z-AgentHub native desktop console](docs/images/desktop-gui-overview.png)
+
+Build and run:
+
+```powershell
+pmmake pmmake.pms --build --mode=Release
+.\bin\ZAgentHub.Desktop.exe
+```
+
+See [Native Desktop Console](docs/DESKTOP_GUI_en.md) for click paths, configuration policy, and real-run screenshots.
+
 ## Repository Layout
 
 - `src/`: 26 Python core modules for the agent, providers, relay, hub, and LingoFuse server.
 - `src/lingofuse/`: bundled LingoFuse Python runtime bindings and JSON repair utility.
 - `src/console_assets/`: Web console static assets.
+- `desktop/`: native Lazarus + FPC desktop console sources (Form Designer `.lfm` plus `.pas` logic) and the `pmmake.pms`-generated project file.
 - `tests/`: 12 test modules covering core, gateway, orchestration, sessions, security, MCP, and LF IPC.
 - `benchmarks/`: repeatable smoke benchmark inputs.
 - `docs/`: architecture, LingoFuse server, client integration, deployment, and navigation docs.
@@ -317,6 +334,7 @@ python -X utf8 -m unittest discover -s tests
 - [LingoFuse Server API](docs/LINGOFUSE_SERVER_en.md)
 - [Multilingual Client Integration](docs/CLIENT_INTEGRATION_en.md)
 - [Deployment and Security](docs/DEPLOYMENT_en.md)
+- [Native Desktop Console](docs/DESKTOP_GUI_en.md)
 - [Documentation Index](docs/README.md)
 - [中文 README](README.md)
 

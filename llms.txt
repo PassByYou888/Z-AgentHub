@@ -8,6 +8,7 @@
 - Chinese name: Z 智能体应用中枢
 - Version: 1.1.1
 - Runtime: Python 3.10 or newer, core uses only the standard library
+- Desktop console: Lazarus 4.8 + FPC 3.2.2 native LCL GUI in desktop/ (one-click deploy/start/stop, live chat, logs, config editor)
 - License: MIT
 - GitHub: https://github.com/PassByYou888/Z-AgentHub
 - Gitee: https://gitee.com/passbyyou888/Z-AgentHub
@@ -73,11 +74,20 @@ python src/hub_lf_server.py --config z_agenthub.json --once
 python -X utf8 -m unittest discover -s tests
 ```
 
+Desktop console (Lazarus + FPC):
+
+```powershell
+pmmake pmmake.pms --build --mode=Release
+.\bin\ZAgentHub.Desktop.exe
+```
+
 ## Documentation Map
 
 - [README (Chinese)](README.md)
 - [README (English)](README_en.md)
 - [Documentation index](docs/README.md)
+- [Native desktop console (Chinese)](docs/DESKTOP_GUI.md)
+- [Native desktop console (English)](docs/DESKTOP_GUI_en.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [LingoFuse server](docs/LINGOFUSE_SERVER.md)
 - [Client integration](docs/CLIENT_INTEGRATION.md)

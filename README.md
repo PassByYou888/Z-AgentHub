@@ -4,7 +4,7 @@
 
 **Z 智能体应用中枢（LingoFuse Agent Server & Python Agent Hub）**
 
-一个已经完成九阶段建设、可直接运行的成熟 Python 智能体运行时：内置完整智能体主循环、多模型 Provider 与中转站、图像多模态、多轮会话、任务编排、多智能体协作、MCP Server、鉴权与审计、评测与运营能力，同时原生提供 LingoFuse 服务端接口，供 Pascal、C++、C#、TypeScript、Go 等 Agent 客户端统一接入。**工具接入语言侧，经 LingoFuse-Tools 的 `pascal_c_to_mcp` 已覆盖 26 种目标语言的 MCP 工具提供者生成**：Pascal、Python、C++、C#、Rust、Node.js、TypeScript、Go、Java、Kotlin、Ruby、Dart、Swift、Zig、Nim、VB.NET、Elixir、Erlang、Julia、R、Fortran、Lean 4、Gleam、MoonBit、V、Odin。
+一个已经完成九阶段建设、可直接运行的成熟 Python 智能体运行时：内置完整智能体主循环、多模型 Provider 与中转站、图像多模态、多轮会话、任务编排、多智能体协作、MCP Server、鉴权与审计、评测与运营能力，同时原生提供 LingoFuse 服务端接口，供 Pascal、C++、C#、TypeScript、Go 等 Agent 客户端统一接入；并提供 Lazarus + FPC 原生桌面控制台，一键完成部署、启停、状态日志、实时对话与配置编辑。**工具接入语言侧，经 LingoFuse-Tools 的 `pascal_c_to_mcp` 已覆盖 26 种目标语言的 MCP 工具提供者生成**：Pascal、Python、C++、C#、Rust、Node.js、TypeScript、Go、Java、Kotlin、Ruby、Dart、Swift、Zig、Nim、VB.NET、Elixir、Erlang、Julia、R、Fortran、Lean 4、Gleam、MoonBit、V、Odin。
 
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![Version 1.1.1](https://img.shields.io/badge/version-1.1.1-0b6bcb)
@@ -43,6 +43,7 @@
 | 协议出口 | HTTP、OpenAI 兼容、MCP、LingoFuse | `relay_server.py`、`hub_lf_server.py` | 已落地 |
 | 运营与评测 | 指标、追踪、报告、质量门 | `hub_eval.py` | 已落地 |
 | 多语言与 MCP | 26 种语言可经 pascal_c_to_mcp 生成 MCP 工具提供者 | `pascal_c_to_mcp`、独立客户端仓 | 26 语言生成覆盖 |
+| 原生桌面控制台 | Lazarus + FPC LCL 图形界面，一键部署/对话/日志/配置 | `desktop/` | 已落地 |
 
 ### 九阶段建设记录
 
@@ -53,7 +54,7 @@
 | 3 | Hub 工具注册、权限、审计、热重载 | 中枢核心 | 完成 |
 | 4 | 模型网关重试、回退、限流、令牌统计 | 网关层 | 完成 |
 | 5 | DAG 编排、子智能体、触发器 | 编排 API | 完成 |
-| 6 | TUI、Web 控制台、鉴权服务 | 多端交互 | 完成 |
+| 6 | TUI、Web 控制台、原生桌面控制台、鉴权服务 | 多端交互 | 完成 |
 | 7 | 评测、追踪、报告、质量门 | 运营 API | 完成 |
 | 8 | 多轮会话持久化 | 会话 API | 完成 |
 | 9 | 实时事件流、MCP 资源与提示 | SSE/RPC | 完成 |
@@ -308,11 +309,27 @@ python src/hub_lf_server.py --config z_agenthub.json
 python -X utf8 -m unittest discover -s tests
 ```
 
+### 原生桌面控制台（Lazarus + FPC）
+
+`desktop/` 提供原生 LCL 图形界面，适合不想敲命令的日常使用：启动后点“一键部署并启动”即可检查和启动本地服务，在“智能对话”中直接发送消息并查看智能体回答，在“服务日志”和“设置”中查看实时输出与编辑 `z_agenthub.json`。
+
+![Z-AgentHub 原生桌面控制台](docs/images/desktop-gui-overview.png)
+
+构建与运行：
+
+```powershell
+pmmake pmmake.pms --build --mode=Release
+.\bin\ZAgentHub.Desktop.exe
+```
+
+详细按钮路径、配置策略与实跑截图见 [原生桌面控制台](docs/DESKTOP_GUI.md)。
+
 ## 目录结构
 
 - `src/`：26 个 Python 核心模块，含智能体核心、Provider、中转站、应用中枢与 LingoFuse 服务端。
 - `src/lingofuse/`：随仓库提供的 LingoFuse Python 运行时绑定与 JSON 修复工具。
 - `src/console_assets/`：Web 控制台静态资源。
+- `desktop/`：Lazarus + FPC 原生桌面控制台源码（Form Designer `.lfm` 与业务 `.pas`）及 `pmmake.pms` 生成的工程文件。
 - `tests/`：12 个测试模块，覆盖核心、网关、编排、会话、安全、MCP 与 LingoFuse IPC。
 - `benchmarks/`：可重复的烟雾测试基准输入。
 - `docs/`：架构、LingoFuse 服务端、客户端接入、部署与导航文档。
@@ -325,6 +342,7 @@ python -X utf8 -m unittest discover -s tests
 - [LingoFuse 服务端接口](docs/LINGOFUSE_SERVER.md)
 - [多语言客户端接入](docs/CLIENT_INTEGRATION.md)
 - [部署与安全](docs/DEPLOYMENT.md)
+- [原生桌面控制台](docs/DESKTOP_GUI.md)
 - [文档总目录](docs/README.md)
 - [English README](README_en.md)
 

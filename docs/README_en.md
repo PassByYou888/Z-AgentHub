@@ -8,6 +8,7 @@ flowchart LR
     HOME --> LF["LingoFuse server"]
     HOME --> CLIENT["Client integration"]
     HOME --> DEP["Deployment and security"]
+    HOME --> GUI["Native desktop console"]
     LF --> CLIENT
     ARCH --> LF
     ARCH --> DEP
@@ -19,6 +20,7 @@ flowchart LR
 | [LINGOFUSE_SERVER](LINGOFUSE_SERVER_en.md) | LF contract, APIs, 26-language MCP coverage | Client and integration developers |
 | [CLIENT_INTEGRATION](CLIENT_INTEGRATION_en.md) | Clients and 26-language MCP providers | Multilingual client authors |
 | [DEPLOYMENT](DEPLOYMENT_en.md) | Config, auth, network, ops, troubleshooting | Deployment and ops teams |
+| [DESKTOP_GUI](DESKTOP_GUI_en.md) | Desktop console, build, paths | Desktop users and developers |
 
 ## Minimum Verification Path
 
@@ -26,6 +28,7 @@ flowchart LR
 - Run all tests: `python -X utf8 -m unittest discover -s tests`.
 - Check the LingoFuse server: `python src/hub_lf_server.py --config z_agenthub.json --once`.
 - Connect the first multilingual client following the integration guide.
+- Read the desktop console guide and build/run `bin\ZAgentHub.Desktop.exe` with `pmmake pmmake.pms --build --mode=Release`.
 
 ## Related Entries
 
