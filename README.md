@@ -1,0 +1,358 @@
+![Z-AgentHub](assets/z-agenthub-banner.svg)
+
+# Z-AgentHub
+
+**Z 智能体应用中枢（LingoFuse Agent Server & Python Agent Hub）**
+
+一个已经完成九阶段建设、可直接运行的成熟 Python 智能体运行时：内置完整智能体主循环、多模型 Provider 与中转站、图像多模态、多轮会话、任务编排、多智能体协作、MCP Server、鉴权与审计、评测与运营能力，同时原生提供 LingoFuse 服务端接口，供 Pascal、C++、C# 等多语言 Agent 客户端统一接入。
+
+![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
+![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-0b6bcb)
+![Tests 110/110](https://img.shields.io/badge/tests-110%2F110-2e7d32)
+![License MIT](https://img.shields.io/badge/license-MIT-yellow)
+
+> **成熟度声明**：Z-AgentHub 不是概念 Demo，也不是单轮聊天壳。它把智能体应用从“调用模型”推进到“可承载多端业务的运行时”：九个建设阶段全部落地，核心路径有契约、集成与 LingoFuse 原生 IPC 测试覆盖，默认配置无外部 Python 依赖即可运行。
+
+## 为什么说它是成熟智能体
+
+- **完整主循环**：模型决策、工具调用、观察回流、步数上限、终止条件、错误恢复和检查点形成闭环。
+- **多模态原生接入**：文本、图片 URL、Base64 图片可进入本地 Agent 与统一 Provider，兼容视觉模型。
+- **统一模型接入**：本地 LM Studio、DeepSeek、OpenAI 以及任意 OpenAI 兼容服务走同一套 Provider 层。
+- **完整应用中枢**：会话持久化、任务编排、子智能体、工作流 DAG、触发器、评测、审计、指标与 HTTP/TUI 控制台齐备。
+- **双协议出口**：对外同时提供 HTTP/OpenAI 兼容 API 与 MCP Server，并新增原生 LingoFuse IPC 服务端。
+- **可验证工程**：110 项测试全部通过，包含真实 LingoFuse 原生 IPC 往返测试，不依赖演示型假数据。
+
+![Z-AgentHub 成熟度总览](assets/z-agenthub-maturity.svg)
+
+### 能力矩阵
+
+| 能力域 | 核心能力 | 主要模块 | 状态 |
+| --- | --- | --- | --- |
+| 智能体核心 | 工具循环、记忆、计划、检查点 | `local_agent.py` | 已落地 |
+| 多模型 Provider | 本地模型、DeepSeek、OpenAI 兼容 | `providers.py` | 已落地 |
+| 中转站 | 统一入口、路由、重试、统计 | `relay_server.py` | 已落地 |
+| 多模态 | 文本、图片 URL、Base64 图片 | `providers.py` | 已落地 |
+| 应用中枢 | 工具注册、权限、审计、热重载 | `hub_*.py` | 已落地 |
+| 任务编排 | DAG 工作流、子智能体、触发器 | `hub_orchestrator.py` | 已落地 |
+| 会话与事件 | 多轮会话、SSE、任务事件轮询 | `hub_sessions.py` | 已落地 |
+| 协议出口 | HTTP、OpenAI 兼容、MCP、LingoFuse | `relay_server.py`、`hub_lf_server.py` | 已落地 |
+| 运营与评测 | 指标、追踪、报告、质量门 | `hub_eval.py` | 已落地 |
+| 多语言生态 | Pascal、C++、C# 客户端走 LingoFuse | 独立客户端仓库 | 独立维护 |
+
+### 九阶段建设记录
+
+| 阶段 | 落地内容 | 对外形态 | 状态 |
+| --- | --- | --- | --- |
+| 1 | 智能体主循环、工具与检查点 | Python 运行时 | 完成 |
+| 2 | 统一 Provider、中转站、结构化输出 | HTTP/OpenAI 兼容 | 完成 |
+| 3 | Hub 工具注册、权限、审计、热重载 | 中枢核心 | 完成 |
+| 4 | 模型网关重试、回退、限流、令牌统计 | 网关层 | 完成 |
+| 5 | DAG 编排、子智能体、触发器 | 编排 API | 完成 |
+| 6 | TUI、Web 控制台、鉴权服务 | 多端交互 | 完成 |
+| 7 | 评测、追踪、报告、质量门 | 运营 API | 完成 |
+| 8 | 多轮会话持久化 | 会话 API | 完成 |
+| 9 | 实时事件流、MCP 资源与提示 | SSE/RPC | 完成 |
+
+## 架构总览
+
+```mermaid
+flowchart TB
+    subgraph Clients["多语言客户端生态"]
+        A["pasAgent 客户端"]
+        B["C++ Agent 客户端"]
+        C["C# Agent 客户端"]
+        D["HTTP / Web 控制台"]
+    end
+    subgraph ZAH["Z-AgentHub 中枢"]
+        LF["hub_lf_server.py"]
+        HTTP["HTTP 服务 / OpenAI 兼容"]
+        MCP["MCP Server"]
+        RT["HubRuntime"]
+        LOOP["LocalAgent 主循环"]
+        ORCH["编排 / 会话 / 触发器"]
+        PROV["Provider 网关"]
+        EVAL["评测 / 指标 / 审计"]
+    end
+    subgraph Models["模型与外部能力"]
+        LOCAL["本地模型"]
+        DS["DeepSeek"]
+        OAI["OpenAI 兼容服务"]
+        TOOLS["工具 / MCP 客户端"]
+    end
+    A --> LF
+    B --> LF
+    C --> LF
+    D --> HTTP
+    LF --> RT
+    HTTP --> RT
+    MCP --> RT
+    RT --> LOOP
+    RT --> ORCH
+    RT --> EVAL
+    LOOP --> PROV
+    PROV --> LOCAL
+    PROV --> DS
+    PROV --> OAI
+    LOOP --> TOOLS
+```
+
+## 智能体运行闭环
+
+```mermaid
+flowchart LR
+    U["用户输入或多语言客户端请求"] --> S["会话与任务上下文"]
+    S --> M["模型决策"]
+    M -->|"文本或图片"| V["多模态消息组装"]
+    V --> M
+    M -->|"工具调用"| T["工具执行与权限检查"]
+    T --> O["观察结果回流"]
+    O --> M
+    M -->|"最终答案"| R["结构化结果与事件"]
+    R --> C["检查点 / 审计 / 指标"]
+```
+
+## 统一 Provider 与多模态
+
+```mermaid
+flowchart LR
+    IN["统一请求"] --> CAP["能力探测"]
+    CAP --> V{"是否含图片"}
+    V -->|"是"| MM["多模态消息转换"]
+    V -->|"否"| TXT["文本消息"]
+    MM --> GW["Provider 网关"]
+    TXT --> GW
+    GW --> P1["本地 Provider"]
+    GW --> P2["DeepSeek Provider"]
+    GW --> P3["OpenAI 兼容 Provider"]
+    P1 --> OUT["统一响应 / 工具轨迹"]
+    P2 --> OUT
+    P3 --> OUT
+```
+
+- 统一请求格式屏蔽不同服务商的消息结构差异。
+- 图片支持 URL 与 Base64；是否启用视觉能力由 Provider 能力声明决定。
+- 结构化输出、工具调用、流式返回、错误归一化和网关重试位于同一层。
+
+## LingoFuse 服务端
+
+Z-AgentHub 本身就是 LingoFuse 服务端：`src/hub_lf_server.py` 将中枢能力包装为稳定的 LingoFuse 原生 IPC 接口。具体 Pascal、C++、C# 客户端工程不在本仓库内，它们作为独立仓库按同一协议接入。
+
+```mermaid
+flowchart LR
+    subgraph ECO["独立客户端仓库"]
+        PA["PasAgent"]
+        CP["CppAgent"]
+        CS["CsharpAgent"]
+    end
+    subgraph LF["LingoFuse 原生 IPC"]
+        EP["endpoint: ipc:z_agenthub"]
+        APP["app: ZAgentHub"]
+    end
+    subgraph HUB["Z-AgentHub"]
+        API["JSON call API"]
+        RT["HubRuntime"]
+        TASK["任务 / 会话 / 工作流"]
+    end
+    PA --> EP
+    CP --> EP
+    CS --> EP
+    EP --> APP
+    APP --> API
+    API --> RT
+    RT --> TASK
+```
+
+- 默认端点：`ipc:z_agenthub`；默认应用名：`ZAgentHub`；配置默认读取 `z_agenthub.json`。
+- 统一信封：`{"ok", "status", "data", "error"}`；失败也返回结构化错误，不抛裸异常。
+- 流式事件通过任务事件轮询 `task_events` 获取，与 HTTP SSE 能力互补。
+
+### LingoFuse 核心与任务 API
+
+| API | 用途 | 关键输入 |
+| --- | --- | --- |
+| `service_info` | 服务元信息与能力 | 无 |
+| `health` | 健康检查 | 无 |
+| `manifest` | 能力清单 | 无 |
+| `tools` | 工具列表 | 可选过滤 |
+| `call` | 通用中枢 API 分发 | `method`、`path`、`body` |
+| `chat` | 对话调用 | `message`、`session_id` |
+| `submit_task` | 提交异步任务 | `prompt`、`agent`、`name` |
+| `get_task` | 查询任务 | `task_id` |
+| `wait_task` | 等待任务完成 | `task_id`、`timeout_s` |
+| `cancel_task` | 取消任务 | `task_id` |
+
+### LingoFuse 会话与运维 API
+
+| API | 用途 | 关键输入 |
+| --- | --- | --- |
+| `list_tasks` | 列出任务 | 可选状态 |
+| `resume_task` | 恢复任务 | `task_id` |
+| `task_events` | 拉取任务事件 | `task_id`、`after` |
+| `list_sessions` | 列出会话 | 无 |
+| `create_session` | 创建会话 | 可选标题 |
+| `get_session` | 读取会话与消息 | `session_id` |
+| `delete_session` | 删除会话 | `session_id` |
+| `session_messages` | 向会话发送消息 | `session_id`、`message` |
+| `run_workflow` | 运行工作流 | `workflow`、`input` |
+| `metrics` | 运行指标 | 无 |
+| `compat_matrix` | 兼容矩阵 | 无 |
+| `reload` | 热重载配置 | 可选配置路径 |
+
+## 多轮会话与实时事件
+
+```mermaid
+sequenceDiagram
+    participant C as LingoFuse 客户端
+    participant LF as hub_lf_server
+    participant RT as HubRuntime
+    participant S as 会话存储
+    participant T as 任务执行器
+    C->>LF: create_session
+    LF->>RT: 创建会话
+    RT->>S: 持久化
+    C->>LF: submit_task
+    LF->>T: 异步执行
+    loop 事件轮询
+        C->>LF: task_events(task_id)
+        LF-->>C: 增量事件
+    end
+    LF-->>C: 最终结果
+    C->>LF: get_session
+    LF-->>C: 多轮消息历史
+```
+
+## 任务编排与多智能体
+
+```mermaid
+flowchart TB
+    G["目标 / 触发器"] --> PLAN["工作流规划"]
+    PLAN --> N1["节点 A"]
+    PLAN --> N2["节点 B"]
+    N1 --> N3["汇总节点"]
+    N2 --> N3
+    N3 --> SUB{"是否需要子智能体"}
+    SUB -->|"是"| SA["子智能体并行执行"]
+    SUB -->|"否"| DONE["输出与审计"]
+    SA --> DONE
+    DONE --> GATE["质量门与报告"]
+```
+
+- 支持顺序、并行、条件节点和子智能体会话隔离。
+- 支持触发器、任务持久化、取消、恢复与事件流。
+- 编排审计与运行追踪可独立落盘，便于回放与问题定位。
+
+## 快速开始
+
+要求 Python 3.10 及以上。核心运行时只使用标准库；如需 LingoFuse 原生 IPC，请先安装或放置可用的 LingoFuse 运行库。
+
+```powershell
+Copy-Item z_agenthub.example.json z_agenthub.json
+$env:Z_AGENTHUB_ADMIN_TOKEN = "change-me-admin"
+$env:Z_AGENTHUB_OPERATOR_TOKEN = "change-me-operator"
+$env:Z_AGENTHUB_VIEWER_TOKEN = "change-me-viewer"
+python src/z_agenthub.py --config z_agenthub.json --check
+python src/z_agenthub.py --config z_agenthub.json --manifest
+python src/z_agenthub.py --config z_agenthub.json --prompt "你好，介绍一下你的能力"
+```
+
+启动 HTTP 服务与 LingoFuse 服务端：
+
+```powershell
+python src/hub_server.py --config z_agenthub.json --host 127.0.0.1 --port 8765
+python src/hub_lf_server.py --config z_agenthub.json --once
+python src/hub_lf_server.py --config z_agenthub.json
+```
+
+运行测试：
+
+```powershell
+python -X utf8 -m unittest discover -s tests
+```
+
+## 目录结构
+
+- `src/`：26 个 Python 核心模块，含智能体核心、Provider、中转站、应用中枢与 LingoFuse 服务端。
+- `src/lingofuse/`：随仓库提供的 LingoFuse Python 运行时绑定与 JSON 修复工具。
+- `src/console_assets/`：Web 控制台静态资源。
+- `tests/`：12 个测试模块，覆盖核心、网关、编排、会话、安全、MCP 与 LingoFuse IPC。
+- `benchmarks/`：可重复的烟雾测试基准输入。
+- `docs/`：架构、LingoFuse 服务端、客户端接入、部署与导航文档。
+- `assets/`：项目 Banner 与成熟度总览图。
+- `LICENSES/`：许可正文与第三方许可说明。
+
+## 文档导航
+
+- [架构设计](docs/ARCHITECTURE.md)
+- [LingoFuse 服务端接口](docs/LINGOFUSE_SERVER.md)
+- [多语言客户端接入](docs/CLIENT_INTEGRATION.md)
+- [部署与安全](docs/DEPLOYMENT.md)
+- [文档总目录](docs/README.md)
+- [English README](README_en.md)
+
+## 验证与实测
+
+- 单元与集成测试：`python -X utf8 -m unittest discover -s tests`，结果 **110 / 110 通过**。
+- LingoFuse 原生 IPC：`tests/test_hub_lf_server.py` 通过真实 LingoFuse IPC 验证服务信息、健康检查、能力清单、会话 CRUD、通用 call 与错误信封。
+- 配置与 manifest：`hub_contracts.py` 与 `hub_config.py` 已声明 `lingofuse_server` 段与 `lingofuse-server` 接口。
+- 模型说明：仓库不携带模型权重与 API Key；真实模型效果取决于所接入的本地或远程 Provider。
+
+## 使用边界与已知限制
+
+- 本仓库不包含 Pascal、C++、C# 的具体客户端工程，也不包含 `zCore` 语言实现。
+- LingoFuse 原生 IPC 依赖外部 LingoFuse 运行库；未安装时 HTTP、MCP、CLI 与测试主体仍可运行。
+- 视觉能力、上下文长度、工具调用质量由具体模型决定，本项目只负责协议与运行时编排。
+- 生产环境必须启用鉴权、令牌轮换和反向代理 TLS；`--no-auth` 仅用于本机可信网络调试。
+- 评测报告与质量门用于回归比较，不构成任何业务效果或投资收益承诺。
+
+## 授权与法律风险自评清单（使用前必读）
+
+- 许可证：本项目以 MIT 许可证发布，允许商用、修改、再分发，需保留版权与许可声明。
+- 第三方代码：`src/lingofuse/` 来自 LingoFuse 项目，`json_repair` 为 MIT 第三方实现，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 `LICENSES/`。
+- 模型合规：接入本地或远程模型前，请自行确认模型许可证、服务条款、数据出境和内容安全要求。
+- 数据与隐私：会话、记忆、审计、任务、追踪文件均保存在配置的工作区内；部署前请配置访问控制、备份与脱敏策略。
+- 生成内容：模型输出与工具执行结果需由使用方审核，重要决策不得未经人工复核直接使用。
+- 安全执行：工具命令、工作区外访问、MCP 外部服务均受策略约束；生产环境请保持最小权限并审查外部工具。
+- 风险自评：使用方应结合自身行业要求评估法律、安全、隐私与运维风险，作者不承担由此产生的间接责任。
+
+## 项目依赖关系
+
+- 核心运行时依赖 Python 标准库，支持 Python 3.10 及以上版本。
+- 模型接入层依赖本地或远程的 OpenAI 兼容、DeepSeek 等 HTTP 服务。
+- LingoFuse 服务端依赖 LingoFuse 原生运行库与 Python 绑定，协议为 LingoFuse 原生 JSON call。
+- 多语言客户端（PasAgent、CppAgent、CsharpAgent 等）是独立仓库，复用 LingoFuse 协议，不随本仓库分发。
+- 本仓库不携带模型权重、API Key 与第三方服务账号。
+
+## 项目统计
+
+### 技术体系构成
+
+- Python 智能体运行时：主循环、工具、记忆、计划、检查点、多模态、Provider 网关与中转站。
+- 应用中枢：注册表、权限、审计、编排、会话、触发器、评测、HTTP/TUI 控制台与 MCP Server。
+- LingoFuse 服务端：原生 IPC 适配器、稳定 API 面与多语言客户端接入协议。
+- 生态边界：客户端工程与语言运行时独立维护，中心协议保持向后扩展空间。
+
+### 代码量统计
+
+- 核心源码：26 个 Python 文件，约 15,513 行。
+- 测试代码：12 个 Python 文件，约 5,292 行。
+- LingoFuse Python 绑定：37 个文件，约 649 KB，其中 Python 约 14,067 行。
+- 文档与图示：中英文 README、8 篇专题文档、Mermaid 图示与 2 张静态 SVG 图。
+
+### AI 重生成成本假设估算
+
+以下仅为粗略假设，用于评估重建工作量，不代表报价或承诺。
+
+- 按核心源码与测试约 2.08 万行估算，生成输出约 25 万至 35 万 token。
+- 考虑多轮审查、修复、测试与文档，输入 token 约为输出 token 的 4 至 8 倍。
+- 在代理编排与自动测试辅助下，纯代码重建约需 6 至 12 小时有效交互；真实模型联调另计。
+- 若由人工逐行编写并测试，同等规模通常以人日计，成本显著更高。
+
+## 关于作者
+
+**老张（PassByYou888）** — Pascal 与 C++ 工具链、LingoFuse 跨语言接口及 Z 系开源项目作者。关注跨语言互操作、智能体运行时与工程自动化。
+
+- GitHub：[PassByYou888](https://github.com/PassByYou888)
+- Gitee：[passbyyou888](https://gitee.com/passbyyou888)
+- 联系邮箱：passbyyou888@outlook.com
+
+如果 Z-AgentHub 对你的智能体应用或多语言接入有帮助，欢迎 Star、Issue 与 Pull Request。

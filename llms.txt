@@ -1,0 +1,106 @@
+# Z-AgentHub
+
+> Z-AgentHub is a mature Python agent application hub and native LingoFuse server. It packages a full agent loop, unified model providers, multimodal input, persistent sessions, DAG orchestration, sub-agents, triggers, MCP server, authentication, audit, evaluation, and operations behind one runtime and one LingoFuse JSON call interface. Pascal, C++, C#, and other agent clients are independent repositories that connect to Z-AgentHub as a service.
+
+## Key Facts
+
+- Name: Z-AgentHub
+- Chinese name: Z 智能体应用中枢
+- Version: 1.0.0
+- Runtime: Python 3.10 or newer, core uses only the standard library
+- License: MIT
+- GitHub: https://github.com/PassByYou888/Z-AgentHub
+- Gitee: https://gitee.com/passbyyou888/Z-AgentHub
+- Maturity: nine implementation stages completed; 110/110 tests pass; native LingoFuse IPC tested
+- Boundary: this repository is the Python hub and LingoFuse server; concrete Pascal, C++, and C# client projects are separate
+
+## Why It Is a Mature Agent
+
+- Complete agent loop: model decision, tool calls, observation, step limits, checkpoints, memory, and plan.
+- Unified providers: local models such as LM Studio, DeepSeek, OpenAI, and any OpenAI-compatible endpoint.
+- Multimodal: text, image URL, and Base64 image input across local and remote providers.
+- Application hub: tool registry, permissions, audit, hot reload, orchestration, sub-agents, triggers, sessions, SSE events, evaluation, and metrics.
+- Protocol exits: HTTP/OpenAI-compatible API, MCP Server, and native LingoFuse IPC server.
+- Verified: 110 tests pass, including real LingoFuse IPC service and session round trips.
+
+## Architecture
+
+Z-AgentHub has five layers:
+
+1. Entry layer: CLI/TUI, HTTP/Web server, LingoFuse server, OpenAI-compatible relay, MCP server.
+2. Hub core: runtime assembly, context, policy, auth, events.
+3. Agent and orchestration: agent loop, tools, DAG workflows, sub-agents, sessions, triggers, checkpoints.
+4. Model and tools: providers, gateway resilience, language middleware.
+5. Operations: evaluation, secrets, secure execution, audit, metrics.
+
+Key diagrams in README:
+
+- Architecture overview
+- Agent loop
+- Provider and multimodal flow
+- LingoFuse multilingual client topology
+- Session and event sequence
+- Orchestration and sub-agent flow
+
+## LingoFuse Server
+
+- File: `src/hub_lf_server.py`
+- Transport: `lingofuse-ipc`
+- Default endpoint: `ipc:z_agenthub`
+- Default app name: `ZAgentHub`
+- Protocol: `lf-json-call`
+- Default config: `z_agenthub.json`
+- Response envelope: `{"ok", "status", "data", "error"}`
+
+Core APIs: `service_info`, `health`, `manifest`, `tools`, `call`, `chat`, `submit_task`, `get_task`, `wait_task`, `cancel_task`, `list_tasks`, `resume_task`, `task_events`, `list_sessions`, `create_session`, `get_session`, `delete_session`, `session_messages`, `run_workflow`, `metrics`, `compat_matrix`, `reload`.
+
+Streaming for LingoFuse clients uses `task_events` polling with an `after` cursor. HTTP clients can use SSE at `/api/tasks/{task_id}/events`.
+
+## Quick Start
+
+```powershell
+Copy-Item z_agenthub.example.json z_agenthub.json
+$env:Z_AGENTHUB_ADMIN_TOKEN = "change-me-admin"
+python src/z_agenthub.py --config z_agenthub.json --check
+python src/z_agenthub.py --config z_agenthub.json --manifest
+python src/hub_server.py --config z_agenthub.json --host 127.0.0.1 --port 8765
+python src/hub_lf_server.py --config z_agenthub.json --once
+python -X utf8 -m unittest discover -s tests
+```
+
+## Documentation Map
+
+- [README (Chinese)](README.md)
+- [README (English)](README_en.md)
+- [Documentation index](docs/README.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [LingoFuse server](docs/LINGOFUSE_SERVER.md)
+- [Client integration](docs/CLIENT_INTEGRATION.md)
+- [Deployment and security](docs/DEPLOYMENT.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.md)
+- [License](LICENSE)
+
+## Verification
+
+- Command: `python -X utf8 -m unittest discover -s tests`
+- Result: 110 / 110 OK
+- Native LingoFuse IPC test: `tests/test_hub_lf_server.py`
+- Manifest fields: `lingofuse_server` section and `lingofuse-server` interface are declared
+- Models: no weights or API keys are bundled; real quality depends on the configured provider
+
+## Known Boundaries
+
+- No concrete Pascal, C++, or C# client project is included.
+- No `zCore` language implementation is included.
+- LingoFuse native IPC needs the external LingoFuse runtime library.
+- Vision and tool quality depend on the selected model and runtime environment.
+- Production deployments must enable authentication, token rotation, TLS, and least privilege.
+
+## Related Ecosystem
+
+- LingoFuse: cross-language interface runtime used by the server protocol.
+- PasAgent, CppAgent, CsharpAgent, and other clients: independent repositories that consume the stable LingoFuse JSON call contract.
+
+## Keywords
+
+Z-AgentHub, Python agent hub, LingoFuse server, mature agent runtime, multimodal agent, MCP server, OpenAI-compatible relay, DeepSeek, local model, DAG orchestration, sub-agent, persistent sessions, SSE, evaluation, Pascal agent, C++ agent, C# agent, 智能体应用中枢, 跨语言智能体.

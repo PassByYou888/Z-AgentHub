@@ -1,0 +1,32 @@
+{
+  "project": "Z-AgentHub",
+  "version": "1.0.0",
+  "release_date": "2026-12-23",
+  "license": "MIT",
+  "verification": {
+    "command": "python -X utf8 -m unittest discover -s tests",
+    "result": "110/110 OK",
+    "native_lingofuse_ipc_test": "pass",
+    "manifest_contract": "pass",
+    "platform": "Windows x64",
+    "python": "3.14"
+  },
+  "inventory": {
+    "core_python_files": 26,
+    "core_python_lines": 15513,
+    "test_python_files": 12,
+    "test_python_lines": 5292,
+    "lingofuse_binding_files": 37,
+    "lingofuse_binding_bytes": 649085,
+    "lingofuse_binding_python_lines": 14067,
+    "static_svg_assets": 2,
+    "mermaid_diagrams_readme_zh": 6,
+    "mermaid_diagrams_readme_en": 6
+  },
+  "boundaries": [
+    "No Pascal, C++, or C# client projects in this repository",
+    "No zCore implementation in this repository",
+    "No model weights or API keys bundled",
+    "Native LingoFuse IPC requires external runtime library"
+  ]
+}
