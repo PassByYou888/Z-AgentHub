@@ -1,6 +1,17 @@
 # Multilingual Client Integration
 
-Z-AgentHub is a LingoFuse server, not a client bundle. PasAgent, CppAgent, CsharpAgent, and other clients are independent projects that connect to one Z-AgentHub instance through the same protocol.
+Z-AgentHub is a LingoFuse server, not a client bundle. PasAgent, CppAgent, CsharpAgent, TsAgent, GoAgent, and other clients are independent projects that connect to one Z-AgentHub instance through the same protocol.
+
+## Official Client Repositories
+
+- Pascal v1: [LingoFuse-pasAgent](https://github.com/PassByYou888/LingoFuse-pasAgent)
+- Pascal v3: [LingoFuse-pasAgent-v3](https://github.com/PassByYou888/LingoFuse-pasAgent-v3)
+- C++: [LingoFuse-cppAgent](https://github.com/PassByYou888/LingoFuse-cppAgent)
+- C# / .NET: [LingoFuse-csharpAgent](https://github.com/PassByYou888/LingoFuse-csharpAgent)
+- TypeScript: [LingoFuse-tsAgent](https://github.com/PassByYou888/LingoFuse-tsAgent)
+- Go: [LingoFuse-goAgent](https://github.com/PassByYou888/LingoFuse-goAgent)
+
+All of them skip a private Python LLM/Agent service and use the unified `ipc:z_agenthub` / `ZAgentHub` LingoFuse JSON contract; sessions and tasks created by one language are shared with the others.
 
 ## Topology
 
@@ -10,11 +21,15 @@ flowchart TB
         PA["PasAgent"]
         CPP["CppAgent"]
         CS["CsharpAgent"]
+        TS["TsAgent"]
+        GO["GoAgent"]
     end
     subgraph BIND["Client LingoFuse bindings"]
         P1["Pascal binding"]
         P2["C++ binding"]
         P3["C# binding"]
+        P4["TypeScript binding"]
+        P5["Go binding"]
     end
     subgraph SERVER["Z-AgentHub server"]
         EP["ipc:z_agenthub"]
@@ -24,6 +39,8 @@ flowchart TB
     PA --> P1 --> EP
     CPP --> P2 --> EP
     CS --> P3 --> EP
+    TS --> P4 --> EP
+    GO --> P5 --> EP
     EP --> APP --> HUB
 ```
 
