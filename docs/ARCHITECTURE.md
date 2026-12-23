@@ -64,6 +64,7 @@ flowchart TB
 | `relay_server.py` | OpenAI 兼容中转站 | 路由、流式、统计、工具 |
 | `relay_gateway.py` | 模型网关韧性 | 重试、回退、限流、令牌 |
 | `hub_lf_server.py` | LingoFuse 原生服务端 | 稳定 API 面与错误信封 |
+| `hub_contracts.py` | 稳定契约与能力清单 | 26 语言 MCP provider 生成器元数据 |
 | `hub_orchestrator.py` | DAG 编排与子智能体 | 并行节点、取消、恢复 |
 | `hub_sessions.py` | 多轮会话持久化 | 消息历史、清空、重命名 |
 | `hub_server.py` | HTTP API、SSE、Web 控制台 | 鉴权、租户、MCP HTTP |
@@ -186,11 +187,13 @@ sequenceDiagram
 - **新增工具或 MCP**：注册到中枢工具表，遵循策略与权限检查。
 - **新增工作流或子智能体**：用配置声明，不侵入核心调度代码。
 - **新增语言客户端**：坚持 LingoFuse JSON call 契约，客户端独立仓库维护。
+- **接入 MCP 工具提供者**：使用 LingoFuse-Tools `pascal_c_to_mcp` 生成 26 种目标语言之一的 provider，经 Beacon `ipc:agent` 注册；语言上限由生成器覆盖决定，无需修改中枢核心。
 - **新增协议出口**：复用 `HubServerApp.dispatch_api` 或 `HubRuntime`，保持统一错误信封。
 
 ## 非目标与限制
 
 - 本仓库不包含 Pascal、C++、C# 客户端工程，也不包含 `zCore` 语言实现。
 - 不携带模型权重与 API Key，不承诺特定模型效果。
+- 26 语言覆盖是 MCP 工具提供者生成层的声明；运行期端到端仅实测 Node.js，其余新增语言只到语法或编译检查。
 - 视觉与工具能力依赖具体 Provider 和运行时环境。
 - 生产安全依赖部署方启用鉴权、TLS、最小权限与外部审查。

@@ -139,6 +139,16 @@ Pascal、C++、C# 客户端使用各自语言的 LingoFuse 客户端绑定，以
 }
 ```
 
+## MCP 工具提供者语言覆盖
+
+`manifest` 的 `mcp_provider_generators` 字段声明工具侧 MCP 工具提供者生成器的当前快照：来源为 GitHub `PassByYou888/LingoFuse-Tools` 的 `src/pascal_c_to_mcp`（`main` 提交 `dbcf2a6a0373f00d1a138493e9bb9c3a6edcbbd3`，tree `566443e684c2b759844e8f4c29eec61a4be9daa0`，核对日期 2026-12-23），覆盖 26 种目标语言。
+
+- 原有四语言：Pascal、Python、C++、C#。
+- 新增 22 语言：Rust、Node.js、TypeScript、Go、Java、Kotlin、Ruby、Dart、Swift、Zig、Nim、VB.NET、Elixir、Erlang、Julia、R、Fortran、Lean 4、Gleam、MoonBit、V、Odin。
+- `service_info` 返回 `mcp_provider_language_count: 26` 与完整的 `mcp_provider_languages` 列表。
+- `compat_matrix` 的 `feature_support.mcp_provider_languages` 返回 26，`feature_support.mcp_provider_generator` 返回 `pascal_c_to_mcp`。
+- 边界：26/26 语言可生成 provider；22 种新增语言通过各自语法或编译检查（TypeScript、Julia、R 为语法级）；运行期端到端仅实测 Node.js，其余新增语言未实测。
+
 ## 鉴权与安全
 
 - 配置 `deployment.auth.enabled` 为 `true` 时，LingoFuse API 校验 payload 中的 `token`。
@@ -153,3 +163,4 @@ Pascal、C++、C# 客户端使用各自语言的 LingoFuse 客户端绑定，以
 - LingoFuse 原生 IPC 依赖外部 LingoFuse 运行库；运行库缺失时返回明确启动错误。
 - 真实模型调用、工具执行与工作区权限由 Hub 配置决定。
 - `tests/test_hub_lf_server.py` 已覆盖服务信息、健康检查、能力清单、会话 CRUD、通用 call 与错误信封。
+- 26 语言覆盖来自 LingoFuse-Tools `pascal_c_to_mcp` 生成层；运行期端到端仅实测 Node.js，其他新增语言只到语法或编译检查。

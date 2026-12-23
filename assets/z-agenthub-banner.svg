@@ -42,5 +42,5 @@
   <text x="96" y="118" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="58" font-weight="800">Z-AgentHub</text>
   <text x="98" y="164" fill="#bfe7ff" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600">Mature Python Agent Hub</text>
   <text x="98" y="198" fill="#bfe7ff" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600">&amp; LingoFuse Server</text>
-  <text x="98" y="246" fill="#8fd3ff" font-family="Segoe UI, Arial, sans-serif" font-size="15">Agent loop · Multimodal · Sessions · SSE · Orchestration · MCP · Evaluation</text>
+  <text x="98" y="246" fill="#8fd3ff" font-family="Segoe UI, Arial, sans-serif" font-size="15">26-language MCP providers · Agent loop · Multimodal · Sessions · SSE · Orchestration · Evaluation</text>
 </svg>

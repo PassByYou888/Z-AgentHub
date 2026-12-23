@@ -63,6 +63,7 @@ flowchart TB
 | `relay_server.py` | OpenAI-compatible relay | Routing, streaming, stats |
 | `relay_gateway.py` | Gateway resilience | Retry, fallback, rate limit, tokens |
 | `hub_lf_server.py` | Native LingoFuse server | Stable API surface, error envelope |
+| `hub_contracts.py` | Stable contracts and capability manifest | 26-language MCP provider generator metadata |
 | `hub_orchestrator.py` | DAG orchestration and sub-agents | Parallel nodes, cancel, resume |
 | `hub_sessions.py` | Persistent sessions | History, clear, rename |
 | `hub_server.py` | HTTP API, SSE, Web console | Auth, tenants, MCP HTTP |
@@ -148,9 +149,11 @@ flowchart LR
 - Add tools or MCP servers through the hub registry and policy checks.
 - Add workflows or sub-agents through configuration without changing the scheduler.
 - Add languages through the stable LingoFuse JSON call contract and independent client repositories.
+- Connect MCP tool providers by generating one of the 26 target languages with LingoFuse-Tools `pascal_c_to_mcp` and registering through Beacon `ipc:agent`; the language ceiling is set by generator coverage without core changes.
 
 ## Non-Goals and Limits
 
 - This repository does not include Pascal, C++, or C# client projects or a `zCore` implementation.
 - No model weights or API keys are bundled; model quality is provider-dependent.
+- The 26-language coverage is a generator-layer declaration; runtime end-to-end is verified only for Node.js, and other added languages stop at syntax or compile checks.
 - Vision and tool capabilities depend on the configured provider and runtime environment.

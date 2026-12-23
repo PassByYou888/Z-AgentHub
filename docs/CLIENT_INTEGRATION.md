@@ -42,6 +42,17 @@ flowchart TB
 - 负责鉴权、租户、策略、工作区访问与事件队列。
 - 负责兼容矩阵与能力清单，供客户端在启动时探测。
 
+## MCP 工具提供者路径（26 语言）
+
+除原生 LingoFuse JSON call 客户端外，Z-AgentHub 还可接入由 LingoFuse-Tools `pascal_c_to_mcp` 生成的 MCP 工具提供者：
+
+1. 准备 Pascal 单元或 C 头文件声明，选择目标语言输出扩展名。
+2. 运行 `code_decl_to_mcp` 生成该语言的 MCP 工具提供者与 README。
+3. 启动提供者并连接 Beacon `ipc:agent`，注册工具。
+4. Z-AgentHub 通过 `ipc:agent` 发现并调用这些工具。
+
+当前 GitHub 线上 `pascal_c_to_mcp` 覆盖 26 种目标语言；26/26 通过生成冒烟，22 种新增语言通过各自语法或编译检查，运行期端到端仅实测 Node.js 生成的 provider。生成器源码与完整语言表在独立仓库 LingoFuse-Tools 维护，本仓库只声明接入元数据。
+
 ## 连接时序
 
 ```mermaid

@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-label="Z-AgentHub 26-language MCP provider ecosystem">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071426"/>
+      <stop offset="0.55" stop-color="#0d2f52"/>
+      <stop offset="1" stop-color="#123f6b"/>
+    </linearGradient>
+    <linearGradient id="pill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12598a"/>
+      <stop offset="1" stop-color="#0f4c75"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="560" rx="24" fill="url(#bg)"/>
+  <circle cx="1110" cy="52" r="150" fill="#4dd0e1" opacity="0.08"/>
+  <circle cx="90" cy="530" r="170" fill="#ffd166" opacity="0.06"/>
+
+  <text x="48" y="58" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="800">Z-AgentHub · 26-Language MCP Provider Ecosystem</text>
+  <text x="48" y="88" fill="#bfe7ff" font-family="Segoe UI, Arial, sans-serif" font-size="15">LingoFuse-Tools pascal_c_to_mcp generates MCP tool providers · register through Beacon ipc:agent · consumed by Z-AgentHub</text>
+
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="48" y="116" width="190" height="64" rx="14" fill="#0b2545" stroke="#4dd0e1" stroke-width="2"/>
+    <text x="143" y="142" text-anchor="middle" fill="#eaf8ff" font-size="15" font-weight="700">Pascal / C header</text>
+    <text x="143" y="163" text-anchor="middle" fill="#8fd3ff" font-size="13">declaration</text>
+
+    <path d="M246 148 H272" stroke="#ffd166" stroke-width="3"/>
+    <path d="M272 142 L284 148 L272 154 Z" fill="#ffd166"/>
+
+    <rect x="288" y="116" width="228" height="64" rx="14" fill="#0f4c75" stroke="#4dd0e1" stroke-width="2"/>
+    <text x="402" y="142" text-anchor="middle" fill="#eaf8ff" font-size="15" font-weight="700">pascal_c_to_mcp</text>
+    <text x="402" y="163" text-anchor="middle" fill="#8fd3ff" font-size="13">LingoFuse-Tools · 26 targets</text>
+
+    <path d="M524 148 H538" stroke="#ffd166" stroke-width="3"/>
+    <path d="M538 142 L550 148 L538 154 Z" fill="#ffd166"/>
+
+    <rect x="554" y="116" width="198" height="64" rx="14" fill="#134e4a" stroke="#7de2d1" stroke-width="2"/>
+    <text x="653" y="142" text-anchor="middle" fill="#eafffb" font-size="15" font-weight="700">MCP tool provider</text>
+    <text x="653" y="163" text-anchor="middle" fill="#9fe8dd" font-size="13">generated per language</text>
+
+    <path d="M760 148 H776" stroke="#ffd166" stroke-width="3"/>
+    <path d="M776 142 L788 148 L776 154 Z" fill="#ffd166"/>
+
+    <rect x="792" y="116" width="170" height="64" rx="14" fill="#0b2545" stroke="#ffd166" stroke-width="2"/>
+    <text x="877" y="142" text-anchor="middle" fill="#ffe6a7" font-size="15" font-weight="700">Beacon</text>
+    <text x="877" y="163" text-anchor="middle" fill="#ffd166" font-size="13">ipc:agent</text>
+
+    <path d="M970 148 H986" stroke="#ffd166" stroke-width="3"/>
+    <path d="M986 142 L998 148 L986 154 Z" fill="#ffd166"/>
+
+    <rect x="1002" y="116" width="150" height="64" rx="14" fill="#134e4a" stroke="#7de2d1" stroke-width="2.5"/>
+    <text x="1077" y="142" text-anchor="middle" fill="#eafffb" font-size="15" font-weight="700">Z-AgentHub</text>
+    <text x="1077" y="163" text-anchor="middle" fill="#9fe8dd" font-size="13">agent runtime</text>
+  </g>
+
+  <rect x="48" y="200" width="1104" height="288" rx="18" fill="#0b2545" stroke="#1f5f8f" stroke-width="1.5"/>
+  <text x="68" y="230" fill="#8fd3ff" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700">26 TARGET LANGUAGES · CLI generation smoke 26/26</text>
+
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="middle">
+    <!-- Row 1 -->
+    <rect x="66" y="246" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="136" y="274" fill="#eaf8ff">Pascal</text>
+    <rect x="221" y="246" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="291" y="274" fill="#eaf8ff">Python</text>
+    <rect x="376" y="246" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="446" y="274" fill="#eaf8ff">C++</text>
+    <rect x="531" y="246" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="601" y="274" fill="#eaf8ff">C#</text>
+    <rect x="686" y="246" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="756" y="274" fill="#eaf8ff">Rust</text>
+    <rect x="841" y="246" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="911" y="274" fill="#eaf8ff">Node.js</text>
+    <rect x="996" y="246" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="1066" y="274" fill="#eaf8ff">TypeScript</text>
+    <!-- Row 2 -->
+    <rect x="66" y="306" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="136" y="334" fill="#eaf8ff">Go</text>
+    <rect x="221" y="306" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="291" y="334" fill="#eaf8ff">Java</text>
+    <rect x="376" y="306" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="446" y="334" fill="#eaf8ff">Kotlin</text>
+    <rect x="531" y="306" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="601" y="334" fill="#eaf8ff">Ruby</text>
+    <rect x="686" y="306" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="756" y="334" fill="#eaf8ff">Dart</text>
+    <rect x="841" y="306" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="911" y="334" fill="#eaf8ff">Swift</text>
+    <rect x="996" y="306" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="1066" y="334" fill="#eaf8ff">Zig</text>
+    <!-- Row 3 -->
+    <rect x="143" y="366" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="213" y="394" fill="#eaf8ff">Nim</text>
+    <rect x="298" y="366" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="368" y="394" fill="#eaf8ff">VB.NET</text>
+    <rect x="453" y="366" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="523" y="394" fill="#eaf8ff">Elixir</text>
+    <rect x="608" y="366" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="678" y="394" fill="#eaf8ff">Erlang</text>
+    <rect x="763" y="366" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="833" y="394" fill="#eaf8ff">Julia</text>
+    <rect x="918" y="366" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="988" y="394" fill="#eaf8ff">R</text>
+    <!-- Row 4 -->
+    <rect x="143" y="426" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="213" y="454" fill="#eaf8ff">Fortran</text>
+    <rect x="298" y="426" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="368" y="454" fill="#eaf8ff">Lean 4</text>
+    <rect x="453" y="426" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="523" y="454" fill="#eaf8ff">Gleam</text>
+    <rect x="608" y="426" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="678" y="454" fill="#eaf8ff">MoonBit</text>
+    <rect x="763" y="426" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="833" y="454" fill="#eaf8ff">V</text>
+    <rect x="918" y="426" width="140" height="44" rx="12" fill="url(#pill)" stroke="#4dd0e1" stroke-width="1.5"/><text x="988" y="454" fill="#eaf8ff">Odin</text>
+  </g>
+
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="48" y="520" fill="#bfe7ff" font-size="13">Generation 26/26 · New-language syntax or compile checks 22/22 · Runtime end-to-end verified: Node.js (Add(5,7)=12) · Syntax-only checks: TypeScript / Julia / R</text>
+    <text x="48" y="544" fill="#6fa8d6" font-size="12">Source snapshot: LingoFuse-Tools main dbcf2a6 / tree 566443e · verified 2026-12-23</text>
+  </g>
+</svg>

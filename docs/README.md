@@ -16,8 +16,8 @@ flowchart LR
 | 文档 | 关注点 | 建议读者 |
 | --- | --- | --- |
 | [ARCHITECTURE](ARCHITECTURE.md) | 分层架构、主循环、存储与扩展边界 | 架构师、核心开发者 |
-| [LINGOFUSE_SERVER](LINGOFUSE_SERVER.md) | LF 服务契约、API 与错误信封 | 客户端与集成开发者 |
-| [CLIENT_INTEGRATION](CLIENT_INTEGRATION.md) | PasAgent、CppAgent、CsharpAgent 接入方式 | 多语言客户端作者 |
+| [LINGOFUSE_SERVER](LINGOFUSE_SERVER.md) | LF 服务契约、API、26 语言 MCP 覆盖与错误信封 | 客户端与集成开发者 |
+| [CLIENT_INTEGRATION](CLIENT_INTEGRATION.md) | PasAgent、CppAgent、CsharpAgent 与 MCP provider 接入 | 多语言客户端作者 |
 | [DEPLOYMENT](DEPLOYMENT.md) | 配置、鉴权、网络、运维与排错 | 部署与运维人员 |
 
 ## 最小验证路径

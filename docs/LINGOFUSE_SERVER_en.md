@@ -116,6 +116,16 @@ Error envelope example:
 }
 ```
 
+## MCP Provider Language Coverage
+
+The `manifest` field `mcp_provider_generators` declares the current snapshot of the tool-side MCP tool provider generator: it comes from `src/pascal_c_to_mcp` in GitHub `PassByYou888/LingoFuse-Tools` (`main` commit `dbcf2a6a0373f00d1a138493e9bb9c3a6edcbbd3`, tree `566443e684c2b759844e8f4c29eec61a4be9daa0`, checked 2026-12-23) and covers 26 target languages.
+
+- Original four: Pascal, Python, C++, C#.
+- 22 added languages: Rust, Node.js, TypeScript, Go, Java, Kotlin, Ruby, Dart, Swift, Zig, Nim, VB.NET, Elixir, Erlang, Julia, R, Fortran, Lean 4, Gleam, MoonBit, V, Odin.
+- `service_info` returns `mcp_provider_language_count: 26` and the full `mcp_provider_languages` list.
+- `compat_matrix` reports 26 in `feature_support.mcp_provider_languages` and `pascal_c_to_mcp` in `feature_support.mcp_provider_generator`.
+- Boundary: all 26 targets can generate providers; the 22 added languages pass their own syntax or compile checks (TypeScript, Julia, and R at syntax level); runtime end-to-end is verified only for Node.js, and other added languages are not runtime-tested yet.
+
 ## Security and Limits
 
 - With `deployment.auth.enabled`, every LingoFuse request checks the payload `token`.
@@ -123,3 +133,4 @@ Error envelope example:
 - Streaming uses `task_events` polling; HTTP additionally provides SSE.
 - Native LingoFuse IPC requires the external LingoFuse runtime library.
 - `tests/test_hub_lf_server.py` covers service info, health, manifest, session CRUD, generic call, and error envelope.
+- The 26-language coverage comes from the LingoFuse-Tools `pascal_c_to_mcp` generator layer; runtime end-to-end is verified only for Node.js, while other added languages stop at syntax or compile checks.

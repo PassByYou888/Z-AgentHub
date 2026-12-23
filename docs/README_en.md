@@ -16,8 +16,8 @@ flowchart LR
 | Document | Focus | Audience |
 | --- | --- | --- |
 | [ARCHITECTURE](ARCHITECTURE_en.md) | Layers, agent loop, storage, extension | Architects and core developers |
-| [LINGOFUSE_SERVER](LINGOFUSE_SERVER_en.md) | LF service contract, APIs, error envelope | Client and integration developers |
-| [CLIENT_INTEGRATION](CLIENT_INTEGRATION_en.md) | PasAgent, CppAgent, CsharpAgent connection | Multilingual client authors |
+| [LINGOFUSE_SERVER](LINGOFUSE_SERVER_en.md) | LF contract, APIs, 26-language MCP coverage | Client and integration developers |
+| [CLIENT_INTEGRATION](CLIENT_INTEGRATION_en.md) | Clients and 26-language MCP providers | Multilingual client authors |
 | [DEPLOYMENT](DEPLOYMENT_en.md) | Config, auth, network, ops, troubleshooting | Deployment and ops teams |
 
 ## Minimum Verification Path

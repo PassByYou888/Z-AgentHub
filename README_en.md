@@ -4,12 +4,13 @@
 
 **Mature Python Agent Hub & LingoFuse Agent Server**
 
-Z-AgentHub is a mature, directly runnable Python agent runtime delivered through nine completed engineering stages. It includes a full agent loop, unified model providers and relay gateway, image multimodal input, persistent chat sessions, DAG orchestration, sub-agents, triggers, MCP server, authentication and audit, evaluation and operations. It is also a native LingoFuse server that exposes one stable JSON call surface to independent Pascal, C++, C#, and other multilingual agent clients.
+Z-AgentHub is a mature, directly runnable Python agent runtime delivered through nine completed engineering stages. It includes a full agent loop, unified model providers and relay gateway, image multimodal input, persistent chat sessions, DAG orchestration, sub-agents, triggers, MCP server, authentication and audit, evaluation and operations. It is also a native LingoFuse server that exposes one stable JSON call surface to independent Pascal, C++, C#, and other multilingual agent clients; on the tooling side, LingoFuse-Tools `pascal_c_to_mcp` covers MCP tool provider generation for 26 target languages.
 
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
-![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-0b6bcb)
+![Version 1.1.0](https://img.shields.io/badge/version-1.1.0-0b6bcb)
 ![Tests 110/110](https://img.shields.io/badge/tests-110%2F110-2e7d32)
 ![License MIT](https://img.shields.io/badge/license-MIT-yellow)
+![MCP Languages 26](https://img.shields.io/badge/MCP%20languages-26-0b6bcb)
 
 > **Maturity statement**: Z-AgentHub is not a toy demo or a single-turn chat shell. It turns model calls into a runtime that can host multi-client workloads: nine stages are implemented, core paths are covered by contract, integration, and native LingoFuse IPC tests, and the default runtime needs no third-party Python packages.
 
@@ -37,7 +38,7 @@ Z-AgentHub is a mature, directly runnable Python agent runtime delivered through
 | Sessions/events | Persistent sessions, SSE, task events | `hub_sessions.py` | Done |
 | Protocol exits | HTTP, OpenAI-compatible, MCP, LingoFuse | `relay_server.py`, `hub_lf_server.py` | Done |
 | Evaluation | Metrics, tracing, reports, quality gate | `hub_eval.py` | Done |
-| Ecosystem | Pascal, C++, C# clients via LingoFuse | Separate client repos | Independent |
+| Multilingual and MCP | 26 languages via pascal_c_to_mcp generator | `pascal_c_to_mcp`, separate clients | 26-language generation |
 
 ### Nine-Stage Delivery Record
 
@@ -194,6 +195,32 @@ flowchart LR
 | `compat_matrix` | Compatibility matrix | None |
 | `reload` | Hot reload config | Optional config path |
 
+## 26-Language MCP Provider Ecosystem
+
+The tool-integration language ceiling of Z-AgentHub is set by the `src/pascal_c_to_mcp` generator in [LingoFuse-Tools](https://github.com/PassByYou888/LingoFuse-Tools): one Pascal unit or C header declaration can emit MCP tool providers in any supported target language; providers register their tools through Beacon endpoint `ipc:agent` and are called by Z-AgentHub. The current GitHub `main` covers **26 target languages**.
+
+![Z-AgentHub 26-language MCP provider coverage](assets/z-agenthub-languages.svg)
+
+```mermaid
+flowchart LR
+    DECL["Pascal / C header declaration"] --> GEN["LingoFuse-Tools pascal_c_to_mcp"]
+    GEN --> G1["Pascal · Python · C++ · C#"]
+    GEN --> G2["Rust · Node.js · TypeScript · Go · Java · Kotlin · Ruby"]
+    GEN --> G3["Dart · Swift · Zig · Nim · VB.NET · Elixir · Erlang · Julia"]
+    GEN --> G4["R · Fortran · Lean 4 · Gleam · MoonBit · V · Odin"]
+    G1 --> PROV["Generated MCP providers"]
+    G2 --> PROV
+    G3 --> PROV
+    G4 --> PROV
+    PROV --> BEACON["Beacon ipc:agent"]
+    BEACON --> HUB["Z-AgentHub runtime"]
+```
+
+- **Original four languages**: Pascal, Python, C++, C#.
+- **22 added languages**: Rust, Node.js, TypeScript, Go, Java, Kotlin, Ruby, Dart, Swift, Zig, Nim, VB.NET, Elixir, Erlang, Julia, R, Fortran, Lean 4, Gleam, MoonBit, V, Odin.
+- **Generation and verification boundary**: all 26 languages pass CLI generation smoke; the 22 added languages pass their own syntax or compile checks (TypeScript, Julia, and R at syntax level); runtime end-to-end is verified only for the Node.js calculator provider (`Add(5,7)=12`), and other added languages are not runtime-tested yet.
+- **Machine-readable declaration**: the `manifest` field `mcp_provider_generators` lists the 26 languages, extensions, generator units, and source snapshot; `service_info` returns the language count and full list; `compat_matrix` reports 26 in `feature_support.mcp_provider_languages`.
+
 ## Sessions and Real-Time Events
 
 ```mermaid
@@ -269,7 +296,7 @@ python -X utf8 -m unittest discover -s tests
 - `tests/`: 12 test modules covering core, gateway, orchestration, sessions, security, MCP, and LF IPC.
 - `benchmarks/`: repeatable smoke benchmark inputs.
 - `docs/`: architecture, LingoFuse server, client integration, deployment, and navigation docs.
-- `assets/`: project banner and maturity snapshot.
+- `assets/`: project banner, maturity snapshot, and 26-language MCP provider coverage diagram.
 - `LICENSES/`: license texts and third-party notices.
 
 ## Documentation
@@ -290,6 +317,8 @@ python -X utf8 -m unittest discover -s tests
 
 ## Boundaries and Known Limits
 
+- This repository does not include the LingoFuse-Tools MCP generator source; the 26-language support declaration comes from the `pascal_c_to_mcp` snapshot in the separate LingoFuse-Tools repository.
+- The 26-language coverage is a generator-layer claim; the 22 added languages pass their own syntax or compile checks, and runtime end-to-end is measured only for the Node.js generated provider.
 - This repository does not include concrete Pascal, C++, or C# client projects, nor a `zCore` language implementation.
 - Native LingoFuse IPC requires an external LingoFuse runtime library; HTTP, MCP, CLI, and core tests still work without it.
 - Vision quality, context length, and tool calling quality depend on the selected model; this project owns protocol and runtime orchestration.
@@ -312,6 +341,7 @@ python -X utf8 -m unittest discover -s tests
 - Model access depends on local or remote OpenAI-compatible, DeepSeek, or other HTTP model services.
 - LingoFuse server depends on the LingoFuse native runtime library and Python bindings; protocol is native LingoFuse JSON call.
 - Multilingual clients (PasAgent, CppAgent, CsharpAgent, etc.) are independent repositories and are not distributed here.
+- MCP tool provider generation depends on `pascal_c_to_mcp` in the separate LingoFuse-Tools repository; this repository only declares and consumes its generated output and metadata.
 - The repository bundles no model weights, API keys, or third-party service accounts.
 
 ## Project Statistics
@@ -321,22 +351,23 @@ python -X utf8 -m unittest discover -s tests
 - Python agent runtime: loop, tools, memory, plan, checkpoints, multimodal input, provider gateway, and relay.
 - Application hub: registry, permissions, audit, orchestration, sessions, triggers, evaluation, HTTP/TUI console, and MCP server.
 - LingoFuse server: native IPC adapter, stable API surface, and multilingual client protocol.
+- Multilingual MCP tool providers: LingoFuse-Tools `pascal_c_to_mcp` covers 26 target languages and registers through Beacon `ipc:agent`.
 - Ecosystem boundary: client projects and language runtimes remain independent for future extension.
 
 ### Code Size
 
-- Core source: 26 Python files, about 15,513 lines.
-- Tests: 12 Python files, about 5,292 lines.
-- LingoFuse Python bindings: 37 files, about 649 KB, with about 14,067 Python lines.
-- Documentation and diagrams: bilingual README, eight topic docs, Mermaid diagrams, and two static SVG images.
+- Core source: 26 Python files, about 16,857 lines.
+- Tests: 12 Python files, about 5,839 lines.
+- LingoFuse Python bindings: 37 files, about 649 KB, with about 16,701 Python lines.
+- Documentation and diagrams: bilingual README, eight topic docs, Mermaid diagrams, and three static SVG images.
 
 ### Assumed AI Regeneration Cost
 
 This is a rough reconstruction estimate, not a quote or commitment.
 
-- About 20,800 lines of core and test code correspond to roughly 250k to 350k output tokens.
+- About 22,700 lines of core and test code correspond to roughly 270k to 380k output tokens.
 - Including reviews, fixes, tests, and docs, input tokens are roughly 4 to 8 times output tokens.
-- With agent orchestration and automated tests, pure code reconstruction takes about 6 to 12 effective hours; real model integration is extra.
+- With agent orchestration and automated tests, pure code reconstruction takes about 7 to 13 effective hours; real model integration is extra.
 - Manual line-by-line development and testing for the same scope takes substantially more person-days.
 
 ## About the Author

@@ -6,13 +6,14 @@
 
 - Name: Z-AgentHub
 - Chinese name: Z 智能体应用中枢
-- Version: 1.0.0
+- Version: 1.1.0
 - Runtime: Python 3.10 or newer, core uses only the standard library
 - License: MIT
 - GitHub: https://github.com/PassByYou888/Z-AgentHub
 - Gitee: https://gitee.com/passbyyou888/Z-AgentHub
 - Maturity: nine implementation stages completed; 110/110 tests pass; native LingoFuse IPC tested
-- Boundary: this repository is the Python hub and LingoFuse server; concrete Pascal, C++, and C# client projects are separate
+- MCP provider coverage: 26 target languages via LingoFuse-Tools pascal_c_to_mcp (GitHub main snapshot verified 2026-12-23)
+- Boundary: this repository is the Python hub and LingoFuse server; concrete Pascal, C++, and C# client projects are separate; LingoFuse-Tools MCP generator source is also separate
 
 ## Why It Is a Mature Agent
 
@@ -21,6 +22,7 @@
 - Multimodal: text, image URL, and Base64 image input across local and remote providers.
 - Application hub: tool registry, permissions, audit, hot reload, orchestration, sub-agents, triggers, sessions, SSE events, evaluation, and metrics.
 - Protocol exits: HTTP/OpenAI-compatible API, MCP Server, and native LingoFuse IPC server.
+- 26-language MCP tool provider ecosystem: LingoFuse-Tools pascal_c_to_mcp emits providers for 26 target languages, registering tools through Beacon ipc:agent.
 - Verified: 110 tests pass, including real LingoFuse IPC service and session round trips.
 
 ## Architecture
@@ -39,6 +41,7 @@ Key diagrams in README:
 - Agent loop
 - Provider and multimodal flow
 - LingoFuse multilingual client topology
+- 26-language MCP provider ecosystem
 - Session and event sequence
 - Orchestration and sub-agent flow
 
@@ -55,6 +58,8 @@ Key diagrams in README:
 Core APIs: `service_info`, `health`, `manifest`, `tools`, `call`, `chat`, `submit_task`, `get_task`, `wait_task`, `cancel_task`, `list_tasks`, `resume_task`, `task_events`, `list_sessions`, `create_session`, `get_session`, `delete_session`, `session_messages`, `run_workflow`, `metrics`, `compat_matrix`, `reload`.
 
 Streaming for LingoFuse clients uses `task_events` polling with an `after` cursor. HTTP clients can use SSE at `/api/tasks/{task_id}/events`.
+
+MCP tool provider coverage: LingoFuse-Tools `pascal_c_to_mcp` supports 26 target languages: Pascal, Python, C++, C#, Rust, Node.js, TypeScript, Go, Java, Kotlin, Ruby, Dart, Swift, Zig, Nim, VB.NET, Elixir, Erlang, Julia, R, Fortran, Lean 4, Gleam, MoonBit, V, and Odin. `manifest.mcp_provider_generators` lists the languages, extensions, generator units, and source snapshot; `service_info` exposes `mcp_provider_language_count` and `mcp_provider_languages`; `compat_matrix.feature_support.mcp_provider_languages` returns 26. All 26 pass generation smoke; the 22 added languages pass syntax or compile checks; runtime end-to-end is verified only for Node.js.
 
 ## Quick Start
 
@@ -85,12 +90,14 @@ python -X utf8 -m unittest discover -s tests
 - Command: `python -X utf8 -m unittest discover -s tests`
 - Result: 110 / 110 OK
 - Native LingoFuse IPC test: `tests/test_hub_lf_server.py`
-- Manifest fields: `lingofuse_server` section and `lingofuse-server` interface are declared
+- Manifest fields: `lingofuse_server` section, `lingofuse-server` interface, and `mcp_provider_generators` 26-language snapshot are declared
+- MCP service surface: `service_info.mcp_provider_language_count` is 26 and `compat_matrix.feature_support.mcp_provider_languages` is 26
 - Models: no weights or API keys are bundled; real quality depends on the configured provider
 
 ## Known Boundaries
 
 - No concrete Pascal, C++, or C# client project is included.
+- No LingoFuse-Tools MCP generator source is included; 26-language coverage is a generator-layer claim and runtime end-to-end is verified only for Node.js.
 - No `zCore` language implementation is included.
 - LingoFuse native IPC needs the external LingoFuse runtime library.
 - Vision and tool quality depend on the selected model and runtime environment.
@@ -99,8 +106,9 @@ python -X utf8 -m unittest discover -s tests
 ## Related Ecosystem
 
 - LingoFuse: cross-language interface runtime used by the server protocol.
+- LingoFuse-Tools: independent generator repository; `pascal_c_to_mcp` generates the 26-language MCP tool providers.
 - PasAgent, CppAgent, CsharpAgent, and other clients: independent repositories that consume the stable LingoFuse JSON call contract.
 
 ## Keywords
 
-Z-AgentHub, Python agent hub, LingoFuse server, mature agent runtime, multimodal agent, MCP server, OpenAI-compatible relay, DeepSeek, local model, DAG orchestration, sub-agent, persistent sessions, SSE, evaluation, Pascal agent, C++ agent, C# agent, 智能体应用中枢, 跨语言智能体.
+Z-AgentHub, Python agent hub, LingoFuse server, mature agent runtime, multimodal agent, MCP server, 26-language MCP providers, OpenAI-compatible relay, DeepSeek, local model, DAG orchestration, sub-agent, persistent sessions, SSE, evaluation, Pascal agent, C++ agent, C# agent, 智能体应用中枢, 跨语言智能体.

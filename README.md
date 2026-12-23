@@ -4,12 +4,13 @@
 
 **Z 智能体应用中枢（LingoFuse Agent Server & Python Agent Hub）**
 
-一个已经完成九阶段建设、可直接运行的成熟 Python 智能体运行时：内置完整智能体主循环、多模型 Provider 与中转站、图像多模态、多轮会话、任务编排、多智能体协作、MCP Server、鉴权与审计、评测与运营能力，同时原生提供 LingoFuse 服务端接口，供 Pascal、C++、C# 等多语言 Agent 客户端统一接入。
+一个已经完成九阶段建设、可直接运行的成熟 Python 智能体运行时：内置完整智能体主循环、多模型 Provider 与中转站、图像多模态、多轮会话、任务编排、多智能体协作、MCP Server、鉴权与审计、评测与运营能力，同时原生提供 LingoFuse 服务端接口，供 Pascal、C++、C# 等多语言 Agent 客户端统一接入；工具侧经 LingoFuse-Tools 的 `pascal_c_to_mcp` 已覆盖 26 种目标语言的 MCP 工具提供者生成。
 
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
-![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-0b6bcb)
+![Version 1.1.0](https://img.shields.io/badge/version-1.1.0-0b6bcb)
 ![Tests 110/110](https://img.shields.io/badge/tests-110%2F110-2e7d32)
 ![License MIT](https://img.shields.io/badge/license-MIT-yellow)
+![MCP Languages 26](https://img.shields.io/badge/MCP%20languages-26-0b6bcb)
 
 > **成熟度声明**：Z-AgentHub 不是概念 Demo，也不是单轮聊天壳。它把智能体应用从“调用模型”推进到“可承载多端业务的运行时”：九个建设阶段全部落地，核心路径有契约、集成与 LingoFuse 原生 IPC 测试覆盖，默认配置无外部 Python 依赖即可运行。
 
@@ -37,7 +38,7 @@
 | 会话与事件 | 多轮会话、SSE、任务事件轮询 | `hub_sessions.py` | 已落地 |
 | 协议出口 | HTTP、OpenAI 兼容、MCP、LingoFuse | `relay_server.py`、`hub_lf_server.py` | 已落地 |
 | 运营与评测 | 指标、追踪、报告、质量门 | `hub_eval.py` | 已落地 |
-| 多语言生态 | Pascal、C++、C# 客户端走 LingoFuse | 独立客户端仓库 | 独立维护 |
+| 多语言与 MCP | 26 种语言可经 pascal_c_to_mcp 生成 MCP 工具提供者 | `pascal_c_to_mcp`、独立客户端仓 | 26 语言生成覆盖 |
 
 ### 九阶段建设记录
 
@@ -198,6 +199,32 @@ flowchart LR
 | `compat_matrix` | 兼容矩阵 | 无 |
 | `reload` | 热重载配置 | 可选配置路径 |
 
+## 26 语言 MCP 工具提供者生态
+
+Z-AgentHub 的工具接入语言上限由 [LingoFuse-Tools](https://github.com/PassByYou888/LingoFuse-Tools) 的 `src/pascal_c_to_mcp` 生成器决定：一份 Pascal 单元或 C 头文件声明，可生成目标语言的 MCP 工具提供者；提供者连接 Beacon 端点 `ipc:agent` 注册工具后，由 Z-AgentHub 统一调用。当前 GitHub 线上 `main` 已覆盖 **26 种目标语言**。
+
+![Z-AgentHub 26 语言 MCP 工具提供者覆盖](assets/z-agenthub-languages.svg)
+
+```mermaid
+flowchart LR
+    DECL["Pascal / C header declaration"] --> GEN["LingoFuse-Tools pascal_c_to_mcp"]
+    GEN --> G1["Pascal · Python · C++ · C#"]
+    GEN --> G2["Rust · Node.js · TypeScript · Go · Java · Kotlin · Ruby"]
+    GEN --> G3["Dart · Swift · Zig · Nim · VB.NET · Elixir · Erlang · Julia"]
+    GEN --> G4["R · Fortran · Lean 4 · Gleam · MoonBit · V · Odin"]
+    G1 --> PROV["Generated MCP providers"]
+    G2 --> PROV
+    G3 --> PROV
+    G4 --> PROV
+    PROV --> BEACON["Beacon ipc:agent"]
+    BEACON --> HUB["Z-AgentHub runtime"]
+```
+
+- **原有四语言**：Pascal、Python、C++、C#。
+- **新增 22 语言**：Rust、Node.js、TypeScript、Go、Java、Kotlin、Ruby、Dart、Swift、Zig、Nim、VB.NET、Elixir、Erlang、Julia、R、Fortran、Lean 4、Gleam、MoonBit、V、Odin。
+- **生成与验证边界**：26/26 语言均通过 CLI 生成冒烟；22 种新增语言均通过各自语法或编译检查（TypeScript、Julia、R 为语法级检查）；运行期端到端仅实测 Node.js 生成的 calculator provider（`Add(5,7)=12`），其余新增语言未做运行期联调。
+- **机器可读声明**：`manifest` 的 `mcp_provider_generators` 字段列出 26 种语言、扩展名、生成器单元与来源快照；`service_info` 返回语言数量与完整列表；`compat_matrix` 的 `feature_support.mcp_provider_languages` 返回 26。
+
 ## 多轮会话与实时事件
 
 ```mermaid
@@ -277,7 +304,7 @@ python -X utf8 -m unittest discover -s tests
 - `tests/`：12 个测试模块，覆盖核心、网关、编排、会话、安全、MCP 与 LingoFuse IPC。
 - `benchmarks/`：可重复的烟雾测试基准输入。
 - `docs/`：架构、LingoFuse 服务端、客户端接入、部署与导航文档。
-- `assets/`：项目 Banner 与成熟度总览图。
+- `assets/`：项目 Banner、成熟度总览图与 26 语言 MCP 工具提供者覆盖图。
 - `LICENSES/`：许可正文与第三方许可说明。
 
 ## 文档导航
@@ -298,6 +325,8 @@ python -X utf8 -m unittest discover -s tests
 
 ## 使用边界与已知限制
 
+- 本仓库不包含 LingoFuse-Tools 的 MCP 生成器源码；26 语言支持声明来自独立仓库 LingoFuse-Tools 的 `pascal_c_to_mcp` 快照。
+- 26 语言覆盖指 MCP 工具提供者生成层；22 种新增语言通过各自语法或编译检查，运行期端到端仅实测 Node.js 生成的 provider。
 - 本仓库不包含 Pascal、C++、C# 的具体客户端工程，也不包含 `zCore` 语言实现。
 - LingoFuse 原生 IPC 依赖外部 LingoFuse 运行库；未安装时 HTTP、MCP、CLI 与测试主体仍可运行。
 - 视觉能力、上下文长度、工具调用质量由具体模型决定，本项目只负责协议与运行时编排。
@@ -320,6 +349,7 @@ python -X utf8 -m unittest discover -s tests
 - 模型接入层依赖本地或远程的 OpenAI 兼容、DeepSeek 等 HTTP 服务。
 - LingoFuse 服务端依赖 LingoFuse 原生运行库与 Python 绑定，协议为 LingoFuse 原生 JSON call。
 - 多语言客户端（PasAgent、CppAgent、CsharpAgent 等）是独立仓库，复用 LingoFuse 协议，不随本仓库分发。
+- MCP 工具提供者生成依赖独立仓库 LingoFuse-Tools 的 `pascal_c_to_mcp`；本仓库只声明并消费其生成结果与元数据。
 - 本仓库不携带模型权重、API Key 与第三方服务账号。
 
 ## 项目统计
@@ -329,22 +359,23 @@ python -X utf8 -m unittest discover -s tests
 - Python 智能体运行时：主循环、工具、记忆、计划、检查点、多模态、Provider 网关与中转站。
 - 应用中枢：注册表、权限、审计、编排、会话、触发器、评测、HTTP/TUI 控制台与 MCP Server。
 - LingoFuse 服务端：原生 IPC 适配器、稳定 API 面与多语言客户端接入协议。
+- 多语言 MCP 工具提供者：LingoFuse-Tools `pascal_c_to_mcp` 覆盖 26 种目标语言，经 Beacon `ipc:agent` 接入。
 - 生态边界：客户端工程与语言运行时独立维护，中心协议保持向后扩展空间。
 
 ### 代码量统计
 
-- 核心源码：26 个 Python 文件，约 15,513 行。
-- 测试代码：12 个 Python 文件，约 5,292 行。
-- LingoFuse Python 绑定：37 个文件，约 649 KB，其中 Python 约 14,067 行。
-- 文档与图示：中英文 README、8 篇专题文档、Mermaid 图示与 2 张静态 SVG 图。
+- 核心源码：26 个 Python 文件，约 16,857 行。
+- 测试代码：12 个 Python 文件，约 5,839 行。
+- LingoFuse Python 绑定：37 个文件，约 649 KB，其中 Python 约 16,701 行。
+- 文档与图示：中英文 README、8 篇专题文档、Mermaid 图示与 3 张静态 SVG 图。
 
 ### AI 重生成成本假设估算
 
 以下仅为粗略假设，用于评估重建工作量，不代表报价或承诺。
 
-- 按核心源码与测试约 2.08 万行估算，生成输出约 25 万至 35 万 token。
+- 按核心源码与测试约 2.27 万行估算，生成输出约 27 万至 38 万 token。
 - 考虑多轮审查、修复、测试与文档，输入 token 约为输出 token 的 4 至 8 倍。
-- 在代理编排与自动测试辅助下，纯代码重建约需 6 至 12 小时有效交互；真实模型联调另计。
+- 在代理编排与自动测试辅助下，纯代码重建约需 7 至 13 小时有效交互；真实模型联调另计。
 - 若由人工逐行编写并测试，同等规模通常以人日计，成本显著更高。
 
 ## 关于作者
