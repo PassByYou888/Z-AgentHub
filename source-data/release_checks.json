@@ -1,6 +1,6 @@
 {
   "project": "Z-AgentHub",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "release_date": "2026-12-23",
   "license": "MIT",
   "verification": {
@@ -13,20 +13,30 @@
   },
   "inventory": {
     "core_python_files": 26,
-    "core_python_lines": 15513,
+    "core_python_lines": 16857,
     "test_python_files": 12,
-    "test_python_lines": 5292,
+    "test_python_lines": 5839,
     "lingofuse_binding_files": 37,
     "lingofuse_binding_bytes": 649085,
-    "lingofuse_binding_python_lines": 14067,
-    "static_svg_assets": 2,
-    "mermaid_diagrams_readme_zh": 6,
-    "mermaid_diagrams_readme_en": 6
+    "lingofuse_binding_python_lines": 16701,
+    "static_svg_assets": 3,
+    "mermaid_diagrams_readme_zh": 7,
+    "mermaid_diagrams_readme_en": 7
+  },
+  "mcp_provider_generators": {
+    "tool": "LingoFuse-Tools/src/pascal_c_to_mcp",
+    "target_languages": 26,
+    "github_main_commit": "dbcf2a6a0373f00d1a138493e9bb9c3a6edcbbd3",
+    "tree": "566443e684c2b759844e8f4c29eec61a4be9daa0",
+    "verified_on": "2026-12-23",
+    "runtime_end_to_end_verified": ["Node.js"]
   },
   "boundaries": [
     "No Pascal, C++, or C# client projects in this repository",
     "No zCore implementation in this repository",
     "No model weights or API keys bundled",
-    "Native LingoFuse IPC requires external runtime library"
+    "Native LingoFuse IPC requires external runtime library",
+    "26-language coverage is a generator-layer claim; runtime end-to-end is verified only for Node.js",
+    "LingoFuse-Tools pascal_c_to_mcp source is maintained in a separate repository"
   ]
 }
