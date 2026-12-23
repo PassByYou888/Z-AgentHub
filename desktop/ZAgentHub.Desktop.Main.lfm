@@ -1,0 +1,279 @@
+object MainForm: TMainForm
+  Left = 315
+  Height = 760
+  Top = 250
+  Width = 1180
+  BorderStyle = bsSingle
+  Caption = 'Z-AgentHub 桌面控制台'
+  ClientHeight = 760
+  ClientWidth = 1180
+  Color = clWhite
+  Font.CharSet = GB2312_CHARSET
+  Font.Height = -16
+  Font.Pitch = fpVariable
+  Font.Quality = fqDraft
+  LCLVersion = '4.8.0.0'
+  object HeaderPanel: TPanel
+    Left = 0
+    Height = 84
+    Top = 0
+    Width = 1180
+    BevelColor = clNavy
+    Caption = 'Z-AgentHub  |  26 语言 MCP 智能体枢纽'
+    Color = clNavy
+    Font.CharSet = GB2312_CHARSET
+    Font.Color = clWhite
+    Font.Height = -21
+    Font.Name = 'Microsoft YaHei UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    Font.Style = [fsBold]
+    ParentBackground = False
+    ParentColor = False
+    ParentFont = False
+    TabOrder = 0
+  end
+  object SidePanel: TPanel
+    Left = 0
+    Height = 676
+    Top = 84
+    Width = 250
+    Caption = 'SidePanel'
+    ClientHeight = 676
+    ClientWidth = 250
+    Color = clBtnFace
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 1
+    object btnNavOverview: TButton
+      Left = 20
+      Height = 38
+      Top = 22
+      Width = 210
+      Caption = '概览'
+      TabOrder = 0
+    end
+  end
+  object btnNavChat: TButton
+    Left = 20
+    Height = 38
+    Top = 148
+    Width = 210
+    Caption = '智能对话'
+    TabOrder = 2
+  end
+  object btnNavLog: TButton
+    Left = 20
+    Height = 38
+    Top = 190
+    Width = 210
+    Caption = '服务日志'
+    TabOrder = 3
+  end
+  object btnNavSettings: TButton
+    Left = 20
+    Height = 38
+    Top = 232
+    Width = 210
+    Caption = '设置'
+    TabOrder = 4
+  end
+  object btnDeployStart: TButton
+    Left = 20
+    Height = 54
+    Top = 296
+    Width = 210
+    Caption = '一键部署并启动'
+    TabOrder = 5
+  end
+  object btnStop: TButton
+    Left = 20
+    Height = 42
+    Top = 360
+    Width = 210
+    Caption = '停止 HTTP 服务'
+    TabOrder = 6
+  end
+  object btnOpenWeb: TButton
+    Left = 20
+    Height = 42
+    Top = 412
+    Width = 210
+    Caption = '打开 Web 控制台'
+    TabOrder = 7
+  end
+  object btnRefresh: TButton
+    Left = 20
+    Height = 42
+    Top = 464
+    Width = 210
+    Caption = '刷新状态'
+    TabOrder = 8
+  end
+  object btnOpenRepo: TButton
+    Left = 20
+    Height = 42
+    Top = 516
+    Width = 210
+    Caption = '打开仓库目录'
+    TabOrder = 9
+  end
+  object btnQuit: TButton
+    Left = 20
+    Height = 38
+    Top = 660
+    Width = 210
+    Caption = '退出'
+    TabOrder = 10
+  end
+  object PageOverview: TPanel
+    Left = 260
+    Height = 620
+    Top = 96
+    Width = 892
+    Caption = '系统概览 · Z-AgentHub 1.1.1'
+    ClientHeight = 620
+    ClientWidth = 892
+    ParentBackground = False
+    TabOrder = 11
+    object MemoOverview: TMemo
+      Left = 24
+      Height = 500
+      Top = 60
+      Width = 640
+      Lines.Strings = (
+        'MemoOverview'
+      )
+      TabOrder = 0
+    end
+  end
+  object PageChat: TPanel
+    Left = 260
+    Height = 620
+    Top = 96
+    Width = 892
+    Caption = '智能体对话 · 实时任务'
+    ClientHeight = 620
+    ClientWidth = 892
+    ParentBackground = False
+    TabOrder = 12
+    object ChatMemo: TMemo
+      Left = 24
+      Height = 370
+      Top = 54
+      Width = 820
+      Lines.Strings = (
+        'ChatMemo'
+      )
+      TabOrder = 0
+    end
+    object InputMemo: TMemo
+      Left = 24
+      Height = 90
+      Top = 456
+      Width = 700
+      Lines.Strings = (
+        'InputMemo'
+      )
+      TabOrder = 1
+    end
+    object btnSend: TButton
+      Left = 736
+      Height = 40
+      Top = 456
+      Width = 108
+      Caption = '发送'
+      TabOrder = 2
+    end
+    object btnNewSession: TButton
+      Left = 736
+      Height = 36
+      Top = 504
+      Width = 108
+      Caption = '新会话'
+      TabOrder = 3
+    end
+    object lblChatStatus: TLabel
+      Left = 24
+      Height = 21
+      Top = 562
+      Width = 224
+      Caption = '就绪：请先一键部署并启动服务'
+    end
+  end
+  object PageLog: TPanel
+    Left = 260
+    Height = 620
+    Top = 96
+    Width = 892
+    Caption = '服务日志 · 实时输出'
+    ClientHeight = 620
+    ClientWidth = 892
+    ParentBackground = False
+    TabOrder = 13
+    object LogMemo: TMemo
+      Left = 24
+      Height = 500
+      Top = 54
+      Width = 820
+      Lines.Strings = (
+        'LogMemo'
+      )
+      TabOrder = 0
+    end
+  end
+  object PageSettings: TPanel
+    Left = 260
+    Height = 620
+    Top = 96
+    Width = 892
+    Caption = '运行设置 · 配置文件'
+    ClientHeight = 620
+    ClientWidth = 892
+    ParentBackground = False
+    TabOrder = 14
+    object SettingsMemo: TMemo
+      Left = 24
+      Height = 470
+      Top = 54
+      Width = 820
+      Lines.Strings = (
+        'SettingsMemo'
+      )
+      TabOrder = 0
+    end
+    object btnSaveConfig: TButton
+      Left = 24
+      Height = 40
+      Top = 542
+      Width = 200
+      Caption = '保存并应用配置'
+      TabOrder = 1
+    end
+    object btnReloadConfig: TButton
+      Left = 240
+      Height = 40
+      Top = 542
+      Width = 210
+      Caption = '重新载入配置文件'
+      TabOrder = 2
+    end
+    object lblSettingsStatus: TLabel
+      Left = 470
+      Height = 21
+      Top = 552
+      Width = 32
+      Caption = '就绪'
+    end
+  end
+  object TimerServer: TTimer
+    Interval = 600
+    Left = 718
+    Top = 112
+  end
+  object TimerChat: TTimer
+    Interval = 900
+    Left = 856
+    Top = 128
+  end
+end

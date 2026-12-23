@@ -10,3 +10,16 @@ z_agenthub.json
 *.log
 .DS_Store
 Thumbs.db
+
+# Lazarus / FPC build outputs
+bin/
+build/
+desktop/build/
+desktop/backup/
+*.ppu
+*.o
+*.or
+*.rst
+*.compiled
+*.bak
+*.lps
