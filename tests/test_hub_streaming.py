@@ -358,7 +358,7 @@ class SessionStreamHttpTests(unittest.TestCase):
         )
         self.assertEqual(status, 200, body)
         manifest = json.loads(body)
-        self.assertEqual(manifest["hub_version"], "1.0.0")
+        self.assertEqual(manifest["hub_version"], "1.1.0")
         self.assertEqual(manifest["chat_sessions"]["streaming"], "sse")
         self.assertEqual(
             manifest["chat_sessions"]["events_path"], "/api/tasks/{task_id}/events"

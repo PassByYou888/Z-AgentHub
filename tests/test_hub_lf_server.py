@@ -49,6 +49,9 @@ class HubLFServerTests(unittest.TestCase):
                 self.assertEqual(info["name"], "Z-AgentHub")
                 self.assertEqual(info["version"], HUB_VERSION)
                 self.assertIn("chat", info["apis"])
+                self.assertEqual(info["mcp_provider_language_count"], 26)
+                self.assertIn("TypeScript", info["mcp_provider_languages"])
+                self.assertIn("Odin", info["mcp_provider_languages"])
 
                 health = service._server.json_call("health")
                 self.assertTrue(health["ok"])
@@ -58,6 +61,9 @@ class HubLFServerTests(unittest.TestCase):
                 self.assertEqual(manifest["data"]["kind"], "z-agenthub-capability-manifest")
                 self.assertIn("lingofuse-server", manifest["data"]["interfaces"])
                 self.assertEqual(manifest["data"]["lingofuse_server"]["transport"], "lingofuse-ipc")
+                generators = manifest["data"]["mcp_provider_generators"]
+                self.assertEqual(generators["target_count"], 26)
+                self.assertIn("Odin", generators["languages"])
 
                 created = service._server.json_call("create_session", {"title": "LF session", "token": ""})
                 self.assertTrue(created["ok"], created)

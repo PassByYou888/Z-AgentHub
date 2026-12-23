@@ -12,8 +12,65 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List
 
-HUB_VERSION = "1.0.0"
+HUB_VERSION = "1.1.0"
 RISK_LEVELS = ("read", "write", "execute")
+
+MCP_PROVIDER_SOURCE = {
+    "tool": "LingoFuse-Tools/src/pascal_c_to_mcp",
+    "repository": "https://github.com/PassByYou888/LingoFuse-Tools",
+    "branch": "main",
+    "commit": "dbcf2a6a0373f00d1a138493e9bb9c3a6edcbbd3",
+    "tree": "566443e684c2b759844e8f4c29eec61a4be9daa0",
+    "verified_on": "2026-12-23",
+}
+
+MCP_PROVIDER_LANGUAGE_SPECS = (
+    {"language": "Pascal", "extensions": [".pas", ".pp", ".p"], "generator_unit": "pas_mcp_generator_tool.pas"},
+    {"language": "Python", "extensions": [".py"], "generator_unit": "py_mcp_generator_tool.pas"},
+    {"language": "C++", "extensions": [".hpp", ".hh", ".h", ".cpp", ".cc", ".cxx", ".c"], "generator_unit": "cpp_mcp_generator_tool.pas"},
+    {"language": "C#", "extensions": [".cs"], "generator_unit": "csharp_mcp_generator_tool.pas"},
+    {"language": "Rust", "extensions": [".rs"], "generator_unit": "rust_mcp_generator_tool.pas"},
+    {"language": "Node.js", "extensions": [".js", ".mjs"], "generator_unit": "js_mcp_generator_tool.pas"},
+    {"language": "TypeScript", "extensions": [".ts"], "generator_unit": "js_mcp_generator_tool.pas"},
+    {"language": "Go", "extensions": [".go"], "generator_unit": "go_mcp_generator_tool.pas"},
+    {"language": "Java", "extensions": [".java"], "generator_unit": "jvm_mcp_generator_tool.pas"},
+    {"language": "Kotlin", "extensions": [".kt"], "generator_unit": "jvm_mcp_generator_tool.pas"},
+    {"language": "Ruby", "extensions": [".rb"], "generator_unit": "ruby_mcp_generator_tool.pas"},
+    {"language": "Dart", "extensions": [".dart"], "generator_unit": "dart_mcp_generator_tool.pas"},
+    {"language": "Swift", "extensions": [".swift"], "generator_unit": "swift_mcp_generator_tool.pas"},
+    {"language": "Zig", "extensions": [".zig"], "generator_unit": "zig_mcp_generator_tool.pas"},
+    {"language": "Nim", "extensions": [".nim"], "generator_unit": "nim_mcp_generator_tool.pas"},
+    {"language": "VB.NET", "extensions": [".vb"], "generator_unit": "vb_mcp_generator_tool.pas"},
+    {"language": "Elixir", "extensions": [".exs", ".ex"], "generator_unit": "elixir_mcp_generator_tool.pas"},
+    {"language": "Erlang", "extensions": [".erl"], "generator_unit": "erlang_mcp_generator_tool.pas"},
+    {"language": "Julia", "extensions": [".jl"], "generator_unit": "julia_mcp_generator_tool.pas"},
+    {"language": "R", "extensions": [".r"], "generator_unit": "r_mcp_generator_tool.pas"},
+    {"language": "Fortran", "extensions": [".f90"], "generator_unit": "fortran_mcp_generator_tool.pas"},
+    {"language": "Lean 4", "extensions": [".lean"], "generator_unit": "lean4_mcp_generator_tool.pas"},
+    {"language": "Gleam", "extensions": [".gleam"], "generator_unit": "gleam_mcp_generator_tool.pas"},
+    {"language": "MoonBit", "extensions": [".mbt"], "generator_unit": "moonbit_mcp_generator_tool.pas"},
+    {"language": "V", "extensions": [".v"], "generator_unit": "v_mcp_generator_tool.pas"},
+    {"language": "Odin", "extensions": [".odin"], "generator_unit": "odin_mcp_generator_tool.pas"},
+)
+MCP_PROVIDER_LANGUAGE_NAMES = [spec["language"] for spec in MCP_PROVIDER_LANGUAGE_SPECS]
+MCP_PROVIDER_TARGET_COUNT = len(MCP_PROVIDER_LANGUAGE_SPECS)
+
+
+def default_mcp_provider_generators() -> Dict[str, Any]:
+    """Return the 26-language MCP provider generator snapshot declared to clients."""
+    return {
+        "tool": "pascal_c_to_mcp",
+        "source": dict(MCP_PROVIDER_SOURCE),
+        "target_count": MCP_PROVIDER_TARGET_COUNT,
+        "languages": list(MCP_PROVIDER_LANGUAGE_NAMES),
+        "specs": [dict(spec, extensions=list(spec["extensions"])) for spec in MCP_PROVIDER_LANGUAGE_SPECS],
+        "verification_scope": {
+            "generated": "26/26 target languages",
+            "new_language_checks": "22/22 passed syntax or compile checks",
+            "runtime_end_to_end": ["Node.js"],
+            "syntax_only": ["TypeScript", "Julia", "R"],
+        },
+    }
 
 
 @dataclass
@@ -85,6 +142,9 @@ class CapabilityManifest:
             "protocol": "lf-json-call",
             "streaming_events": "task_events_poll",
         }
+    )
+    mcp_provider_generators: Dict[str, Any] = field(
+        default_factory=default_mcp_provider_generators
     )
     interfaces: List[str] = field(
         default_factory=lambda: [

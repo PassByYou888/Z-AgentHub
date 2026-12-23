@@ -82,6 +82,13 @@ class HubConfigTests(unittest.TestCase):
             self.assertIn("rust", manifest["languages"])
             self.assertNotIn("java", manifest["languages"])
             self.assertEqual(len(manifest["connectors"]), 4)
+            generators = manifest["mcp_provider_generators"]
+            self.assertEqual(generators["tool"], "pascal_c_to_mcp")
+            self.assertEqual(generators["target_count"], 26)
+            self.assertEqual(len(generators["languages"]), 26)
+            self.assertIn("Pascal", generators["languages"])
+            self.assertIn("Odin", generators["languages"])
+            self.assertEqual(generators["source"]["commit"], "dbcf2a6a0373f00d1a138493e9bb9c3a6edcbbd3")
 
     def test_invalid_config_version_and_shapes(self):
         with tempfile.TemporaryDirectory() as tmp:

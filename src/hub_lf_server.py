@@ -24,10 +24,10 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 try:
-    from hub_contracts import HUB_VERSION
+    from hub_contracts import HUB_VERSION, MCP_PROVIDER_LANGUAGE_NAMES, MCP_PROVIDER_TARGET_COUNT
     from hub_server import HubServerApp
 except ImportError:  # pragma: no cover - imported as package module
-    from .hub_contracts import HUB_VERSION
+    from .hub_contracts import HUB_VERSION, MCP_PROVIDER_LANGUAGE_NAMES, MCP_PROVIDER_TARGET_COUNT
     from .hub_server import HubServerApp
 
 
@@ -197,6 +197,8 @@ class HubLFServer:
             "app_name": self.app_name,
             "endpoint": self.endpoint,
             "apis": list(self.API_NAMES),
+            "mcp_provider_language_count": MCP_PROVIDER_TARGET_COUNT,
+            "mcp_provider_languages": list(MCP_PROVIDER_LANGUAGE_NAMES),
             "auth_enabled": bool(self.app.auth_enabled),
         }
 

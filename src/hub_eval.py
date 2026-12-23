@@ -23,10 +23,10 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 try:
-    from hub_contracts import HUB_VERSION
+    from hub_contracts import HUB_VERSION, MCP_PROVIDER_TARGET_COUNT
     from hub_orchestrator import OrchestrationError
 except ImportError:  # pragma: no cover - package import fallback
-    from .hub_contracts import HUB_VERSION  # type: ignore
+    from .hub_contracts import HUB_VERSION, MCP_PROVIDER_TARGET_COUNT  # type: ignore
     from .hub_orchestrator import OrchestrationError  # type: ignore
 
 
@@ -662,6 +662,8 @@ def build_compat_matrix(runtime: Any) -> Dict[str, Any]:
         "mcp_http": any(row["kind"] == "mcp-http" and row["enabled"] for row in rows),
         "lingofuse_bridge": any(row["kind"] == "lingofuse" and row["enabled"] for row in rows),
         "new_language_requires_core_change": False,
+        "mcp_provider_generator": "pascal_c_to_mcp",
+        "mcp_provider_languages": MCP_PROVIDER_TARGET_COUNT,
     }
     return {
         "schema_version": 1,
