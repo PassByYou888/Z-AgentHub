@@ -2,6 +2,9 @@
 
 # Z-AgentHub
 
+> **Z 系开源项目导航**：本项目属于 Z 系开源生态。能力与下载总览 [zpascal.net](https://zpascal.net/) · 桌面工作台 [Z-Studio](https://zpascal.net/zstudio.html) · GitHub 镜像 [GitHub @PassByYou888](https://github.com/PassByYou888/Z-AgentHub) · 问题反馈 [Issues](https://gitee.com/passbyyou888/Z-AgentHub/issues)
+
+
 **Z 智能体应用中枢（LingoFuse Agent Server & Python Agent Hub）**
 
 一个已经完成九阶段建设、可直接运行的成熟 Python 智能体运行时：内置完整智能体主循环、多模型 Provider 与中转站、图像多模态、多轮会话、任务编排、多智能体协作、MCP Server、鉴权与审计、评测与运营能力，同时原生提供 LingoFuse 服务端接口，供 Pascal、C++、C#、TypeScript、Go、Rust、Java、Python、Ruby、Dart、Nim、Elixir、Julia、Zig、Kotlin、R 等官方 Agent 客户端统一接入；并提供 Lazarus + FPC 原生桌面控制台，一键完成部署、启停、状态日志、实时对话与配置编辑。**工具接入语言侧，经 LingoFuse-Tools 的 `pascal_c_to_mcp` 已覆盖 26 种目标语言的 MCP 工具提供者生成**：Pascal、Python、C++、C#、Rust、Node.js、TypeScript、Go、Java、Kotlin、Ruby、Dart、Swift、Zig、Nim、VB.NET、Elixir、Erlang、Julia、R、Fortran、Lean 4、Gleam、MoonBit、V、Odin。
