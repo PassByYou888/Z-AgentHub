@@ -4,7 +4,7 @@
 
 **Z 智能体应用中枢（LingoFuse Agent Server & Python Agent Hub）**
 
-一个已经完成九阶段建设、可直接运行的成熟 Python 智能体运行时：内置完整智能体主循环、多模型 Provider 与中转站、图像多模态、多轮会话、任务编排、多智能体协作、MCP Server、鉴权与审计、评测与运营能力，同时原生提供 LingoFuse 服务端接口，供 Pascal、C++、C#、TypeScript、Go、Rust、Java 等 Agent 客户端统一接入；并提供 Lazarus + FPC 原生桌面控制台，一键完成部署、启停、状态日志、实时对话与配置编辑。**工具接入语言侧，经 LingoFuse-Tools 的 `pascal_c_to_mcp` 已覆盖 26 种目标语言的 MCP 工具提供者生成**：Pascal、Python、C++、C#、Rust、Node.js、TypeScript、Go、Java、Kotlin、Ruby、Dart、Swift、Zig、Nim、VB.NET、Elixir、Erlang、Julia、R、Fortran、Lean 4、Gleam、MoonBit、V、Odin。
+一个已经完成九阶段建设、可直接运行的成熟 Python 智能体运行时：内置完整智能体主循环、多模型 Provider 与中转站、图像多模态、多轮会话、任务编排、多智能体协作、MCP Server、鉴权与审计、评测与运营能力，同时原生提供 LingoFuse 服务端接口，供 Pascal、C++、C#、TypeScript、Go、Rust、Java、Python、Ruby、Dart 等官方 Agent 客户端统一接入；并提供 Lazarus + FPC 原生桌面控制台，一键完成部署、启停、状态日志、实时对话与配置编辑。**工具接入语言侧，经 LingoFuse-Tools 的 `pascal_c_to_mcp` 已覆盖 26 种目标语言的 MCP 工具提供者生成**：Pascal、Python、C++、C#、Rust、Node.js、TypeScript、Go、Java、Kotlin、Ruby、Dart、Swift、Zig、Nim、VB.NET、Elixir、Erlang、Julia、R、Fortran、Lean 4、Gleam、MoonBit、V、Odin。
 
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![Version 1.1.1](https://img.shields.io/badge/version-1.1.1-0b6bcb)
@@ -67,7 +67,7 @@ flowchart TB
         A["pasAgent 客户端"]
         B["C++ Agent 客户端"]
         C["C# Agent 客户端"]
-        E["TypeScript / Go / Rust / Java 客户端"]
+        E["TypeScript / Go / Rust / Java / Python / Ruby / Dart 客户端"]
         D["HTTP / Web 控制台"]
     end
     subgraph ZAH["Z-AgentHub 中枢"]
@@ -106,7 +106,7 @@ flowchart TB
     LANG --> TOOLS
 ```
 
-- Agent 客户端（PasAgent、CppAgent、CsharpAgent、TsAgent、GoAgent、RustAgent、JavaAgent、PythonAgent、RubyAgent）是消费 Z-AgentHub 服务的独立仓库；工具提供者侧由 `pascal_c_to_mcp` 覆盖 26 种目标语言，两者不是同一维度。
+- Agent 客户端（PasAgent、CppAgent、CsharpAgent、TsAgent、GoAgent、RustAgent、JavaAgent、PythonAgent、RubyAgent、DartAgent）是消费 Z-AgentHub 服务的独立仓库；工具提供者侧由 `pascal_c_to_mcp` 覆盖 26 种目标语言，两者不是同一维度。
 
 ## 智能体运行闭环
 
@@ -147,7 +147,7 @@ flowchart LR
 
 ## LingoFuse 服务端
 
-Z-AgentHub 本身就是 LingoFuse 服务端：`src/hub_lf_server.py` 将中枢能力包装为稳定的 LingoFuse 原生 IPC 接口。具体 Pascal、C++、C#、TypeScript、Go、Rust、Java、Python、Ruby 客户端工程不在本仓库内，它们作为独立仓库按同一协议接入。
+Z-AgentHub 本身就是 LingoFuse 服务端：`src/hub_lf_server.py` 将中枢能力包装为稳定的 LingoFuse 原生 IPC 接口。具体 Pascal、C++、C#、TypeScript、Go、Rust、Java、Python、Ruby、Dart 客户端工程不在本仓库内，它们作为独立仓库按同一协议接入。
 
 ```mermaid
 flowchart LR
@@ -161,6 +161,7 @@ flowchart LR
         JA["JavaAgent"]
         PY["PythonAgent"]
         RB["RubyAgent"]
+        DA["DartAgent"]
     end
     subgraph LF["LingoFuse 原生 IPC"]
         EP["endpoint: ipc:z_agenthub"]
@@ -180,6 +181,7 @@ flowchart LR
     JA --> EP
     PY --> EP
     RB --> EP
+    DA --> EP
     EP --> APP
     APP --> API
     API --> RT
@@ -365,7 +367,7 @@ pmmake pmmake.pms --build --mode=Release
 
 - 本仓库不包含 LingoFuse-Tools 的 MCP 生成器源码；26 语言支持声明来自独立仓库 LingoFuse-Tools 的 `pascal_c_to_mcp` 快照。
 - 26 语言覆盖指 MCP 工具提供者生成层；22 种新增语言通过各自语法或编译检查，运行期端到端仅实测 Node.js 生成的 provider。
-- 本仓库不包含 Pascal、C++、C# 的具体客户端工程，也不包含 `zCore` 语言实现。
+- 本仓库不包含各语言官方客户端的具体工程，也不包含 `zCore` 语言实现。
 - LingoFuse 原生 IPC 依赖外部 LingoFuse 运行库；未安装时 HTTP、MCP、CLI 与测试主体仍可运行。
 - 视觉能力、上下文长度、工具调用质量由具体模型决定，本项目只负责协议与运行时编排。
 - 生产环境必须启用鉴权、令牌轮换和反向代理 TLS；`--no-auth` 仅用于本机可信网络调试。
@@ -386,7 +388,7 @@ pmmake pmmake.pms --build --mode=Release
 - 核心运行时依赖 Python 标准库，支持 Python 3.10 及以上版本。
 - 模型接入层依赖本地或远程的 OpenAI 兼容、DeepSeek 等 HTTP 服务。
 - LingoFuse 服务端依赖 LingoFuse 原生运行库与 Python 绑定，协议为 LingoFuse 原生 JSON call。
-- 多语言客户端（PasAgent、CppAgent、CsharpAgent、TsAgent、GoAgent、RustAgent、JavaAgent、PythonAgent、RubyAgent 等）是独立仓库，复用 LingoFuse 协议，不随本仓库分发。
+- 多语言客户端（PasAgent、CppAgent、CsharpAgent、TsAgent、GoAgent、RustAgent、JavaAgent、PythonAgent、RubyAgent、DartAgent 等）是独立仓库，复用 LingoFuse 协议，不随本仓库分发。
 - MCP 工具提供者生成依赖独立仓库 LingoFuse-Tools 的 `pascal_c_to_mcp`；本仓库只声明并消费其生成结果与元数据。
 - 本仓库不携带模型权重、API Key 与第三方服务账号。
 
