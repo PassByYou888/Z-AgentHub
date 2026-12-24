@@ -1,6 +1,6 @@
 # Z-AgentHub 原生桌面控制台（Lazarus + FPC LCL）
 
-Z-AgentHub 除命令行、TUI 与 Web 控制台外，提供一个原生 Windows 桌面控制台 `ZAgentHub.Desktop.exe`。界面采用 **Lazarus 4.8 Form Designer + Free Pascal 3.2.2（LCL）** 开发，不依赖浏览器即可完成“部署检查、启动服务、查看状态与日志、实时对话、编辑配置、打开 Web 控制台”这些日常操作。
+Z-AgentHub 除命令行、TUI 与 Web 控制台外，提供一个原生 Windows 桌面控制台 `ZAgentHub.Desktop.exe`。界面采用 **Lazarus 4.8 Form Designer + Free Pascal 3.2.2（LCL）** 开发，并已重做为与内置 Web 管理后台一致的深色视觉：深海军蓝背景、分层卡片、琥珀色主操作、状态胶囊、KPI 指标卡、26 语言徽章、无边框标题栏与深色滚动条；不依赖浏览器即可完成“部署检查、启动服务、查看状态与日志、实时对话、编辑配置、打开 Web 控制台”这些日常操作。
 
 ![Z-AgentHub 桌面控制台概览](images/desktop-gui-overview.png)
 
@@ -74,10 +74,13 @@ pmmake pmmake.pms --build --mode=Release
 
 界面控件全部来自 Form Designer 的 `.lfm` 设计文件，`.pas` 不创建整页控件，只应用运行时状态/样式并绑定事件；正文与标签字号不小于 12pt。
 
+界面实现采用 **“Form Designer 原生骨架 + FormPaint 深色主题”**：`.lfm` 继续作为窗口与原生 Memo 编辑器、定时器的设计器来源；`FormPaint` 按 Web 控制台的设计 token（`--bg #0b1220`、`--panel #131f35`、`--border #243657`、`--accent #fca311`、`--accent-2 #4cc9f0`、`--ok #35d07f`）自绘圆角卡片、状态胶囊、导航高亮、KPI 卡、26 语言徽章和快速开始区；Memo 使用原生 LCL 文本控件承载输入与输出，在 Windows 上应用 `DarkMode_Explorer` 主题获得深色滚动条。页面切换通过 Form Designer 控件与绘制状态联动完成，不在运行期用代码批量创建 LCL 控件。
+
 ## 6. 实跑验证记录
 
 - `pmmake pmmake.pms --build --mode=Release`：构建成功，0 警告，产物 `bin\ZAgentHub.Desktop.exe`。
-- 启动桌面程序：默认进入概览页并显示 26 种 MCP 目标语言；缺失配置时自动生成 `z_agenthub.json`。
-- 点击“一键部署并启动”：配置检查通过，启动 `hub_server.py`，`GET /healthz` 返回 `200 {"ok": true, "service": "z-agenthub"}`。
+- 启动桌面程序：深色无边框窗口默认进入概览页，显示 4 张 KPI 卡、运行状态、26 个 MCP 目标语言徽章和快速开始；缺失配置时自动生成 `z_agenthub.json`。
+- 点击“一键部署并启动”：配置检查通过，启动 `hub_server.py`，`GET /healthz` 返回 `200 {"ok": true, "service": "z-agenthub"}`；顶部与侧栏状态胶囊同步变为“服务健康”。
 - 点击“智能对话”发送消息：自动创建会话，任务轮询成功并在界面显示智能体回答（使用本地 OpenAI 兼容演示后端验证成功路径，也验证了后端未启动时的失败提示）。
+- 点击“设置”可编辑并保存 `z_agenthub.json`；点击“服务日志”可查看启动过程与实时输出。
 - 点击“停止 HTTP 服务”与“退出”：服务进程被终止，无残留服务进程。

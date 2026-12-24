@@ -319,7 +319,7 @@ python -X utf8 -m unittest discover -s tests
 
 ### 原生桌面控制台（Lazarus + FPC）
 
-`desktop/` 提供原生 LCL 图形界面，适合不想敲命令的日常使用：启动后点“一键部署并启动”即可检查和启动本地服务，在“智能对话”中直接发送消息并查看智能体回答，在“服务日志”和“设置”中查看实时输出与编辑 `z_agenthub.json`。
+`desktop/` 提供原生 LCL 图形界面，采用与 Web 管理后台一致的深色视觉（深海军蓝、卡片、琥珀主操作、状态胶囊、26 语言徽章），适合不想敲命令的日常使用：启动后点“一键部署并启动”即可检查和启动本地服务，在“智能对话”中直接发送消息并查看智能体回答，在“服务日志”和“设置”中查看实时输出与编辑 `z_agenthub.json`。
 
 ![Z-AgentHub 原生桌面控制台](docs/images/desktop-gui-overview.png)
 

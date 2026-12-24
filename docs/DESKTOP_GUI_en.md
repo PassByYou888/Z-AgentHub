@@ -1,6 +1,6 @@
 # Z-AgentHub Native Desktop Console (Lazarus + FPC LCL)
 
-In addition to the CLI, TUI, and Web console, Z-AgentHub ships a native Windows desktop console, `ZAgentHub.Desktop.exe`. The UI is built with the **Lazarus 4.8 Form Designer and Free Pascal 3.2.2 (LCL)**, so day-to-day operations—configuration check, service start/stop, status and log viewing, live chat, configuration editing, and opening the Web console—work without a browser.
+In addition to the CLI, TUI, and Web console, Z-AgentHub ships a native Windows desktop console, `ZAgentHub.Desktop.exe`. The UI is built with the **Lazarus 4.8 Form Designer and Free Pascal 3.2.2 (LCL)** and now shares the dark visual language of the built-in Web admin console: deep navy background, layered cards, amber primary actions, status pills, KPI cards, 26 language badges, a borderless title bar, and dark scrollbars. Day-to-day operations—configuration check, service start/stop, status and log viewing, live chat, configuration editing, and opening the Web console—work without a browser.
 
 ![Z-AgentHub desktop console overview](images/desktop-gui-overview.png)
 
@@ -74,10 +74,13 @@ All UI source files live under `desktop/`:
 
 Every visual control comes from the Form Designer `.lfm` file. The `.pas` code never creates page widgets; it only applies runtime state/styles and binds events. Body and label text is at least 12pt.
 
+The UI uses a **Form Designer skeleton + FormPaint dark theme**: the `.lfm` remains the designer source for the window, native Memo editors, and timers; `FormPaint` draws rounded cards, status pills, active navigation, KPI cards, 26 language badges, and the quick-start block using the Web console tokens (`--bg #0b1220`, `--panel #131f35`, `--border #243657`, `--accent #fca311`, `--accent-2 #4cc9f0`, `--ok #35d07f`). Native LCL Memo controls hold editable/scrollable text and use the `DarkMode_Explorer` theme on Windows for dark scrollbars. Page switching combines designer controls with paint state; LCL controls are never bulk-created at runtime.
+
 ## 6. Real-Run Verification
 
 - `pmmake pmmake.pms --build --mode=Release`: build succeeded with 0 warnings; output `bin\ZAgentHub.Desktop.exe`.
-- Starting the desktop app: opens on the overview page with all 26 MCP target languages; creates `z_agenthub.json` automatically when missing.
-- Clicking “一键部署并启动”: configuration check passes, `hub_server.py` starts, and `GET /healthz` returns `200 {"ok": true, "service": "z-agenthub"}`.
+- Starting the desktop app: the dark borderless window opens on the overview page with 4 KPI cards, runtime state, all 26 MCP target language badges, and quick start; creates `z_agenthub.json` automatically when missing.
+- Clicking “一键部署并启动”: configuration check passes, `hub_server.py` starts, and `GET /healthz` returns `200 {"ok": true, "service": "z-agenthub"}`; title-bar and sidebar pills switch to healthy.
 - Clicking “智能对话” and sending a message: session creation, task polling, and agent answer rendering all succeed (verified with a local OpenAI-compatible demo backend, and the backend-unavailable failure path was also verified).
+- The Settings page edits and saves `z_agenthub.json`; the Service Log page shows startup events and live output.
 - Clicking “停止 HTTP 服务” and “退出”: the service process terminates with no leftover service process.
