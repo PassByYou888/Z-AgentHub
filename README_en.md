@@ -67,7 +67,7 @@ flowchart TB
         A["PasAgent client"]
         B["C++ Agent client"]
         C["C# Agent client"]
-        E["TypeScript / Go / Rust / Java / Python / Ruby / Dart / Nim / Elixir / Julia clients"]
+        E["TypeScript / Go / Rust / Java / Python / Ruby / Dart / Nim / Elixir / Julia / Zig clients"]
         D["HTTP / Web console"]
     end
     subgraph ZAH["Z-AgentHub"]
@@ -106,7 +106,7 @@ flowchart TB
     LANG --> TOOLS
 ```
 
-- Agent clients such as PasAgent, CppAgent, CsharpAgent, TsAgent, GoAgent, RustAgent, JavaAgent, PythonAgent, RubyAgent, DartAgent, NimAgent, ElixirAgent, and JuliaAgent are independent repositories consuming Z-AgentHub; on the tooling side, `pascal_c_to_mcp` covers 26 target languages. These are different dimensions.
+- Agent clients such as PasAgent, CppAgent, CsharpAgent, TsAgent, GoAgent, RustAgent, JavaAgent, PythonAgent, RubyAgent, DartAgent, NimAgent, ElixirAgent, JuliaAgent, and ZigAgent are independent repositories consuming Z-AgentHub; on the tooling side, `pascal_c_to_mcp` covers 26 target languages. These are different dimensions.
 
 ## Agent Loop
 
@@ -143,7 +143,7 @@ flowchart LR
 
 ## LingoFuse Server
 
-Z-AgentHub itself is a LingoFuse server. `src/hub_lf_server.py` wraps the hub as a native LingoFuse IPC service. Concrete Pascal, C++, C#, TypeScript, Go, Rust, Java, Python, Ruby, Dart, Nim, Elixir, and Julia client projects stay outside this repository and connect through the same protocol.
+Z-AgentHub itself is a LingoFuse server. `src/hub_lf_server.py` wraps the hub as a native LingoFuse IPC service. Concrete Pascal, C++, C#, TypeScript, Go, Rust, Java, Python, Ruby, Dart, Nim, Elixir, Julia, and Zig client projects stay outside this repository and connect through the same protocol.
 
 ```mermaid
 flowchart LR
@@ -161,6 +161,7 @@ flowchart LR
         NA["NimAgent"]
         EX["ElixirAgent"]
         JU["JuliaAgent"]
+        ZI["ZigAgent"]
     end
     subgraph LF["LingoFuse native IPC"]
         EP["endpoint: ipc:z_agenthub"]
@@ -184,6 +185,7 @@ flowchart LR
     NA --> EP
     EX --> EP
     JU --> EP
+    ZI --> EP
     EP --> APP
     APP --> API
     API --> RT
@@ -386,7 +388,7 @@ See [Native Desktop Console](docs/DESKTOP_GUI_en.md) for click paths, configurat
 - Core runtime depends on the Python standard library, Python 3.10 or newer.
 - Model access depends on local or remote OpenAI-compatible, DeepSeek, or other HTTP model services.
 - LingoFuse server depends on the LingoFuse native runtime library and Python bindings; protocol is native LingoFuse JSON call.
-- Multilingual clients (PasAgent, CppAgent, CsharpAgent, TsAgent, GoAgent, RustAgent, JavaAgent, PythonAgent, RubyAgent, DartAgent, NimAgent, ElixirAgent, JuliaAgent, etc.) are independent repositories and are not distributed here.
+- Multilingual clients (PasAgent, CppAgent, CsharpAgent, TsAgent, GoAgent, RustAgent, JavaAgent, PythonAgent, RubyAgent, DartAgent, NimAgent, ElixirAgent, JuliaAgent, ZigAgent, etc.) are independent repositories and are not distributed here.
 - MCP tool provider generation depends on `pascal_c_to_mcp` in the separate LingoFuse-Tools repository; this repository only declares and consumes its generated output and metadata.
 - The repository bundles no model weights, API keys, or third-party service accounts.
 

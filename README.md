@@ -67,7 +67,7 @@ flowchart TB
         A["pasAgent 客户端"]
         B["C++ Agent 客户端"]
         C["C# Agent 客户端"]
-        E["TypeScript / Go / Rust / Java / Python / Ruby / Dart / Nim / Elixir / Julia 客户端"]
+        E["TypeScript / Go / Rust / Java / Python / Ruby / Dart / Nim / Elixir / Julia / Zig 客户端"]
         D["HTTP / Web 控制台"]
     end
     subgraph ZAH["Z-AgentHub 中枢"]
@@ -106,7 +106,7 @@ flowchart TB
     LANG --> TOOLS
 ```
 
-- Agent 客户端（PasAgent、CppAgent、CsharpAgent、TsAgent、GoAgent、RustAgent、JavaAgent、PythonAgent、RubyAgent、DartAgent、NimAgent、ElixirAgent、JuliaAgent）是消费 Z-AgentHub 服务的独立仓库；工具提供者侧由 `pascal_c_to_mcp` 覆盖 26 种目标语言，两者不是同一维度。
+- Agent 客户端（PasAgent、CppAgent、CsharpAgent、TsAgent、GoAgent、RustAgent、JavaAgent、PythonAgent、RubyAgent、DartAgent、NimAgent、ElixirAgent、JuliaAgent、ZigAgent）是消费 Z-AgentHub 服务的独立仓库；工具提供者侧由 `pascal_c_to_mcp` 覆盖 26 种目标语言，两者不是同一维度。
 
 ## 智能体运行闭环
 
@@ -147,7 +147,7 @@ flowchart LR
 
 ## LingoFuse 服务端
 
-Z-AgentHub 本身就是 LingoFuse 服务端：`src/hub_lf_server.py` 将中枢能力包装为稳定的 LingoFuse 原生 IPC 接口。具体 Pascal、C++、C#、TypeScript、Go、Rust、Java、Python、Ruby、Dart、Nim、Elixir、Julia 客户端工程不在本仓库内，它们作为独立仓库按同一协议接入。
+Z-AgentHub 本身就是 LingoFuse 服务端：`src/hub_lf_server.py` 将中枢能力包装为稳定的 LingoFuse 原生 IPC 接口。具体 Pascal、C++、C#、TypeScript、Go、Rust、Java、Python、Ruby、Dart、Nim、Elixir、Julia、Zig 客户端工程不在本仓库内，它们作为独立仓库按同一协议接入。
 
 ```mermaid
 flowchart LR
@@ -165,6 +165,7 @@ flowchart LR
         NA["NimAgent"]
         EX["ElixirAgent"]
         JU["JuliaAgent"]
+        ZI["ZigAgent"]
     end
     subgraph LF["LingoFuse 原生 IPC"]
         EP["endpoint: ipc:z_agenthub"]
@@ -188,6 +189,7 @@ flowchart LR
     NA --> EP
     EX --> EP
     JU --> EP
+    ZI --> EP
     EP --> APP
     APP --> API
     API --> RT
@@ -394,7 +396,7 @@ pmmake pmmake.pms --build --mode=Release
 - 核心运行时依赖 Python 标准库，支持 Python 3.10 及以上版本。
 - 模型接入层依赖本地或远程的 OpenAI 兼容、DeepSeek 等 HTTP 服务。
 - LingoFuse 服务端依赖 LingoFuse 原生运行库与 Python 绑定，协议为 LingoFuse 原生 JSON call。
-- 多语言客户端（PasAgent、CppAgent、CsharpAgent、TsAgent、GoAgent、RustAgent、JavaAgent、PythonAgent、RubyAgent、DartAgent、NimAgent、ElixirAgent、JuliaAgent 等）是独立仓库，复用 LingoFuse 协议，不随本仓库分发。
+- 多语言客户端（PasAgent、CppAgent、CsharpAgent、TsAgent、GoAgent、RustAgent、JavaAgent、PythonAgent、RubyAgent、DartAgent、NimAgent、ElixirAgent、JuliaAgent、ZigAgent 等）是独立仓库，复用 LingoFuse 协议，不随本仓库分发。
 - MCP 工具提供者生成依赖独立仓库 LingoFuse-Tools 的 `pascal_c_to_mcp`；本仓库只声明并消费其生成结果与元数据。
 - 本仓库不携带模型权重、API Key 与第三方服务账号。
 
