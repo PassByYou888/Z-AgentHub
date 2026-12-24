@@ -1,6 +1,6 @@
 # 多语言客户端接入
 
-Z-AgentHub 是 LingoFuse 服务端，不是客户端集合。PasAgent、CppAgent、CsharpAgent、TsAgent、GoAgent、RustAgent、JavaAgent、PythonAgent、RubyAgent、DartAgent 等多语言客户端作为独立项目维护，通过相同协议连接同一个 Z-AgentHub 实例。
+Z-AgentHub 是 LingoFuse 服务端，不是客户端集合。PasAgent、CppAgent、CsharpAgent、TsAgent、GoAgent、RustAgent、JavaAgent、PythonAgent、RubyAgent、DartAgent、NimAgent、ElixirAgent 等多语言客户端作为独立项目维护，通过相同协议连接同一个 Z-AgentHub 实例。
 
 ## 官方客户端仓库
 
@@ -15,6 +15,8 @@ Z-AgentHub 是 LingoFuse 服务端，不是客户端集合。PasAgent、CppAgent
 - Python：[LingoFuse-pythonAgent](https://github.com/PassByYou888/LingoFuse-pythonAgent)
 - Ruby：[LingoFuse-rubyAgent](https://github.com/PassByYou888/LingoFuse-rubyAgent)
 - Dart：[LingoFuse-dartAgent](https://github.com/PassByYou888/LingoFuse-dartAgent)
+- Nim：[LingoFuse-nimAgent](https://github.com/PassByYou888/LingoFuse-nimAgent)
+- Elixir：[LingoFuse-elixirAgent](https://github.com/PassByYou888/LingoFuse-elixirAgent)
 
 以上客户端都不再自建 Python LLM/Agent 服务，只通过统一的 `ipc:z_agenthub` / `ZAgentHub` LingoFuse JSON 契约接入；任一语言创建的会话与任务可被其他语言客户端共享。
 
@@ -33,6 +35,8 @@ flowchart TB
         PY["PythonAgent"]
         RB["RubyAgent"]
         DA["DartAgent"]
+        NA["NimAgent"]
+        EX["ElixirAgent"]
     end
     subgraph BIND["客户端 LingoFuse 绑定"]
         P1["Pascal 绑定"]
@@ -45,6 +49,8 @@ flowchart TB
         P8["Python 绑定"]
         P9["Ruby 绑定"]
         P10["Dart 绑定"]
+        P11["Nim 绑定"]
+        P12["Elixir 绑定"]
     end
     subgraph SERVER["Z-AgentHub 服务端"]
         EP["ipc:z_agenthub"]
@@ -61,6 +67,8 @@ flowchart TB
     PY --> P8 --> EP
     RB --> P9 --> EP
     DA --> P10 --> EP
+    NA --> P11 --> EP
+    EX --> P12 --> EP
     EP --> APP --> HUB
 ```
 
