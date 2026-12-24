@@ -5,10 +5,20 @@ unit ZAgentHub.Desktop.Main;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, Graphics, Dialogs, ExtCtrls, StdCtrls,
-  ComCtrls, Process, LCLIntf, ZAgentHub.Desktop.Core;
+  Classes, SysUtils, Types, Forms, Controls, Graphics, Dialogs, ExtCtrls,
+  StdCtrls, ComCtrls, Process, LCLIntf,
+  {$IFDEF MSWINDOWS}Windows,{$ENDIF}
+  ZAgentHub.Desktop.Core;
 
 type
+  THitTarget = (htNone, htMin, htClose, htNavOverview, htNavChat, htNavLog,
+    htNavSettings, htDeploy, htStop, htOpenWeb, htRefresh, htOpenRepo, htQuit,
+    htSend, htNewSession, htSaveConfig, htReloadConfig);
+
+  THitRec = record
+    Target: THitTarget;
+    R: TRect;
+  end;
 
   { TMainForm }
 
@@ -60,6 +70,52 @@ type
     FPendingTaskId: string;
     FChatBusy: Boolean;
     FChatPollTicks: Integer;
+    FInitialized: Boolean;
+    FShowEntered: Boolean;
+    FActivePage: string;
+    FHover: THitTarget;
+    FHitRects: array[0..31] of THitRec;
+    FHitCount: Integer;
+    // Theme palette
+    C_Bg, C_TitleBg, C_SideBg, C_Panel, C_Panel2, C_InputBg, C_Border,
+    C_Text, C_Muted, C_Accent, C_OnAccent, C_AccentHover, C_AccentSoft,
+    C_AccentBorder, C_Secondary, C_SecondaryHover, C_SecondaryBorder,
+    C_Ok, C_OkSoft, C_OkBorder, C_Warn, C_WarnSoft, C_WarnBorder,
+    C_Danger, C_DangerSoft, C_DangerBorder: TColor;
+    procedure InitTheme;
+    function MakeColor(RGB: LongWord): TColor;
+    procedure AddHit(T: THitTarget; const R: TRect);
+    function HitAt(X, Y: Integer): THitTarget;
+    procedure HandleHit(T: THitTarget);
+    function ContentLeft: Integer;
+    function ContentWidth: Integer;
+    function PtIn(const R: TRect; X, Y: Integer): Boolean;
+    procedure SetFont(const AName: string; ASize: Integer; ABold: Boolean; AColor: TColor);
+    procedure FillRound(const R: TRect; ARadius: Integer; AFillColor, ABorderColor: TColor; ABorderWidth: Integer = 1);
+    procedure DrawTextL(X, Y: Integer; const S: string; AColor: TColor; ASize: Integer = 12; ABold: Boolean = False);
+    procedure DrawTextC(const R: TRect; const S: string; AColor: TColor; ASize: Integer = 12; ABold: Boolean = False);
+    function FitText(const S: string; MaxW: Integer): string;
+    procedure DrawButton(const R: TRect; const ACaption: string; Kind: Integer;
+      AEnabled: Boolean; Target: THitTarget);
+    procedure DrawPill(const R: TRect; const AText: string; AFillColor, ABorderColor, ATextColor: TColor);
+    procedure DrawNavItem(const R: TRect; const ACaption: string; AActive: Boolean;
+      Target: THitTarget);
+    procedure DrawTitleBar(W: Integer);
+    procedure DrawSidebar(H: Integer);
+    procedure DrawPageHeader(const Title, Subtitle: string; W: Integer);
+    procedure DrawOverview;
+    procedure DrawChatPage;
+    procedure DrawLogPage;
+    procedure DrawSettingsPage;
+    procedure DrawChips(X, Y, MaxW: Integer);
+    procedure UpdateMemoLayout;
+    procedure UpdateMemoVisibility;
+    procedure FormPaint(Sender: TObject);
+    procedure FormResize(Sender: TObject);
+    procedure FormMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    procedure FormMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure FormMouseLeave(Sender: TObject);
+    procedure FormActivate(Sender: TObject);
     procedure WLog(const Msg: string);
     procedure AppendLogLine(const Line: string);
     procedure ConsumeLogBuffer;
@@ -101,8 +157,874 @@ implementation
 
 {$R *.lfm}
 
+function R4(AL, AT, AR, AB: Integer): TRect;
+begin
+  Result.Left := AL;
+  Result.Top := AT;
+  Result.Right := AR;
+  Result.Bottom := AB;
+end;
+
+{$IFDEF MSWINDOWS}
+function SetWindowTheme(hWnd: HWND; pszSubAppName, pszSubIdList: PWideChar): LongInt;
+  stdcall; external 'uxtheme.dll';
+
+procedure StyleDarkScroll(C: TWinControl);
+begin
+  if C.HandleAllocated then
+    SetWindowTheme(C.Handle, 'DarkMode_Explorer', nil);
+end;
+{$ENDIF}
+
 const
   AGENT_DEFAULT = 'default';
+  SIDEBAR_W = 236;
+  TITLE_H = 44;
+  PAGE_PAD = 26;
+  BODY_TOP = 132;
+  LANGS: array[0..25] of string = (
+    'Pascal', 'Python', 'C++', 'C#', 'Rust', 'Node.js', 'TypeScript', 'Go',
+    'Java', 'Kotlin', 'Ruby', 'Dart', 'Swift', 'Zig', 'Nim', 'VB.NET',
+    'Elixir', 'Erlang', 'Julia', 'R', 'Fortran', 'Lean 4', 'Gleam',
+    'MoonBit', 'V', 'Odin'
+  );
+
+function TMainForm.MakeColor(RGB: LongWord): TColor;
+begin
+  Result := RGBToColor((RGB shr 16) and $FF, (RGB shr 8) and $FF, RGB and $FF);
+end;
+
+procedure TMainForm.InitTheme;
+begin
+  C_Bg := MakeColor($0B1220);
+  C_TitleBg := MakeColor($0C1628);
+  C_SideBg := MakeColor($0A1220);
+  C_Panel := MakeColor($131F35);
+  C_Panel2 := MakeColor($17263F);
+  C_InputBg := MakeColor($0C1729);
+  C_Border := MakeColor($243657);
+  C_Text := MakeColor($E8EEFC);
+  C_Muted := MakeColor($93A4C4);
+  C_Accent := MakeColor($FCA311);
+  C_OnAccent := MakeColor($1B1404);
+  C_AccentHover := MakeColor($FFB637);
+  C_AccentSoft := MakeColor($2A2416);
+  C_AccentBorder := MakeColor($5C461B);
+  C_Secondary := MakeColor($1C3358);
+  C_SecondaryHover := MakeColor($244273);
+  C_SecondaryBorder := MakeColor($2B4B7D);
+  C_Ok := MakeColor($35D07F);
+  C_OkSoft := MakeColor($14352A);
+  C_OkBorder := MakeColor($1F6B47);
+  C_Warn := MakeColor($F7B955);
+  C_WarnSoft := MakeColor($3A2D15);
+  C_WarnBorder := MakeColor($6A4C1C);
+  C_Danger := MakeColor($FF6B6B);
+  C_DangerSoft := MakeColor($3B2431);
+  C_DangerBorder := MakeColor($6D3A48);
+end;
+
+function TMainForm.ContentLeft: Integer;
+begin
+  Result := SIDEBAR_W + PAGE_PAD;
+end;
+
+function TMainForm.ContentWidth: Integer;
+begin
+  Result := ClientWidth - SIDEBAR_W - 2 * PAGE_PAD;
+end;
+
+function TMainForm.PtIn(const R: TRect; X, Y: Integer): Boolean;
+begin
+  Result := (X >= R.Left) and (X < R.Right) and (Y >= R.Top) and (Y < R.Bottom);
+end;
+
+procedure TMainForm.AddHit(T: THitTarget; const R: TRect);
+begin
+  if FHitCount <= High(FHitRects) then
+  begin
+    FHitRects[FHitCount].Target := T;
+    FHitRects[FHitCount].R := R;
+    Inc(FHitCount);
+  end;
+end;
+
+function TMainForm.HitAt(X, Y: Integer): THitTarget;
+var
+  I: Integer;
+begin
+  Result := htNone;
+  for I := 0 to FHitCount - 1 do
+    if PtIn(FHitRects[I].R, X, Y) then
+      Exit(FHitRects[I].Target);
+end;
+
+procedure TMainForm.HandleHit(T: THitTarget);
+begin
+  case T of
+    htMin: Application.Minimize;
+    htClose: Close;
+    htNavOverview: btnNavOverviewClick(nil);
+    htNavChat: btnNavChatClick(nil);
+    htNavLog: btnNavLogClick(nil);
+    htNavSettings: btnNavSettingsClick(nil);
+    htDeploy: btnDeployStartClick(nil);
+    htStop: btnStopClick(nil);
+    htOpenWeb: btnOpenWebClick(nil);
+    htRefresh: btnRefreshClick(nil);
+    htOpenRepo: btnOpenRepoClick(nil);
+    htQuit: btnQuitClick(nil);
+    htSend: btnSendClick(nil);
+    htNewSession: btnNewSessionClick(nil);
+    htSaveConfig: btnSaveConfigClick(nil);
+    htReloadConfig: btnReloadConfigClick(nil);
+  end;
+end;
+
+procedure TMainForm.SetFont(const AName: string; ASize: Integer; ABold: Boolean; AColor: TColor);
+begin
+  Canvas.Font.Name := AName;
+  Canvas.Font.Size := ASize;
+  Canvas.Font.Quality := fqClearType;
+  if ABold then
+    Canvas.Font.Style := [fsBold]
+  else
+    Canvas.Font.Style := [];
+  Canvas.Font.Color := AColor;
+end;
+
+procedure TMainForm.FillRound(const R: TRect; ARadius: Integer; AFillColor, ABorderColor: TColor; ABorderWidth: Integer = 1);
+begin
+  Canvas.Pen.Style := psClear;
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := AFillColor;
+  Canvas.RoundRect(R.Left, R.Top, R.Right, R.Bottom, ARadius * 2, ARadius * 2);
+  if (ABorderWidth > 0) and (ABorderColor <> clNone) then
+  begin
+    Canvas.Pen.Style := psSolid;
+    Canvas.Pen.Color := ABorderColor;
+    Canvas.Pen.Width := ABorderWidth;
+    Canvas.Brush.Style := bsClear;
+    Canvas.RoundRect(R.Left, R.Top, R.Right, R.Bottom, ARadius * 2, ARadius * 2);
+    Canvas.Pen.Width := 1;
+  end;
+end;
+
+procedure TMainForm.DrawTextL(X, Y: Integer; const S: string; AColor: TColor; ASize: Integer = 12; ABold: Boolean = False);
+begin
+  SetFont('Microsoft YaHei UI', ASize, ABold, AColor);
+  Canvas.Brush.Style := bsClear;
+  Canvas.TextOut(X, Y, S);
+end;
+
+procedure TMainForm.DrawTextC(const R: TRect; const S: string; AColor: TColor; ASize: Integer = 12; ABold: Boolean = False);
+var
+  TW, TH, X, Y: Integer;
+begin
+  SetFont('Microsoft YaHei UI', ASize, ABold, AColor);
+  Canvas.Brush.Style := bsClear;
+  TW := Canvas.TextWidth(S);
+  TH := Canvas.TextHeight(S);
+  X := R.Left + (R.Right - R.Left - TW) div 2;
+  Y := R.Top + (R.Bottom - R.Top - TH) div 2;
+  Canvas.TextOut(X, Y, S);
+end;
+
+function TMainForm.FitText(const S: string; MaxW: Integer): string;
+begin
+  Result := S;
+  if MaxW <= 0 then
+    Exit('');
+  while (Length(Result) > 1) and (Canvas.TextWidth(Result) > MaxW) do
+    Delete(Result, Length(Result), 1);
+  if Result <> S then
+  begin
+    if Length(Result) > 1 then
+      SetLength(Result, Length(Result) - 1);
+    Result := Result + '…';
+  end;
+end;
+
+procedure TMainForm.DrawPill(const R: TRect; const AText: string; AFillColor, ABorderColor, ATextColor: TColor);
+var
+  DotR: TRect;
+begin
+  FillRound(R, (R.Bottom - R.Top) div 2, AFillColor, ABorderColor, 1);
+  DotR := R4(R.Left + 12, R.Top + (R.Bottom - R.Top - 7) div 2,
+    R.Left + 19, R.Top + (R.Bottom - R.Top - 7) div 2 + 7);
+  FillRound(DotR, 4, ATextColor, ATextColor, 0);
+  DrawTextL(R.Left + 26, R.Top + (R.Bottom - R.Top - 18) div 2, AText, ATextColor, 12, True);
+end;
+
+procedure TMainForm.DrawButton(const R: TRect; const ACaption: string; Kind: Integer;
+  AEnabled: Boolean; Target: THitTarget);
+var
+  Fill, Border, Txt: TColor;
+  Hover: Boolean;
+begin
+  Hover := AEnabled and (FHover = Target);
+  if not AEnabled then
+  begin
+    Fill := C_Panel2;
+    Border := C_Border;
+    Txt := C_Muted;
+  end
+  else
+  begin
+    case Kind of
+      0: // primary
+        begin
+          Fill := C_Accent;
+          Border := C_Accent;
+          Txt := C_OnAccent;
+          if Hover then Fill := C_AccentHover;
+        end;
+      1: // secondary
+        begin
+          Fill := C_Secondary;
+          Border := C_SecondaryBorder;
+          Txt := C_Text;
+          if Hover then Fill := C_SecondaryHover;
+        end;
+      3: // danger ghost
+        begin
+          Fill := C_DangerSoft;
+          Border := C_DangerBorder;
+          Txt := MakeColor($FFB3B3);
+          if Hover then Fill := MakeColor($4B2A39);
+        end;
+      else // ghost
+        begin
+          Fill := C_Panel;
+          Border := C_Border;
+          Txt := C_Muted;
+          if Hover then
+          begin
+            Fill := C_Panel2;
+            Txt := C_Text;
+          end;
+        end;
+    end;
+  end;
+  FillRound(R, 9, Fill, Border, 1);
+  DrawTextC(R, ACaption, Txt, 12, Kind = 0);
+  if AEnabled then
+    AddHit(Target, R);
+end;
+
+procedure TMainForm.DrawNavItem(const R: TRect; const ACaption: string; AActive: Boolean;
+  Target: THitTarget);
+var
+  Fill, Border, Txt: TColor;
+  BarR: TRect;
+begin
+  Fill := C_SideBg;
+  Border := C_SideBg;
+  Txt := C_Muted;
+  if AActive then
+  begin
+    Fill := C_AccentSoft;
+    Border := C_AccentBorder;
+    Txt := MakeColor($FFD38A);
+  end
+  else if FHover = Target then
+  begin
+    Fill := C_Panel;
+    Txt := C_Text;
+  end;
+  if AActive or (FHover = Target) then
+    FillRound(R, 9, Fill, Border, 1);
+  if AActive then
+  begin
+    BarR := R4(R.Left, R.Top + 8, R.Left + 4, R.Bottom - 8);
+    FillRound(BarR, 2, C_Accent, C_Accent, 0);
+  end;
+  DrawTextL(R.Left + 14, R.Top + (R.Bottom - R.Top - 20) div 2, ACaption, Txt, 12, AActive);
+  AddHit(Target, R);
+end;
+
+procedure TMainForm.DrawTitleBar(W: Integer);
+var
+  R, MinR, CloseR, PillR: TRect;
+  StatusText: string;
+  Fill, Border, Txt: TColor;
+begin
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := C_TitleBg;
+  Canvas.FillRect(0, 0, W, TITLE_H);
+  Canvas.Brush.Color := C_Border;
+  Canvas.FillRect(0, TITLE_H - 1, W, TITLE_H);
+
+  FillRound(R4(14, 8, 42, 36), 8, C_Accent, C_Accent, 0);
+  DrawTextC(R4(14, 8, 42, 36), 'PA', C_OnAccent, 11, True);
+  DrawTextL(50, 5, 'Z-AgentHub', C_Text, 13, True);
+  DrawTextL(50, 23, 'Application Hub Console', C_Muted, 10, False);
+
+  MinR := R4(W - 76, 0, W - 40, TITLE_H - 1);
+  CloseR := R4(W - 40, 0, W, TITLE_H - 1);
+  if FHover = htMin then
+  begin
+    Canvas.Brush.Color := C_Panel2;
+    Canvas.FillRect(MinR);
+  end;
+  if FHover = htClose then
+  begin
+    Canvas.Brush.Color := MakeColor($7A2D3A);
+    Canvas.FillRect(CloseR);
+  end;
+  DrawTextC(MinR, '—', C_Muted, 12, False);
+  DrawTextC(CloseR, '✕', C_Muted, 12, False);
+  AddHit(htMin, MinR);
+  AddHit(htClose, CloseR);
+
+  if FServiceHealthy then
+  begin
+    StatusText := '服务健康';
+    Fill := C_OkSoft;
+    Border := C_OkBorder;
+    Txt := MakeColor($9DF0C1);
+  end
+  else if FServerRunning then
+  begin
+    StatusText := '服务启动中';
+    Fill := C_WarnSoft;
+    Border := C_WarnBorder;
+    Txt := MakeColor($FFD38A);
+  end
+  else
+  begin
+    StatusText := '服务未启动';
+    Fill := C_Panel2;
+    Border := C_Border;
+    Txt := C_Muted;
+  end;
+  PillR := R4(W - 76 - 12 - 108, 9, W - 76 - 12, 35);
+  DrawPill(PillR, StatusText, Fill, Border, Txt);
+end;
+
+procedure TMainForm.DrawSidebar(H: Integer);
+var
+  NavR, R, CardR, QuitR: TRect;
+  NavY, BtnY, CardTop: Integer;
+  StatusTxt: string;
+  StatusCol: TColor;
+begin
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := C_SideBg;
+  Canvas.FillRect(0, TITLE_H, SIDEBAR_W, H);
+  Canvas.Brush.Color := C_Border;
+  Canvas.FillRect(SIDEBAR_W - 1, TITLE_H, SIDEBAR_W, H);
+
+  DrawTextL(20, TITLE_H + 18, '控制台导航', C_Muted, 12, True);
+
+  NavY := TITLE_H + 52;
+  NavR := R4(12, NavY, SIDEBAR_W - 12, NavY + 40);
+  DrawNavItem(NavR, '▦  总览', FActivePage = 'overview', htNavOverview);
+  Inc(NavY, 44);
+  NavR := R4(12, NavY, SIDEBAR_W - 12, NavY + 40);
+  DrawNavItem(NavR, '◈  智能对话', FActivePage = 'chat', htNavChat);
+  Inc(NavY, 44);
+  NavR := R4(12, NavY, SIDEBAR_W - 12, NavY + 40);
+  DrawNavItem(NavR, '≡  服务日志', FActivePage = 'log', htNavLog);
+  Inc(NavY, 44);
+  NavR := R4(12, NavY, SIDEBAR_W - 12, NavY + 40);
+  DrawNavItem(NavR, '⚙  设置', FActivePage = 'settings', htNavSettings);
+
+  DrawTextL(20, TITLE_H + 244, '服务控制', C_Muted, 12, True);
+  BtnY := TITLE_H + 268;
+  if FServerRunning then
+    R := R4(12, BtnY, SIDEBAR_W - 12, BtnY + 44)
+  else
+    R := R4(12, BtnY, SIDEBAR_W - 12, BtnY + 44);
+  if FServerRunning then
+    DrawButton(R, '● 服务运行中', 0, False, htDeploy)
+  else
+    DrawButton(R, '● 一键部署并启动', 0, True, htDeploy);
+  Inc(BtnY, 54);
+  DrawButton(R4(12, BtnY, SIDEBAR_W - 12, BtnY + 40), '■ 停止 HTTP 服务', 1,
+    FServerRunning, htStop);
+  Inc(BtnY, 50);
+  DrawButton(R4(12, BtnY, SIDEBAR_W - 12, BtnY + 40), '↗ 打开 Web 控制台', 1,
+    True, htOpenWeb);
+  Inc(BtnY, 50);
+  DrawButton(R4(12, BtnY, SIDEBAR_W - 12, BtnY + 40), '⟳ 刷新状态', 2,
+    True, htRefresh);
+  Inc(BtnY, 50);
+  DrawButton(R4(12, BtnY, SIDEBAR_W - 12, BtnY + 40), '▣ 打开仓库目录', 2,
+    True, htOpenRepo);
+
+  CardTop := H - 142;
+  CardR := R4(12, CardTop, SIDEBAR_W - 12, CardTop + 84);
+  FillRound(CardR, 12, C_Panel2, C_Border, 1);
+  DrawTextL(CardR.Left + 14, CardR.Top + 9, '本地服务', C_Muted, 12, False);
+  SetFont('Microsoft YaHei UI', 12, False, C_Text);
+  DrawTextL(CardR.Left + 14, CardR.Top + 30, FitText(FBaseURL, CardR.Right - CardR.Left - 28),
+    C_Text, 12, False);
+  if FServiceHealthy then
+  begin
+    StatusTxt := '● 运行中 · /healthz 健康';
+    StatusCol := MakeColor($9DF0C1);
+  end
+  else if FServerRunning then
+  begin
+    StatusTxt := '● 启动中 · 等待健康检查';
+    StatusCol := MakeColor($FFD38A);
+  end
+  else
+  begin
+    StatusTxt := '○ 服务未启动';
+    StatusCol := C_Muted;
+  end;
+  DrawTextL(CardR.Left + 14, CardR.Top + 52, StatusTxt, StatusCol, 12, False);
+
+  QuitR := R4(12, H - 50, SIDEBAR_W - 12, H - 14);
+  DrawButton(QuitR, '退出控制台', 3, True, htQuit);
+end;
+
+procedure TMainForm.DrawPageHeader(const Title, Subtitle: string; W: Integer);
+var
+  PillR: TRect;
+  Txt: string;
+  Fill, Border, TCol: TColor;
+begin
+  DrawTextL(ContentLeft, TITLE_H + 20, Title, C_Text, 22, True);
+  DrawTextL(ContentLeft, TITLE_H + 56, Subtitle, C_Muted, 12, False);
+  if FServiceHealthy then
+  begin
+    Txt := '健康';
+    Fill := C_OkSoft;
+    Border := C_OkBorder;
+    TCol := MakeColor($9DF0C1);
+  end
+  else if FServerRunning then
+  begin
+    Txt := '启动中';
+    Fill := C_WarnSoft;
+    Border := C_WarnBorder;
+    TCol := MakeColor($FFD38A);
+  end
+  else
+  begin
+    Txt := '未启动';
+    Fill := C_Panel2;
+    Border := C_Border;
+    TCol := C_Muted;
+  end;
+  PillR := R4(W - PAGE_PAD - 88, TITLE_H + 20, W - PAGE_PAD, TITLE_H + 48);
+  DrawPill(PillR, Txt, Fill, Border, TCol);
+end;
+
+procedure TMainForm.DrawOverview;
+var
+  CX, CW, CTop, Gap, CardW, CardH, I, PanelTop, PanelH, PanelW, Y: Integer;
+  R, CardR, LeftP, RightP, QuickP, ChipR: TRect;
+  StatusVal, ProcVal: string;
+  StatusCol: TColor;
+  TP: TColor;
+  RowLabels: array[0..3] of string;
+  RowValues: array[0..3] of string;
+  RowColors: array[0..3] of TColor;
+begin
+  CX := ContentLeft;
+  CW := ContentWidth;
+  CTop := BODY_TOP;
+  Gap := 16;
+  CardW := (CW - 3 * Gap) div 4;
+  CardH := 116;
+
+  // Four KPI cards
+  for I := 0 to 3 do
+  begin
+    CardR := R4(CX + I * (CardW + Gap), CTop, CX + I * (CardW + Gap) + CardW, CTop + CardH);
+    FillRound(CardR, 14, C_Panel, C_Border, 1);
+    case I of
+      0: begin
+        DrawTextL(CardR.Left + 18, CardR.Top + 14, 'Hub 版本', C_Muted, 12, False);
+        DrawTextL(CardR.Left + 18, CardR.Top + 44, '1.1.1', C_Text, 24, True);
+        DrawTextL(CardR.Left + 18, CardR.Top + 84, 'manifest schema v1', C_Muted, 12, False);
+      end;
+      1: begin
+        DrawTextL(CardR.Left + 18, CardR.Top + 14, 'MCP 目标语言', C_Muted, 12, False);
+        DrawTextL(CardR.Left + 18, CardR.Top + 44, '26 / 26', C_Text, 24, True);
+        DrawTextL(CardR.Left + 18, CardR.Top + 84, 'pascal_c_to_mcp 覆盖', C_Muted, 12, False);
+      end;
+      2: begin
+        DrawTextL(CardR.Left + 18, CardR.Top + 14, 'HTTP 服务', C_Muted, 12, False);
+        if FServiceHealthy then
+        begin
+          StatusVal := '运行中';
+          StatusCol := MakeColor($9DF0C1);
+        end
+        else if FServerRunning then
+        begin
+          StatusVal := '启动中';
+          StatusCol := MakeColor($FFD38A);
+        end
+        else
+        begin
+          StatusVal := '未启动';
+          StatusCol := C_Muted;
+        end;
+        DrawTextL(CardR.Left + 18, CardR.Top + 44, StatusVal, StatusCol, 24, True);
+        SetFont('Microsoft YaHei UI', 12, False, C_Muted);
+        DrawTextL(CardR.Left + 18, CardR.Top + 84, FitText(FBaseURL, CardW - 36), C_Muted, 12, False);
+      end;
+      3: begin
+        DrawTextL(CardR.Left + 18, CardR.Top + 14, '已注册工具', C_Muted, 12, False);
+        DrawTextL(CardR.Left + 18, CardR.Top + 44, '21', C_Text, 24, True);
+        DrawTextL(CardR.Left + 18, CardR.Top + 84, '内置 · LingoFuse · MCP', C_Muted, 12, False);
+      end;
+    end;
+  end;
+
+  PanelTop := CTop + CardH + Gap;
+  PanelH := 236;
+  PanelW := (CW - Gap) div 2;
+  LeftP := R4(CX, PanelTop, CX + PanelW, PanelTop + PanelH);
+  RightP := R4(CX + PanelW + Gap, PanelTop, CX + CW, PanelTop + PanelH);
+  FillRound(LeftP, 14, C_Panel, C_Border, 1);
+  FillRound(RightP, 14, C_Panel, C_Border, 1);
+
+  DrawTextL(LeftP.Left + 20, LeftP.Top + 14, '运行状态', C_Text, 14, True);
+  RowLabels[0] := '服务地址';
+  RowLabels[1] := '进程状态';
+  RowLabels[2] := '当前会话';
+  RowLabels[3] := '配置文件';
+  RowValues[0] := FBaseURL;
+  if FServiceHealthy then
+  begin
+    ProcVal := '运行中 · /healthz 健康';
+    TP := MakeColor($9DF0C1);
+  end
+  else if FServerRunning then
+  begin
+    ProcVal := '启动中 · 等待健康检查';
+    TP := MakeColor($FFD38A);
+  end
+  else
+  begin
+    ProcVal := '未启动';
+    TP := C_Muted;
+  end;
+  RowValues[1] := ProcVal;
+  if FSessionId = '' then
+    RowValues[2] := '尚未创建'
+  else
+    RowValues[2] := FSessionId;
+  RowValues[3] := ExtractFileName(FConfigPath);
+  RowColors[0] := C_Text;
+  RowColors[1] := TP;
+  RowColors[2] := C_Text;
+  RowColors[3] := C_Muted;
+  Y := LeftP.Top + 54;
+  for I := 0 to 3 do
+  begin
+    DrawTextL(LeftP.Left + 20, Y, RowLabels[I], C_Muted, 12, False);
+    SetFont('Microsoft YaHei UI', 12, False, RowColors[I]);
+    DrawTextL(LeftP.Left + 120, Y, FitText(RowValues[I], LeftP.Right - 136 - 120), RowColors[I], 12, False);
+    Inc(Y, 40);
+  end;
+
+  DrawTextL(RightP.Left + 20, RightP.Top + 14, 'MCP 编程语言支持', C_Text, 14, True);
+  DrawTextL(RightP.Left + 20, RightP.Top + 38, '来源：LingoFuse-Tools / src / pascal_c_to_mcp', C_Muted, 12, False);
+  DrawChips(RightP.Left + 20, RightP.Top + 66, RightP.Right - RightP.Left - 40);
+
+  QuickP := R4(CX, PanelTop + PanelH + Gap, CX + CW, ClientHeight - PAGE_PAD);
+  FillRound(QuickP, 14, C_Panel, C_Border, 1);
+  DrawTextL(QuickP.Left + 20, QuickP.Top + 14, '快速开始', C_Text, 14, True);
+  DrawTextL(QuickP.Left + 104, QuickP.Top + 16, '从部署到对话只需四步', C_Muted, 12, False);
+  Y := QuickP.Top + 52;
+  for I := 0 to 3 do
+  begin
+    R := R4(QuickP.Left + 20, Y, QuickP.Left + 42, Y + 22);
+    FillRound(R, 11, C_AccentSoft, C_AccentBorder, 1);
+    DrawTextC(R, IntToStr(I + 1), MakeColor($FFD38A), 11, True);
+    case I of
+      0: begin
+        DrawTextL(QuickP.Left + 54, Y - 2, '一键部署并启动', C_Text, 12, True);
+        DrawTextL(QuickP.Left + 54, Y + 18, '自动检查配置、启动本地 HTTP 服务并等待健康检查。', C_Muted, 12, False);
+      end;
+      1: begin
+        DrawTextL(QuickP.Left + 54, Y - 2, '智能对话', C_Text, 12, True);
+        DrawTextL(QuickP.Left + 54, Y + 18, '进入对话页发送消息，桌面端自动创建会话并轮询任务。', C_Muted, 12, False);
+      end;
+      2: begin
+        DrawTextL(QuickP.Left + 54, Y - 2, '服务日志 / 设置', C_Text, 12, True);
+        DrawTextL(QuickP.Left + 54, Y + 18, '实时查看运行输出，修改 z_agenthub.json 后保存并应用。', C_Muted, 12, False);
+      end;
+      3: begin
+        DrawTextL(QuickP.Left + 54, Y - 2, '打开 Web 控制台', C_Text, 12, True);
+        DrawTextL(QuickP.Left + 54, Y + 18, '服务运行后可在浏览器打开完整 Web 管理后台。', C_Muted, 12, False);
+      end;
+    end;
+    Inc(Y, 48);
+  end;
+end;
+
+procedure TMainForm.DrawChips(X, Y, MaxW: Integer);
+var
+  I, CW, CH, GapX, GapY, CurX, CurY: Integer;
+  R: TRect;
+begin
+  GapX := 6;
+  GapY := 6;
+  CH := 26;
+  CurX := X;
+  CurY := Y;
+  for I := 0 to High(LANGS) do
+  begin
+    SetFont('Microsoft YaHei UI', 12, False, C_Text);
+    CW := Canvas.TextWidth(LANGS[I]) + 18;
+    if CurX + CW > X + MaxW then
+    begin
+      CurX := X;
+      Inc(CurY, CH + GapY);
+    end;
+    R := R4(CurX, CurY, CurX + CW, CurY + CH);
+    FillRound(R, 8, C_Panel2, C_Border, 1);
+    DrawTextC(R, LANGS[I], C_Text, 12, False);
+    Inc(CurX, CW + GapX);
+  end;
+end;
+
+procedure TMainForm.DrawChatPage;
+var
+  CX, CW, CTop, Bottom, StatusTop, InputTop, InputH: Integer;
+  R, SendR, NewR, InputR: TRect;
+  StatusTxt: string;
+begin
+  CX := ContentLeft;
+  CW := ContentWidth;
+  CTop := BODY_TOP;
+  Bottom := ClientHeight - PAGE_PAD;
+  R := R4(CX, CTop, CX + CW, Bottom);
+  FillRound(R, 14, C_Panel, C_Border, 1);
+  DrawTextL(CX + 20, CTop + 14, '对话记录', C_Text, 14, True);
+  if FSessionId <> '' then
+    DrawTextL(CX + 112, CTop + 16, FitText('会话 ' + FSessionId, 280), C_Muted, 12, False)
+  else
+    DrawTextL(CX + 112, CTop + 16, '发送消息时自动创建会话', C_Muted, 12, False);
+
+  NewR := R4(CX + CW - 20 - 96, CTop + 10, CX + CW - 20, CTop + 40);
+  DrawButton(NewR, '新会话', 1, btnNewSession.Enabled, htNewSession);
+
+  InputH := 78;
+  InputTop := Bottom - 16 - InputH;
+  StatusTop := InputTop - 28;
+  StatusTxt := lblChatStatus.Caption;
+  SetFont('Microsoft YaHei UI', 12, False, C_Muted);
+  DrawTextL(CX + 20, StatusTop, FitText(StatusTxt, CW - 40), C_Muted, 12, False);
+
+  InputR := R4(CX + 16, InputTop, CX + CW - 16 - 116, InputTop + InputH);
+  FillRound(InputR, 10, C_InputBg, C_Border, 1);
+  SendR := R4(CX + CW - 16 - 108, InputTop, CX + CW - 16, InputTop + InputH);
+  DrawButton(SendR, '发送', 0, btnSend.Enabled, htSend);
+end;
+
+procedure TMainForm.DrawLogPage;
+var
+  CX, CW, CTop, Bottom: Integer;
+  R: TRect;
+begin
+  CX := ContentLeft;
+  CW := ContentWidth;
+  CTop := BODY_TOP;
+  Bottom := ClientHeight - PAGE_PAD;
+  R := R4(CX, CTop, CX + CW, Bottom);
+  FillRound(R, 14, C_Panel, C_Border, 1);
+  DrawTextL(CX + 20, CTop + 14, '实时输出', C_Text, 14, True);
+  DrawTextL(CX + 116, CTop + 16, '控制台事件与本地服务 stdout / stderr', C_Muted, 12, False);
+end;
+
+procedure TMainForm.DrawSettingsPage;
+var
+  CX, CW, CTop, Bottom: Integer;
+  R, SaveR, ReloadR: TRect;
+begin
+  CX := ContentLeft;
+  CW := ContentWidth;
+  CTop := BODY_TOP;
+  Bottom := ClientHeight - PAGE_PAD;
+  R := R4(CX, CTop, CX + CW, Bottom);
+  FillRound(R, 14, C_Panel, C_Border, 1);
+  DrawTextL(CX + 20, CTop + 14, '运行配置', C_Text, 14, True);
+  DrawTextL(CX + 112, CTop + 16, 'z_agenthub.json · 修改后保存并应用', C_Muted, 12, False);
+
+  SaveR := R4(CX + 16, Bottom - 58, CX + 16 + 190, Bottom - 18);
+  ReloadR := R4(CX + 222, Bottom - 58, CX + 222 + 190, Bottom - 18);
+  DrawButton(SaveR, '保存并应用配置', 0, btnSaveConfig.Enabled, htSaveConfig);
+  DrawButton(ReloadR, '重新载入配置文件', 1, btnReloadConfig.Enabled, htReloadConfig);
+  SetFont('Microsoft YaHei UI', 12, False, C_Muted);
+  DrawTextL(CX + 428, Bottom - 52, FitText(lblSettingsStatus.Caption, CW - 428 - 20), C_Muted, 12, False);
+end;
+
+procedure TMainForm.UpdateMemoVisibility;
+  procedure SyncWin(C: TWinControl; AVisible: Boolean);
+  begin
+    {$IFDEF MSWINDOWS}
+    if C.HandleAllocated then
+    begin
+      if AVisible then
+        ShowWindow(C.Handle, SW_SHOW)
+      else
+        ShowWindow(C.Handle, SW_HIDE);
+    end;
+    {$ENDIF}
+  end;
+begin
+  if not FInitialized then
+    Exit;
+  ChatMemo.Visible := FActivePage = 'chat';
+  InputMemo.Visible := FActivePage = 'chat';
+  LogMemo.Visible := FActivePage = 'log';
+  SettingsMemo.Visible := FActivePage = 'settings';
+  {$IFDEF MSWINDOWS}
+  StyleDarkScroll(ChatMemo);
+  StyleDarkScroll(InputMemo);
+  StyleDarkScroll(LogMemo);
+  StyleDarkScroll(SettingsMemo);
+  {$ENDIF}
+  SyncWin(ChatMemo, ChatMemo.Visible);
+  SyncWin(InputMemo, InputMemo.Visible);
+  SyncWin(LogMemo, LogMemo.Visible);
+  SyncWin(SettingsMemo, SettingsMemo.Visible);
+end;
+
+procedure TMainForm.FormActivate(Sender: TObject);
+begin
+  if FInitialized then
+    UpdateMemoVisibility;
+end;
+
+procedure TMainForm.UpdateMemoLayout;
+var
+  CX, CW, CTop, Bottom, StatusTop, InputTop, InputH: Integer;
+begin
+  if not FInitialized then
+    Exit;
+  CX := ContentLeft;
+  CW := ContentWidth;
+  CTop := BODY_TOP;
+  Bottom := ClientHeight - PAGE_PAD;
+  if FActivePage = 'chat' then
+  begin
+    InputH := 78;
+    InputTop := Bottom - 16 - InputH;
+    StatusTop := InputTop - 28;
+    ChatMemo.SetBounds(CX + 16, CTop + 52, CW - 32, StatusTop - 8 - (CTop + 52));
+    InputMemo.SetBounds(CX + 26, InputTop + 10, CW - 32 - 116 - 20, InputH - 20);
+  end
+  else if FActivePage = 'log' then
+  begin
+    LogMemo.SetBounds(CX + 16, CTop + 52, CW - 32, (Bottom - 16) - (CTop + 52));
+  end
+  else if FActivePage = 'settings' then
+  begin
+    SettingsMemo.SetBounds(CX + 16, CTop + 52, CW - 32, (Bottom - 78) - (CTop + 52));
+  end;
+end;
+
+procedure TMainForm.FormPaint(Sender: TObject);
+var
+  W, H: Integer;
+begin
+  if not FInitialized then
+    Exit;
+  W := ClientWidth;
+  H := ClientHeight;
+  FHitCount := 0;
+
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := C_Bg;
+  Canvas.FillRect(0, 0, W, H);
+
+  DrawTitleBar(W);
+  DrawSidebar(H);
+
+  if FActivePage = 'overview' then
+  begin
+    DrawPageHeader('总览', '本地中枢状态与快速入口 · Z-AgentHub 1.1.1', W);
+    DrawOverview;
+  end
+  else if FActivePage = 'chat' then
+  begin
+    DrawPageHeader('智能对话', '通过 Hub 会话 API 与智能体实时对话 · 会话自动创建与任务轮询', W);
+    DrawChatPage;
+  end
+  else if FActivePage = 'log' then
+  begin
+    DrawPageHeader('服务日志', '实时显示控制台事件与本地 HTTP 服务输出', W);
+    DrawLogPage;
+  end
+  else if FActivePage = 'settings' then
+  begin
+    DrawPageHeader('运行设置', '编辑 z_agenthub.json，保存后自动重载运行时配置', W);
+    DrawSettingsPage;
+  end;
+
+  // Draw input/memo frames on top of the card backgrounds (memos themselves
+  // are native LCL children placed by UpdateMemoLayout).
+  if FActivePage = 'chat' then
+  begin
+    // Status line and send button are re-added after memos occupy their area;
+    // hit testing uses registered rects from DrawChatPage.
+  end;
+end;
+
+procedure TMainForm.FormResize(Sender: TObject);
+begin
+  if not FInitialized then
+    Exit;
+  UpdateMemoLayout;
+  Invalidate;
+end;
+
+procedure TMainForm.FormMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+var
+  T: THitTarget;
+begin
+  T := HitAt(X, Y);
+  if T <> FHover then
+  begin
+    FHover := T;
+    if T <> htNone then
+      Cursor := crHandPoint
+    else
+      Cursor := crDefault;
+    Invalidate;
+  end;
+end;
+
+procedure TMainForm.FormMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  T: THitTarget;
+begin
+  if Button <> mbLeft then
+    Exit;
+  T := HitAt(X, Y);
+  if T <> htNone then
+  begin
+    HandleHit(T);
+    Exit;
+  end;
+  if Y < TITLE_H then
+  begin
+    {$IFDEF MSWINDOWS}
+    ReleaseCapture;
+    SendMessage(Handle, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+    {$ENDIF}
+  end;
+end;
+
+procedure TMainForm.FormMouseLeave(Sender: TObject);
+begin
+  if FHover <> htNone then
+  begin
+    FHover := htNone;
+    Cursor := crDefault;
+    Invalidate;
+  end;
+end;
 
 procedure TMainForm.WLog(const Msg: string);
 begin
@@ -192,42 +1114,34 @@ begin
     btnDeployStart.Caption := '服务运行中'
   else
     btnDeployStart.Caption := '一键部署并启动';
+  if FInitialized then
+    Invalidate;
 end;
 
 procedure TMainForm.SelectPage(const Page: string);
 begin
-  PageOverview.Visible := Page = 'overview';
-  PageChat.Visible := Page = 'chat';
-  PageLog.Visible := Page = 'log';
-  PageSettings.Visible := Page = 'settings';
-  btnNavOverview.Font.Style := [];
-  btnNavChat.Font.Style := [];
-  btnNavLog.Font.Style := [];
-  btnNavSettings.Font.Style := [];
+  FActivePage := Page;
+  UpdateMemoVisibility;
+  UpdateMemoLayout;
   if Page = 'overview' then
-  begin
-    btnNavOverview.Font.Style := [fsBold];
-    RefreshOverview;
-  end
+    RefreshOverview
   else if Page = 'chat' then
   begin
-    btnNavChat.Font.Style := [fsBold];
     if not FServerRunning then
-      lblChatStatus.Caption := '就绪：请先切到“概览”一键部署并启动服务'
+      lblChatStatus.Caption := '就绪：请先切到“总览”一键部署并启动服务'
     else
       lblChatStatus.Caption := '服务已连接：' + FBaseURL;
   end
   else if Page = 'log' then
   begin
-    btnNavLog.Font.Style := [fsBold];
     LogMemo.SelStart := Length(LogMemo.Text);
     LogMemo.SelLength := 0;
   end
   else if Page = 'settings' then
   begin
-    btnNavSettings.Font.Style := [fsBold];
     LoadConfigToEditor;
   end;
+  Invalidate;
 end;
 
 procedure TMainForm.ReloadRuntimeConfig;
@@ -269,54 +1183,15 @@ begin
       lblSettingsStatus.Caption := '读取配置失败：' + E.Message;
   end;
   ReloadRuntimeConfig;
+  UpdateMemoVisibility;
+  if FInitialized then
+    Invalidate;
 end;
 
 procedure TMainForm.RefreshOverview;
-var
-  HealthText: string;
 begin
-  if FServerRunning then
-  begin
-    if FServiceHealthy then
-      HealthText := '● 运行中（/healthz 健康检查通过）'
-    else
-      HealthText := '● 进程已启动（等待 /healthz 健康检查）';
-  end
-  else
-    HealthText := '○ 未启动';
-
-  MemoOverview.Lines.BeginUpdate;
-  try
-    MemoOverview.Lines.Clear;
-    MemoOverview.Lines.Add('Z-AgentHub 桌面控制台  v1.1.1');
-    MemoOverview.Lines.Add('========================================');
-    MemoOverview.Lines.Add('');
-    MemoOverview.Lines.Add('【服务状态】 ' + HealthText);
-    MemoOverview.Lines.Add('【服务地址】 ' + FBaseURL + '/');
-    MemoOverview.Lines.Add('【Web 控制台】 点击左侧“打开 Web 控制台”，或在浏览器打开上面的地址');
-    MemoOverview.Lines.Add('');
-    MemoOverview.Lines.Add('【仓库目录】 ' + FRepoRoot);
-    MemoOverview.Lines.Add('【Python】   ' + FPythonExe);
-    MemoOverview.Lines.Add('【配置文件】 ' + FConfigPath);
-    MemoOverview.Lines.Add('【当前会话】 ' + FSessionId);
-    MemoOverview.Lines.Add('');
-    MemoOverview.Lines.Add('【MCP 编程语言支持】 26 / 26 种目标语言');
-    MemoOverview.Lines.Add('来源：LingoFuse-Tools / src / pascal_c_to_mcp');
-    MemoOverview.Lines.Add('');
-    MemoOverview.Lines.Add('Pascal · Python · C++ · C# · Rust · Node.js · TypeScript · Go · Java · Kotlin');
-    MemoOverview.Lines.Add('Ruby · Dart · Swift · Zig · Nim · VB.NET · Elixir · Erlang · Julia · R');
-    MemoOverview.Lines.Add('Fortran · Lean 4 · Gleam · MoonBit · V · Odin');
-    MemoOverview.Lines.Add('');
-    MemoOverview.Lines.Add('【快速开始】');
-    MemoOverview.Lines.Add('1. 点击左侧“一键部署并启动”：自动检查配置、启动 HTTP 服务并等待健康检查。');
-    MemoOverview.Lines.Add('2. 切到“智能对话”，输入消息发送，即可与智能体实时对话。');
-    MemoOverview.Lines.Add('3. “服务日志”实时显示服务输出；“设置”可编辑 z_agenthub.json 并保存。');
-    MemoOverview.Lines.Add('4. “停止 HTTP 服务”可安全结束由本控制台启动的服务进程。');
-  finally
-    MemoOverview.Lines.EndUpdate;
-  end;
-  MemoOverview.SelStart := 0;
-  MemoOverview.SelLength := 0;
+  if FInitialized then
+    Invalidate;
 end;
 
 procedure TMainForm.StopServer;
@@ -387,7 +1262,7 @@ begin
   ScriptServer := JoinPath(JoinPath(FRepoRoot, 'src'), 'hub_server.py');
   if not FileExists(ScriptServer) then
   begin
-    WLog('部署失败：未找到 ' + ScriptServer);
+    WLog('部署失败：未找到 src\hub_server.py');
     ShowMessage('未找到服务脚本：' + ScriptServer);
     Exit;
   end;
@@ -398,7 +1273,7 @@ begin
     Exit;
   end;
   LoadConfigToEditor;
-  WLog('检查配置：' + FConfigPath);
+  WLog('检查配置：' + ExtractFileName(FConfigPath));
   lblSettingsStatus.Caption := '正在检查配置…';
   Application.ProcessMessages;
   AllOk := CheckPythonConfig(FRepoRoot, FPythonExe, FConfigPath, Detail);
@@ -494,6 +1369,8 @@ begin
   TimerServer.Enabled := True;
   UpdateButtons;
   RefreshOverview;
+  if FInitialized then
+    Invalidate;
 end;
 
 procedure TMainForm.HandleTaskFinished(const Info: TChatTaskInfo);
@@ -526,10 +1403,16 @@ begin
     ChatMemo.SelStart := Length(ChatMemo.Text);
     ChatMemo.SelLength := 0;
   end;
+  if FInitialized then
+    Invalidate;
 end;
 
 procedure TMainForm.FormShow(Sender: TObject);
 begin
+  if FShowEntered then
+    Exit;
+  FShowEntered := True;
+  InitTheme;
   FRepoRoot := FindRepoRoot(ExtractFileDir(ParamStr(0)));
   FPythonExe := FindPythonExe;
   FConfigPath := JoinPath(FRepoRoot, 'z_agenthub.json');
@@ -546,52 +1429,94 @@ begin
   FClientHost := FHost;
   FPort := 19200;
   FBaseURL := 'http://127.0.0.1:19200';
+  FActivePage := 'overview';
+  FHover := htNone;
+  FHitCount := 0;
+  FInitialized := False;
 
-  // Visual controls come exclusively from the Lazarus Form Designer (.lfm).
-  // This block only applies runtime styles/state and wires events.
-  SidePanel.Color := RGBToColor(245, 247, 251);
-  PageOverview.Color := clWhite;
-  PageChat.Color := clWhite;
-  PageLog.Color := clWhite;
-  PageSettings.Color := clWhite;
+  BorderStyle := bsNone;
+  Width := 1280;
+  Height := 840;
+  Position := poScreenCenter;
+  Color := C_Bg;
+  DoubleBuffered := True;
 
-  MemoOverview.Clear;
-  MemoOverview.ReadOnly := True;
-  MemoOverview.WordWrap := True;
-  MemoOverview.ScrollBars := ssAutoVertical;
-  MemoOverview.Color := RGBToColor(248, 250, 252);
-  MemoOverview.Font.Size := 12;
-  MemoOverview.Left := 24;
-  MemoOverview.Top := 60;
-  MemoOverview.Width := PageOverview.ClientWidth - 48;
-  MemoOverview.Height := PageOverview.ClientHeight - 84;
-  MemoOverview.Anchors := [akTop, akLeft, akRight, akBottom];
+  // Keep the designer-produced form and native memo/edit controls as the
+  // form skeleton and native text inputs. All visual chrome is painted by
+  // FormPaint so no LCL controls are created in code.
+  ChatMemo.Parent := Self;
+  InputMemo.Parent := Self;
+  LogMemo.Parent := Self;
+  SettingsMemo.Parent := Self;
+
+  HeaderPanel.Visible := False;
+  SidePanel.Visible := False;
+  PageOverview.Visible := False;
+  PageChat.Visible := False;
+  PageLog.Visible := False;
+  PageSettings.Visible := False;
+  MemoOverview.Visible := False;
+  lblChatStatus.Visible := False;
+  lblSettingsStatus.Visible := False;
+
+  btnNavOverview.Visible := False;
+  btnNavChat.Visible := False;
+  btnNavLog.Visible := False;
+  btnNavSettings.Visible := False;
+  btnDeployStart.Visible := False;
+  btnStop.Visible := False;
+  btnOpenWeb.Visible := False;
+  btnRefresh.Visible := False;
+  btnOpenRepo.Visible := False;
+  btnQuit.Visible := False;
+  btnSend.Visible := False;
+  btnNewSession.Visible := False;
+  btnSaveConfig.Visible := False;
+  btnReloadConfig.Visible := False;
 
   ChatMemo.Clear;
+  InputMemo.Clear;
+  LogMemo.Clear;
+  SettingsMemo.Clear;
+  ChatMemo.BorderStyle := bsNone;
   ChatMemo.ReadOnly := True;
   ChatMemo.ScrollBars := ssAutoVertical;
   ChatMemo.WordWrap := True;
-  ChatMemo.Color := RGBToColor(248, 250, 252);
+  ChatMemo.Color := C_InputBg;
+  ChatMemo.Font.Name := 'Microsoft YaHei UI';
   ChatMemo.Font.Size := 12;
-  InputMemo.Clear;
-  InputMemo.WordWrap := True;
-  InputMemo.ScrollBars := ssAutoVertical;
-  InputMemo.Font.Size := 12;
+  ChatMemo.Font.Quality := fqClearType;
+  ChatMemo.Font.Color := C_Text;
+  ChatMemo.Anchors := [];
 
-  LogMemo.Clear;
+  InputMemo.BorderStyle := bsNone;
+  InputMemo.WordWrap := True;
+  InputMemo.ScrollBars := ssNone;
+  InputMemo.Color := C_InputBg;
+  InputMemo.Font.Name := 'Microsoft YaHei UI';
+  InputMemo.Font.Size := 12;
+  InputMemo.Font.Quality := fqClearType;
+  InputMemo.Font.Color := C_Text;
+  InputMemo.Anchors := [];
+
+  LogMemo.BorderStyle := bsNone;
   LogMemo.ReadOnly := True;
   LogMemo.WordWrap := False;
   LogMemo.ScrollBars := ssAutoBoth;
-  LogMemo.Color := RGBToColor(18, 22, 30);
+  LogMemo.Color := MakeColor($0A1424);
   LogMemo.Font.Name := 'Consolas';
   LogMemo.Font.Size := 12;
-  LogMemo.Font.Color := RGBToColor(220, 228, 240);
+  LogMemo.Font.Color := MakeColor($DCE4F0);
+  LogMemo.Anchors := [];
 
+  SettingsMemo.BorderStyle := bsNone;
   SettingsMemo.WordWrap := False;
   SettingsMemo.ScrollBars := ssAutoBoth;
+  SettingsMemo.Color := C_InputBg;
   SettingsMemo.Font.Name := 'Consolas';
   SettingsMemo.Font.Size := 12;
-  SettingsMemo.Font.Color := clBlack;
+  SettingsMemo.Font.Color := C_Text;
+  SettingsMemo.Anchors := [];
 
   lblChatStatus.Caption := '就绪：请先一键部署并启动服务';
   lblSettingsStatus.Caption := '就绪';
@@ -615,17 +1540,28 @@ begin
   TimerServer.Interval := 600;
   TimerChat.Interval := 900;
 
+  OnPaint := @FormPaint;
+  OnResize := @FormResize;
+  OnMouseMove := @FormMouseMove;
+  OnMouseDown := @FormMouseDown;
+  OnMouseLeave := @FormMouseLeave;
+  OnActivate := @FormActivate;
+
+  FInitialized := True;
   ReloadRuntimeConfig;
   LoadConfigToEditor;
   UpdateButtons;
   SelectPage('overview');
   WLog('桌面控制台已启动。');
-  WLog('仓库：' + FRepoRoot);
-  WLog('Python：' + FPythonExe);
-  WLog('配置：' + FConfigPath);
+  WLog('仓库：.');
+  WLog('Python：' + ExtractFileName(FPythonExe));
+  WLog('配置：' + ExtractFileName(FConfigPath));
   WLog('服务目标：' + FBaseURL);
   TimerServer.Enabled := True;
   TimerChat.Enabled := True;
+  Invalidate;
+  UpdateMemoVisibility;
+  FShowEntered := False;
 end;
 
 procedure TMainForm.FormClose(Sender: TObject; var CloseAction: TCloseAction);
@@ -699,6 +1635,8 @@ begin
     FServiceHealthy := False;
   RefreshOverview;
   WLog('已刷新状态：' + FBaseURL + '（' + BoolToStr(FServiceHealthy, '健康', '未就绪') + '）');
+  if FInitialized then
+    Invalidate;
 end;
 
 procedure TMainForm.btnOpenRepoClick(Sender: TObject);
@@ -725,11 +1663,15 @@ begin
   if Msg = '' then
   begin
     lblChatStatus.Caption := '请输入消息内容';
+    if FInitialized then
+      Invalidate;
     Exit;
   end;
   if not (FServerRunning and IsServerHealthy) then
   begin
     lblChatStatus.Caption := '服务未就绪：请先在“概览”点击“一键部署并启动”';
+    if FInitialized then
+      Invalidate;
     Exit;
   end;
   InputMemo.Clear;
@@ -738,6 +1680,8 @@ begin
   ChatMemo.Lines.Add(DisplayMsg);
   ChatMemo.Lines.Add('');
   lblChatStatus.Caption := '正在创建会话并提交消息…';
+  if FInitialized then
+    Invalidate;
   Application.ProcessMessages;
   if FSessionId = '' then
   begin
@@ -747,6 +1691,8 @@ begin
       ChatMemo.Lines.Add('');
       lblChatStatus.Caption := '创建会话失败：' + Err;
       WLog('创建会话失败：' + Err);
+      if FInitialized then
+        Invalidate;
       Exit;
     end;
     FSessionId := Sid;
@@ -758,6 +1704,8 @@ begin
     ChatMemo.Lines.Add('');
     lblChatStatus.Caption := '发送失败：' + Err;
     WLog('发送消息失败：' + Err);
+    if FInitialized then
+      Invalidate;
     Exit;
   end;
   FPendingTaskId := TaskId;
@@ -768,6 +1716,8 @@ begin
   ChatMemo.Lines.Add('【系统】 任务已提交：' + TaskId + '（实时轮询中）');
   ChatMemo.SelStart := Length(ChatMemo.Text);
   ChatMemo.SelLength := 0;
+  if FInitialized then
+    Invalidate;
 end;
 
 procedure TMainForm.btnNewSessionClick(Sender: TObject);
@@ -779,17 +1729,23 @@ begin
   if not (FServerRunning and IsServerHealthy) then
   begin
     lblChatStatus.Caption := '服务未就绪：请先一键部署并启动';
+    if FInitialized then
+      Invalidate;
     Exit;
   end;
   if not CreateSession(FBaseURL, FToken, AGENT_DEFAULT, Sid, Err) then
   begin
     lblChatStatus.Caption := '创建会话失败：' + Err;
+    if FInitialized then
+      Invalidate;
     Exit;
   end;
   FSessionId := Sid;
   ChatMemo.Clear;
   lblChatStatus.Caption := '新会话已创建：' + FSessionId;
   WLog('已创建新会话：' + FSessionId);
+  if FInitialized then
+    Invalidate;
 end;
 
 procedure TMainForm.btnSaveConfigClick(Sender: TObject);
@@ -809,21 +1765,26 @@ begin
     lblSettingsStatus.Caption := '已保存：' + FBaseURL + '（重启服务后生效）'
   else
     lblSettingsStatus.Caption := '已保存并应用：' + FBaseURL;
-  WLog('配置文件已保存：' + FConfigPath);
+  WLog('配置文件已保存：' + ExtractFileName(FConfigPath));
   RefreshOverview;
+  if FInitialized then
+    Invalidate;
 end;
 
 procedure TMainForm.btnReloadConfigClick(Sender: TObject);
 begin
   LoadConfigToEditor;
-  WLog('已重新载入配置：' + FConfigPath);
+  WLog('已重新载入配置：' + ExtractFileName(FConfigPath));
   RefreshOverview;
+  if FInitialized then
+    Invalidate;
 end;
 
 procedure TMainForm.TimerServerTimer(Sender: TObject);
 var
   WasRunning: Boolean;
 begin
+  UpdateMemoVisibility;
   DrainServerOutput;
   WasRunning := FServerRunning;
   if FServerRunning then
@@ -843,22 +1804,29 @@ begin
       FPendingTaskId := '';
       lblChatStatus.Caption := '服务已停止';
       UpdateButtons;
-      if PageOverview.Visible then
+      if FActivePage = 'overview' then
         RefreshOverview;
+      Invalidate;
       Exit;
     end;
     Inc(FServerTick);
     if (FServerTick mod 3) = 1 then
     begin
       FServiceHealthy := IsServerHealthy;
-      if PageOverview.Visible and ((FServerTick mod 9) = 1) then
+      if (FActivePage = 'overview') and ((FServerTick mod 9) = 1) then
         RefreshOverview;
+      if FInitialized then
+        Invalidate;
     end;
   end
   else
   begin
     if WasRunning then
+    begin
       UpdateButtons;
+      if FInitialized then
+        Invalidate;
+    end;
   end;
 end;
 
@@ -877,18 +1845,24 @@ begin
     FPendingTaskId := '';
     UpdateButtons;
     lblChatStatus.Caption := '服务已停止，等待中的任务已中断';
+    if FInitialized then
+      Invalidate;
     Exit;
   end;
   try
     if not FetchTask(FBaseURL, FToken, FPendingTaskId, Info, Err) then
     begin
       lblChatStatus.Caption := '轮询任务失败（稍后重试）：' + Err;
+      if FInitialized then
+        Invalidate;
       Exit;
     end;
   except
     on E: Exception do
     begin
       lblChatStatus.Caption := '轮询任务异常：' + E.Message;
+      if FInitialized then
+        Invalidate;
       Exit;
     end;
   end;
@@ -902,6 +1876,8 @@ begin
     Inc(FChatPollTicks);
     lblChatStatus.Caption := '任务运行中：' + FPendingTaskId + ' · ' + Info.Status +
       ' · 已等待约 ' + IntToStr(FChatPollTicks) + ' 秒';
+    if FInitialized then
+      Invalidate;
   end;
 end;
 
