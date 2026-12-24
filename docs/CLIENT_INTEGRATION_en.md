@@ -1,6 +1,6 @@
 # Multilingual Client Integration
 
-Z-AgentHub is a LingoFuse server, not a client bundle. PasAgent, CppAgent, CsharpAgent, TsAgent, GoAgent, RustAgent, JavaAgent, PythonAgent, RubyAgent, DartAgent, NimAgent, ElixirAgent, JuliaAgent, ZigAgent, KotlinAgent, and other clients are independent projects that connect to one Z-AgentHub instance through the same protocol.
+Z-AgentHub is a LingoFuse server, not a client bundle. PasAgent, CppAgent, CsharpAgent, TsAgent, GoAgent, RustAgent, JavaAgent, PythonAgent, RubyAgent, DartAgent, NimAgent, ElixirAgent, JuliaAgent, ZigAgent, KotlinAgent, RAgent, and other clients are independent projects that connect to one Z-AgentHub instance through the same protocol.
 
 ## Official Client Repositories
 
@@ -20,6 +20,7 @@ Z-AgentHub is a LingoFuse server, not a client bundle. PasAgent, CppAgent, Cshar
 - Julia: [LingoFuse-juliaAgent](https://github.com/PassByYou888/LingoFuse-juliaAgent)
 - Zig: [LingoFuse-zigAgent](https://github.com/PassByYou888/LingoFuse-zigAgent)
 - Kotlin: [LingoFuse-kotlinAgent](https://github.com/PassByYou888/LingoFuse-kotlinAgent)
+- R: [LingoFuse-rAgent](https://github.com/PassByYou888/LingoFuse-rAgent)
 
 All of them skip a private Python LLM/Agent service and use the unified `ipc:z_agenthub` / `ZAgentHub` LingoFuse JSON contract; sessions and tasks created by one language are shared with the others.
 
@@ -43,6 +44,7 @@ flowchart TB
         JU["JuliaAgent"]
         ZI["ZigAgent"]
         KO["KotlinAgent"]
+        RA["RAgent"]
     end
     subgraph BIND["Client LingoFuse bindings"]
         P1["Pascal binding"]
@@ -60,6 +62,7 @@ flowchart TB
         P13["Julia binding"]
         P14["Zig binding"]
         P15["Kotlin binding"]
+        P16["R binding"]
     end
     subgraph SERVER["Z-AgentHub server"]
         EP["ipc:z_agenthub"]
@@ -81,6 +84,7 @@ flowchart TB
     JU --> P13 --> EP
     ZI --> P14 --> EP
     KO --> P15 --> EP
+    RA --> P16 --> EP
     EP --> APP --> HUB
 ```
 
