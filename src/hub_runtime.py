@@ -249,6 +249,12 @@ class HubRuntime:
             trace_file=str(trace_file),
             json_output=bool(agent.get("json_output", False)),
             show_thinking=bool(agent.get("show_thinking", False)),
+            extra_params=(
+                {
+                    **(agent.get("params") if isinstance(agent.get("params"), dict) else {}),
+                    **({"reasoning_effort": agent.get("reasoning_effort")} if agent.get("reasoning_effort") else {}),
+                }
+            ) or None,
         )
         self.agent = LocalAgent(
             agent_config,
