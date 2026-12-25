@@ -1,0 +1,9 @@
+[
+  {"question": "Z-AgentHub RAG 的检索评分是怎么计算的？", "expect_doc": "01_rag_intro", "expect_keywords": ["BM25", "alpha"]},
+  {"question": "alpha 的默认值是多少，代表什么含义？", "expect_doc": "01_rag_intro", "expect_keywords": ["0.65"]},
+  {"question": "Word 和 PDF 文档怎样转换成 Markdown？", "expect_doc": "03_markitdown_guide", "expect_keywords": ["MarkItDown"]},
+  {"question": "本地 GPU 可以做哪些事情？", "expect_doc": "02_local_gpu_support", "expect_keywords": ["图像生成", "视觉"]},
+  {"question": "embedding 后端不可用时还能检索吗？", "expect_doc": "01_rag_intro", "expect_keywords": ["BM25"]},
+  {"question": "RAG 提供了哪些 Agent 工具？", "expect_doc": "01_rag_intro", "expect_keywords": ["rag_search"]},
+  {"question": "文档内容更新后需要手动删除旧版本吗？", "expect_doc": "04_faq", "expect_keywords": ["自动替换"]}
+]
