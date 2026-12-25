@@ -120,3 +120,8 @@ python -m unittest discover -s tests -q     # 全量回归
   `POST /api/gpu/vision/describe`。
 - `src/hub_runtime.py`：启用 `gpu` 段时注册 GPU 工具，并在 `health()` 中增加 `gpu`
   连接器项。
+
+## 7. 与 llama.cpp 运行时协同
+
+- `POST /api/gpu/vision/describe` 与 `gpu_describe_image` 工具新增 `reasoning_effort` 与 `params` 字段：扩展参数经 `src/llama_request_params.py` 兼容层改写后发给视觉后端（`llama-server` 的 `/v1/chat/completions`），被忽略的字段通过 `ignored_params` 返回。
+- 图片理解后端可以是独立的 `llama-server`（开启 `--mmproj` 或 `--mmproj-auto`），由 `gpu.vision_backend_url` 指向；也可以由 Hub 内置的 llama.cpp 运行时托管，启动、规划与参数见 [llama.cpp 运行时指南](LLAMA_CPP_RUNTIME.md)。

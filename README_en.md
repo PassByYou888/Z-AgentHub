@@ -341,6 +341,19 @@ The demo suite in `demo/rag/` ships 8 scripts, sample documents, and an evaluati
 | 07 | `07_agent_uses_rag_demo.py` | agent decides to call `rag_search` |
 | 08 | `08_rag_report_html.py` | one-page HTML report generator |
 
+## llama.cpp Runtime Hosting and Parameter System
+
+Z-AgentHub hosts llama.cpp (`llama-server`) natively: 282 startup options are normalized into a queryable, validated catalog; every launch goes through planning, ecosystem translation and a managed process; and OpenAI-extension request fields are rewritten by a request-side compatibility layer.
+
+- Catalog: `src/llama_options.py` covers 282 options, 360 long names and short aliases, and 174 environment variables, with type, enum choices, default, category, Chinese/English summary and deprecated/removed/sensitive/repeatable flags.
+- Runtime hosting: `src/hub_llama.py` handles GGUF metadata parsing, model scanning with shard/mmproj pairing, hardware probing, VRAM and KV-cache estimation, 11 built-in presets, merge priority and exclusion checks, command redaction, process start/stop/restart/status/logs and optional auto-restart.
+- Ecosystem translation: `translate_compat` maps parameter names from LM Studio, Ollama, llama-cpp-python and vLLM; fields with no direct equivalent are listed in `unmapped` with reasons.
+- Request compatibility: `src/llama_request_params.py` whitelists OpenAI-extension fields, rewrites aliases such as `repetition_penalty`, `max_completion_tokens`, `id_slot` and `reasoning_effort`, and forwards them through Hub, Relay, LocalAgent and the GPU vision bridge.
+- API and CLI: `/api/llama/*` exposes options/compat/presets/status/devices/models/logs/inspect/plan/translate/start/stop/restart; `src/llama_cli.py` offers matching subcommands.
+- Verification: 45 dedicated unit tests cover the catalog, translation, request compatibility, GGUF parsing, memory estimation, plan validation, process lifecycle and HTTP routes; a live CPU-environment check with a real `llama-server` covered plan, start, health, model list, non-streaming and streaming chat, and stop.
+
+See the [llama.cpp runtime guide](docs/LLAMA_CPP_RUNTIME_en.md) for the full `llama` config section, presets, merge priority, compatibility maps and endpoints.
+
 ## Quick Start
 
 Python 3.10 or newer is required. The core runtime uses only the standard library; native LingoFuse IPC also requires the LingoFuse runtime library.
