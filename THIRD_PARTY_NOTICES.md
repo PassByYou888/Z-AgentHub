@@ -18,6 +18,9 @@ The `src/lingofuse/json_repair/` directory provides tolerant JSON parsing and re
 | LingoFuse native runtime | Required for native LingoFuse IPC server mode | MIT project by PassByYou888 |
 | Local or remote model services | Optional model providers | Provider or model licenses |
 | MCP servers or external tools | Optional tools configured by user | Their own licenses |
+| Microsoft MarkItDown | Optional RAG document-to-Markdown conversion | MIT (Microsoft) |
+
+Microsoft MarkItDown is an optional external tool used by the RAG subsystem when installed (`pip install "markitdown[all]"`). It is not bundled; upstream project: https://github.com/microsoft/markitdown (MIT license).
 
 ## No Bundled Models or Keys
 

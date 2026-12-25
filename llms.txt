@@ -12,7 +12,7 @@
 - License: MIT
 - GitHub: https://github.com/PassByYou888/Z-AgentHub
 - Gitee: https://gitee.com/passbyyou888/Z-AgentHub
-- Maturity: nine implementation stages completed; 110/110 tests pass; native LingoFuse IPC tested
+- Maturity: nine implementation stages completed; 154/154 tests pass; native LingoFuse IPC tested; RAG subsystem and demo suite verified on a real local GPU embedding model and DeepSeek
 - MCP provider coverage: 26 target languages via LingoFuse-Tools pascal_c_to_mcp (GitHub main snapshot verified 2026-12-23)
 - Boundary: this repository is the Python hub and LingoFuse server; concrete Pascal, C++, and C# client projects are separate; LingoFuse-Tools MCP generator source is also separate
 
@@ -22,9 +22,10 @@
 - Unified providers: local models such as LM Studio, DeepSeek, OpenAI, and any OpenAI-compatible endpoint.
 - Multimodal: text, image URL, and Base64 image input across local and remote providers.
 - Application hub: tool registry, permissions, audit, hot reload, orchestration, sub-agents, triggers, sessions, SSE events, evaluation, and metrics.
+- RAG information support: MarkItDown (MIT, Microsoft) converts Word, PDF, HTML, Excel, PowerPoint, and Markdown to Markdown; heading-aware overlapping chunks; BM25 + dense hybrid retrieval with `alpha` (default 0.65); local file-backed store under `.z_agenthub/rag`; cited answers via `/api/rag/ask`; automatic BM25 fallback when embeddings are unavailable.
 - Protocol exits: HTTP/OpenAI-compatible API, MCP Server, and native LingoFuse IPC server.
 - 26-language MCP tool provider ecosystem: LingoFuse-Tools pascal_c_to_mcp emits providers for 26 target languages, registering tools through Beacon ipc:agent.
-- Verified: 110 tests pass, including real LingoFuse IPC service and session round trips.
+- Verified: 154 tests pass, including 33 RAG tests and real LingoFuse IPC service and session round trips.
 
 ## Architecture
 
@@ -81,11 +82,27 @@ pmmake pmmake.pms --build --mode=Release
 .\bin\ZAgentHub.Desktop.exe
 ```
 
+## RAG Information Support
+
+- Guide: `docs/RAG_GUIDE.md` (Chinese), `docs/RAG_GUIDE_en.md` (English)
+- Module: `src/hub_rag.py`; CLI: `src/rag_cli.py`; tools registered by `src/hub_runtime.py`
+- Config: `rag` section in `z_agenthub.json` (`enabled`, `store_dir`, `embed_backend_url`, `embed_model`, `chunk_size`, `chunk_overlap`, `top_k`, `alpha`, `hybrid`, `allow_outside_workspace`, `use_markitdown`)
+- Env overrides: `Z_AGENTHUB_RAG_EMBED_BACKEND_URL`, `Z_AGENTHUB_RAG_EMBED_MODEL`, `Z_AGENTHUB_RAG_STORE_DIR`
+- Hub API: `GET /api/rag/status`, `GET /api/rag/documents`, `POST /api/rag/search`, `POST /api/rag/ingest`, `POST /api/rag/ask`, `POST /api/rag/convert`, `POST /api/rag/reindex`, `POST /api/rag/reset`, `DELETE /api/rag/documents/{id}`
+- Relay API: `GET /v1/rag/status`, `POST /v1/rag/search`
+- Agent / MCP tools: `rag_search`, `rag_ingest`, `rag_list_documents`, `rag_convert_document`
+- Demos: `demo/rag/01_markitdown_convert.py` through `08_rag_report_html.py`, sample docs, `eval_questions.json`
+- Evaluation snapshot: 7 questions, 4 documents; chunk=800 hybrid Hit@1 1.000, BM25 only 0.857, dense only 0.571
+- Optional dependency: `pip install "markitdown[all]"` (MIT); built-in converter fallback keeps the core standard-library only
+
 ## Documentation Map
 
 - [README (Chinese)](README.md)
 - [README (English)](README_en.md)
 - [Documentation index](docs/README.md)
+- [RAG guide (Chinese)](docs/RAG_GUIDE.md)
+- [RAG guide (English)](docs/RAG_GUIDE_en.md)
+- [RAG demo suite](demo/rag/README.md)
 - [Native desktop console (Chinese)](docs/DESKTOP_GUI.md)
 - [Native desktop console (English)](docs/DESKTOP_GUI_en.md)
 - [Architecture](docs/ARCHITECTURE.md)
@@ -98,7 +115,8 @@ pmmake pmmake.pms --build --mode=Release
 ## Verification
 
 - Command: `python -X utf8 -m unittest discover -s tests`
-- Result: 110 / 110 OK
+- Result: 154 / 154 OK (33 RAG tests in `tests/test_hub_rag.py`)
+- RAG field run: local GPU embedding model (768 dims), hybrid retrieval, local model and DeepSeek cited answers, DeepSeek autonomous `rag_search` tool call
 - Native LingoFuse IPC test: `tests/test_hub_lf_server.py`
 - Manifest fields: `lingofuse_server` section, `lingofuse-server` interface, and `mcp_provider_generators` 26-language snapshot are declared
 - MCP service surface: `service_info.mcp_provider_language_count` is 26 and `compat_matrix.feature_support.mcp_provider_languages` is 26
@@ -111,6 +129,7 @@ pmmake pmmake.pms --build --mode=Release
 - No `zCore` language implementation is included.
 - LingoFuse native IPC needs the external LingoFuse runtime library.
 - Vision and tool quality depend on the selected model and runtime environment.
+- RAG quality depends on the connected embedding and chat models; MarkItDown is an optional external dependency; remote services receive retrieved chunk text.
 - Production deployments must enable authentication, token rotation, TLS, and least privilege.
 
 ## Related Ecosystem
@@ -121,4 +140,4 @@ pmmake pmmake.pms --build --mode=Release
 
 ## Keywords
 
-Z-AgentHub, Python agent hub, LingoFuse server, mature agent runtime, multimodal agent, MCP server, 26-language MCP providers, OpenAI-compatible relay, DeepSeek, local model, DAG orchestration, sub-agent, persistent sessions, SSE, evaluation, Pascal agent, C++ agent, C# agent, 智能体应用中枢, 跨语言智能体.
+Z-AgentHub, Python agent hub, LingoFuse server, mature agent runtime, multimodal agent, MCP server, 26-language MCP providers, OpenAI-compatible relay, DeepSeek, local model, DAG orchestration, sub-agent, persistent sessions, SSE, evaluation, RAG, MarkItDown, hybrid retrieval, knowledge base, cited answers, Pascal agent, C++ agent, C# agent, 智能体应用中枢, 跨语言智能体, 检索增强生成.
