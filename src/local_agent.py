@@ -85,6 +85,12 @@ except ImportError:  # pragma: no cover - package import fallback
     )
 
 
+try:
+    from llama_request_params import apply_request_compat, strip_internal_fields
+except ImportError:  # pragma: no cover - package import fallback
+    from .llama_request_params import apply_request_compat, strip_internal_fields  # type: ignore
+
+
 VERSION = "0.2.0"
 
 DEFAULT_BACKEND_URL = "http://127.0.0.1:1234/v1"
@@ -259,6 +265,7 @@ class OpenAICompatibleClient:
         max_tokens: Optional[int] = None,
         tool_choice: Optional[str] = None,
         response_format: Optional[Dict[str, Any]] = None,
+        extra: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         payload: Dict[str, Any] = {
             "model": model,
@@ -275,6 +282,10 @@ class OpenAICompatibleClient:
             payload["max_tokens"] = int(max_tokens)
         if response_format:
             payload["response_format"] = response_format
+        if extra:
+            # 兼容扩展参数（top_k / min_p / repeat_penalty / reasoning_effort / chat_template_kwargs 等）
+            payload = strip_internal_fields(apply_request_compat(payload, extra))
+            payload["stream"] = stream
         return payload
 
     def chat_completion(
@@ -287,6 +298,7 @@ class OpenAICompatibleClient:
         max_tokens: Optional[int] = None,
         tool_choice: Optional[str] = None,
         response_format: Optional[Dict[str, Any]] = None,
+        extra: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Non-streaming chat completion returning message/finish_reason/usage."""
         payload = self._build_payload(
@@ -298,6 +310,7 @@ class OpenAICompatibleClient:
             max_tokens=max_tokens,
             tool_choice=tool_choice,
             response_format=response_format,
+            extra=extra,
         )
         raw_body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         conn = self._connect()
@@ -354,6 +367,7 @@ class OpenAICompatibleClient:
         max_tokens: Optional[int] = None,
         tool_choice: Optional[str] = None,
         response_format: Optional[Dict[str, Any]] = None,
+        extra: Optional[Dict[str, Any]] = None,
     ) -> Iterable[Dict[str, Any]]:
         payload = self._build_payload(
             model,
@@ -364,6 +378,7 @@ class OpenAICompatibleClient:
             max_tokens=max_tokens,
             tool_choice=tool_choice,
             response_format=response_format,
+            extra=extra,
         )
 
         raw_body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -710,6 +725,7 @@ class AgentConfig:
     trace_file: str = ""
     json_output: bool = False
     show_thinking: bool = False
+    extra_params: Optional[Dict[str, Any]] = None
 
 
 def _accumulate_usage(total: Dict[str, int], usage: Any) -> None:
@@ -1089,6 +1105,7 @@ class LocalAgent:
                     temperature=self.config.temperature,
                     max_tokens=self.config.max_tokens,
                     response_format=effective_response_format,
+                    extra=self.config.extra_params,
                 ):
                     etype = event.get("type")
                     if etype == "content":

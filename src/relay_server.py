@@ -51,6 +51,7 @@ try:
     from hub_gpu import GpuBridge, GpuConfig, GpuError, GpuRequestError
     from hub_rag import RagError, RagRequestError
     from local_agent import BackendError, OpenAICompatibleClient
+    from llama_request_params import extract_extra_params
     from relay_gateway import (
         GatewayStats,
         RateLimiter,
@@ -84,6 +85,7 @@ except ImportError:  # pragma: no cover - package import fallback
     from .hub_gpu import GpuBridge, GpuConfig, GpuError, GpuRequestError  # type: ignore
     from .hub_rag import RagError, RagRequestError  # type: ignore
     from .local_agent import BackendError, OpenAICompatibleClient  # type: ignore
+    from .llama_request_params import extract_extra_params  # type: ignore
     from .relay_gateway import (  # type: ignore
         GatewayStats,
         RateLimiter,
@@ -461,6 +463,7 @@ class RelayService:
                 max_tokens=kwargs.get("max_tokens"),
                 tool_choice=kwargs.get("tool_choice"),
                 response_format=kwargs.get("response_format"),
+                extra=kwargs.get("extra"),
             ))
             try:
                 first = next(iterator)
@@ -840,6 +843,13 @@ class RelayService:
             kwargs["tool_choice"] = upstream_payload.get("tool_choice") or "auto"
         if upstream_payload.get("response_format"):
             kwargs["response_format"] = upstream_payload["response_format"]
+        # 透传 OpenAI 协议之外的采样 / 思考 / 缓存参数（top_k、min_p、repeat_penalty、
+        # reasoning_effort、chat_template_kwargs 等），由客户端兼容层统一改写。
+        extra = extract_extra_params(upstream_payload)
+        for key in ("temperature", "top_p", "tool_choice", "response_format"):
+            extra.pop(key, None)
+        if extra:
+            kwargs["extra"] = extra
         return kwargs
 
     def _parse_tool_args(self, raw: str) -> Tuple[Dict[str, Any], str]:
@@ -880,6 +890,7 @@ class RelayService:
                         tools=kwargs.get("tools"),
                         tool_choice=kwargs.get("tool_choice"),
                         response_format=kwargs.get("response_format"),
+                        extra=kwargs.get("extra"),
                     ),
                 )
             except BackendError as exc:
@@ -975,6 +986,7 @@ class RelayService:
             max_tokens=kwargs.get("max_tokens"),
             tool_choice=kwargs.get("tool_choice"),
             response_format=kwargs.get("response_format"),
+            extra=kwargs.get("extra"),
         ):
             etype = event.get("type")
             if etype == "content":
@@ -1275,6 +1287,7 @@ def _strip_client_kwargs(kwargs: Dict[str, Any]) -> Dict[str, Any]:
         "tools": kwargs.get("tools"),
         "tool_choice": kwargs.get("tool_choice"),
         "response_format": kwargs.get("response_format"),
+        "extra": kwargs.get("extra"),
     }
 
 

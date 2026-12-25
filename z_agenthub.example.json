@@ -198,5 +198,41 @@
     "max_context_chars": 6000,
     "allow_outside_workspace": false,
     "use_markitdown": true
+  },
+  "llama": {
+    "enabled": false,
+    "binary": "",
+    "binary_candidates": [],
+    "model_dirs": [],
+    "host": "127.0.0.1",
+    "port": 18080,
+    "api_key": "",
+    "default_model": "",
+    "profile": "balanced",
+    "profiles": {
+      "my-low-vram": {
+        "ctx_size": 4096,
+        "cache_type_k": "q8_0",
+        "cache_type_v": "q8_0"
+      }
+    },
+    "models": {
+      "qwen3-4b": {
+        "model": "models/qwen3-4b-instruct-q8_0.gguf",
+        "profile": "cpu-only",
+        "args": {
+          "ctx_size": 4096,
+          "threads": 8
+        }
+      }
+    },
+    "extra_args": [],
+    "env": {},
+    "path_env": [],
+    "log_dir": ".z_agenthub/llama",
+    "startup_timeout_s": 120,
+    "stop_timeout_s": 8,
+    "auto_restart": false,
+    "watch_interval_s": 5
   }
 }

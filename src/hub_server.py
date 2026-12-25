@@ -23,6 +23,7 @@ try:
     from hub_checkpoint import CheckpointError
     from hub_config import HubConfig, HubConfigError
     from hub_gpu import GpuError
+    from hub_llama import handle_llama_api, manager_from_hub_config
     from hub_rag import RagError
     from hub_eval import (
         EvalError,
@@ -41,6 +42,7 @@ except ImportError:  # pragma: no cover - package import fallback
     from .hub_checkpoint import CheckpointError  # type: ignore
     from .hub_config import HubConfig, HubConfigError  # type: ignore
     from .hub_gpu import GpuError  # type: ignore
+    from .hub_llama import handle_llama_api, manager_from_hub_config  # type: ignore
     from .hub_rag import RagError  # type: ignore
     from .hub_eval import (  # type: ignore
         EvalError,
@@ -266,6 +268,21 @@ class HubServerApp:
 
         if method == "GET" and parts == ["health"]:
             return 200, runtime.health()
+        # ------------------------------------------------------------ llama.cpp runtime (/api/llama/*)
+        if parts and parts[0] == "llama":
+            if method == "POST" and len(parts) >= 2 and parts[1] in ("start", "stop", "restart"):
+                HubAuthManager.require(principal, "operator")
+            else:
+                HubAuthManager.require(principal, "viewer")
+            llama_manager = getattr(runtime, "llama_manager", None)
+            if llama_manager is None:
+                llama_manager = manager_from_hub_config(runtime.config)
+                try:
+                    runtime.llama_manager = llama_manager
+                except Exception:
+                    pass
+            payload = self._json_body(body) if method == "POST" else {}
+            return handle_llama_api(llama_manager, method, parts[1:], query, payload)
         if method == "GET" and parts == ["gpu", "status"]:
             HubAuthManager.require(principal, "viewer")
             bridge = runtime.gpu_bridge
@@ -318,6 +335,8 @@ class HubServerApp:
                     temperature=float(
                         payload.get("temperature") if payload.get("temperature") is not None else 0.2
                     ),
+                    reasoning_effort=payload.get("reasoning_effort"),
+                    extra_params=payload.get("params") if isinstance(payload.get("params"), dict) else None,
                 )
             except GpuError as exc:
                 raise HubServerError(str(exc)) from exc

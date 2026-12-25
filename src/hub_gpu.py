@@ -32,6 +32,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
+try:
+    from llama_request_params import apply_request_compat, strip_internal_fields
+except ImportError:  # pragma: no cover - package import fallback
+    from .llama_request_params import apply_request_compat, strip_internal_fields  # type: ignore
+
 DEFAULT_IMAGE_MODEL = "sdxl-turbo"
 DEFAULT_IMAGE_STEPS = 2
 DEFAULT_IMAGE_CFG_SCALE = 1.0
@@ -432,6 +437,8 @@ class GpuBridge:
         max_tokens: int = 512,
         temperature: float = 0.2,
         model: Optional[str] = None,
+        reasoning_effort: Optional[str] = None,
+        extra_params: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         if not self.vision_enabled:
             raise GpuError(
@@ -454,6 +461,24 @@ class GpuBridge:
             "max_tokens": max(16, min(4096, int(max_tokens or 512))),
             "temperature": float(temperature),
         }
+        extra: Dict[str, Any] = dict(extra_params) if isinstance(extra_params, dict) else {}
+        if reasoning_effort:
+            extra["reasoning_effort"] = reasoning_effort
+        ignored_params: List[str] = []
+        if extra:
+            payload = apply_request_compat(payload, extra)
+            ignored_params = list(payload.get("_ignored_extra") or [])
+            payload = strip_internal_fields(payload)
+            payload["model"] = model_name
+            payload["messages"] = [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {"type": "image_url", "image_url": {"url": image_url}},
+                    ],
+                }
+            ]
         t0 = time.time()
         data = self._request(
             "POST", self.vision_base + "/chat/completions", payload, self.config.vision_timeout_s
@@ -474,6 +499,7 @@ class GpuBridge:
             "answer": str(answer or "").strip(),
             "elapsed_s": round(elapsed, 3),
             "usage": data.get("usage") or {},
+            "ignored_params": ignored_params,
         }
 
 
@@ -569,6 +595,8 @@ def register_gpu_tools(
                 question=args.get("question") or args.get("prompt"),
                 max_tokens=int(args.get("max_tokens") or 512),
                 temperature=float(args.get("temperature") if args.get("temperature") is not None else 0.2),
+                reasoning_effort=args.get("reasoning_effort"),
+                extra_params=args.get("params") if isinstance(args.get("params"), dict) else None,
             )
 
         registry.register(ToolSpec(
@@ -583,6 +611,14 @@ def register_gpu_tools(
                     "image": {"type": "string", "description": "图片路径 / data URL / http URL"},
                     "question": {"type": "string", "description": "向视觉模型提出的问题（可选）"},
                     "max_tokens": {"type": "integer", "description": "最大输出 token，默认 512"},
+                    "reasoning_effort": {
+                        "type": "string",
+                        "description": "思考强度（none/low/medium/high 等，可选；none 会同时关闭模板思考）",
+                    },
+                    "params": {
+                        "type": "object",
+                        "description": "透传给视觉后端的扩展参数（top_k/min_p/repeat_penalty/chat_template_kwargs 等，可选）",
+                    },
                 },
                 "required": ["image"],
             },
