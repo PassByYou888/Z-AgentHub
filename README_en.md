@@ -406,7 +406,7 @@ See [Native Desktop Console](docs/DESKTOP_GUI_en.md) for click paths, configurat
 - [Native Desktop Console](docs/DESKTOP_GUI_en.md)
 - [RAG Information Support Guide](docs/RAG_GUIDE_en.md)
 - [Documentation Index](docs/README.md)
-- [中文 README](README.md)
+- [Chinese README](README.md)
 
 ## Verification and Evidence
 
@@ -485,3 +485,11 @@ This is a rough reconstruction estimate, not a quote or commitment.
 - Email: passbyyou888@outlook.com
 
 If Z-AgentHub helps your agent application or multilingual integration, Stars, Issues, and Pull Requests are welcome.
+
+<!-- ZMODELS:START -->
+## Available Models (ModelScope PassByYou888)
+
+The local models used by this project are hosted by [PassByYou888](https://www.modelscope.cn/organization/PassByYou888) on ModelScope (17 applicable models). See [MODELS.md](MODELS.md) for each model's role in this project, upstream origin, license and download command. Web archive: [zpascal.net/models.html](https://zpascal.net/models.html).
+
+Applicable models: `qwen3-4b-instruct-2507-gguf`, `qwen3.5-9b-gguf`, `qwen3-vl-4b-instruct-gguf`, `qwen3-vl-8b-instruct-gguf`, `qwen2.5-vl-7b-instruct-gguf`, `nomic-embed-text-v1.5-gguf`, `bge-m3-gguf`, `bge-reranker-v2-m3-gguf`, `bge-large-zh-v1.5-gguf`, `qwen3-embedding-0.6b-gguf`, `chinese-clip-vit-base-patch16`, `qwen3-8b-gguf`, `qwen3-0.6b-gguf`, `qwen2.5-vl-3b-instruct-gguf`, `emotion2vec-plus-large`, `qwen2.5-coder-7b-instruct-gguf`, `qwen3-reranker-0.6b-gguf`
+<!-- ZMODELS:END -->
