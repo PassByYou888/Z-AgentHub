@@ -489,6 +489,26 @@ class HubConfig:
                     raise HubConfigError(f"mcp_servers[{index}] 缺少 url")
             self.mcp_servers.append(server)
 
+        gpu_raw = data.get("gpu")
+        if gpu_raw is None:
+            gpu_raw = {}
+        if not isinstance(gpu_raw, dict):
+            raise HubConfigError("gpu 必须是 JSON 对象")
+        self.gpu: Dict[str, Any] = dict(gpu_raw)
+        self.gpu.setdefault("enabled", False)
+        self.gpu.setdefault("image_backend_url", "")
+        self.gpu.setdefault("image_model", "sdxl-turbo")
+        self.gpu.setdefault("image_steps", 2)
+        self.gpu.setdefault("image_cfg_scale", 1.0)
+        self.gpu.setdefault("image_sampler", "euler_a")
+        self.gpu.setdefault("image_timeout_s", 600)
+        self.gpu.setdefault("vision_backend_url", "")
+        self.gpu.setdefault("vision_model", "qwen3-vl-4b-instruct")
+        self.gpu.setdefault("vision_timeout_s", 300)
+        gpu_output = self.gpu.get("output_dir") or ".z_agenthub/gpu-output"
+        gpu_output_path = _resolve_path(self.workspace, gpu_output)
+        self.gpu["output_dir"] = str(gpu_output_path) if gpu_output_path else ""
+
     @classmethod
     def load(cls, path: str | Path) -> "HubConfig":
         config_path = Path(path).expanduser()

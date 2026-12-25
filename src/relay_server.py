@@ -17,6 +17,8 @@ It supports:
   automatically downgraded to json_object + schema instruction
 - optional server-side MCP tool injection and execution (MCP API / agent loop)
 - pass-through of client-owned ``tools`` and ``tool_calls``
+- optional local GPU image generation via ``/v1/images/generations`` (sd-server)
+  and ``/v1/gpu/status`` when an image backend is configured
 
 Typical usage:
     python src/relay_server.py --providers local,deepseek,openai --port 19100
@@ -46,6 +48,7 @@ try:
         _permanently_silence_native_stdout,
         tool_result_to_text,
     )
+    from hub_gpu import GpuBridge, GpuConfig, GpuError, GpuRequestError
     from local_agent import BackendError, OpenAICompatibleClient
     from relay_gateway import (
         GatewayStats,
@@ -77,6 +80,7 @@ except ImportError:  # pragma: no cover - package import fallback
         _permanently_silence_native_stdout,
         tool_result_to_text,
     )
+    from .hub_gpu import GpuBridge, GpuConfig, GpuError, GpuRequestError  # type: ignore
     from .local_agent import BackendError, OpenAICompatibleClient  # type: ignore
     from .relay_gateway import (  # type: ignore
         GatewayStats,
@@ -175,6 +179,13 @@ class RelayConfig:
     retry_max_backoff_ms: int = 2000
     rate_limit_rpm: int = 0
     fallbacks: List[str] = field(default_factory=list)
+    image_backend_url: str = ""
+    image_model: str = "sdxl-turbo"
+    image_steps: int = 2
+    image_cfg_scale: float = 1.0
+    image_sampler: str = "euler_a"
+    image_timeout_s: float = 600.0
+    gpu_output_dir: str = ""
 
 
 class RelayService:
@@ -251,6 +262,7 @@ class RelayService:
         self._build_providers()
         if self.config.default_provider not in self.providers:
             self.config.default_provider = self.config.providers[0]
+        self.gpu_bridge: Optional[GpuBridge] = self._build_gpu_bridge()
         self._model_cache: Dict[str, List[str]] = {}
         self._model_cache_lock = threading.Lock()
         self._close_lock = threading.Lock()
@@ -496,6 +508,91 @@ class RelayService:
         )
         return provider_name, model, runtime, caps, self._client_for(runtime.resolved)
 
+    def _build_gpu_bridge(self) -> Optional[GpuBridge]:
+        if self.hub_runtime is not None:
+            runtime_bridge = getattr(self.hub_runtime, "gpu_bridge", None)
+            if runtime_bridge is not None:
+                return runtime_bridge
+        image_url = str(self.config.image_backend_url or "").strip() or str(
+            self.env.get("Z_AGENTHUB_IMAGE_BACKEND_URL") or ""
+        ).strip()
+        if not image_url:
+            return None
+        gpu_cfg = GpuConfig.from_dict(
+            {
+                "image_backend_url": image_url,
+                "image_model": self.config.image_model,
+                "image_steps": self.config.image_steps,
+                "image_cfg_scale": self.config.image_cfg_scale,
+                "image_sampler": self.config.image_sampler,
+                "image_timeout_s": self.config.image_timeout_s,
+                "output_dir": self.config.gpu_output_dir,
+            },
+            env=self.env,
+        )
+        bridge = GpuBridge(gpu_cfg)
+        return bridge if bridge.image_enabled else None
+
+    def gpu_status_payload(self) -> Dict[str, Any]:
+        if self.gpu_bridge is None:
+            return {
+                "ok": False,
+                "enabled": False,
+                "object": "z_agenthub.gpu_status",
+                "error": "未配置本地 GPU 图像生成后端",
+            }
+        payload = self.gpu_bridge.status()
+        payload["object"] = "z_agenthub.gpu_status"
+        return payload
+
+    def handle_images(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        if not isinstance(payload, dict):
+            raise RelayError(400, "invalid_request", "请求体必须是 JSON 对象")
+        if self.gpu_bridge is None or not self.gpu_bridge.image_enabled:
+            raise RelayError(
+                503,
+                "gpu_not_configured",
+                "未配置本地 GPU 图像生成后端；请通过 --image-backend-url 或 "
+                "Z_AGENTHUB_IMAGE_BACKEND_URL 指定 sd-server 地址（如 http://127.0.0.1:7860）",
+            )
+        prompt = str(payload.get("prompt") or "").strip()
+        if not prompt:
+            raise RelayError(400, "invalid_request", "prompt 不能为空")
+        try:
+            result = self.gpu_bridge.generate_image(
+                prompt,
+                size=payload.get("size") or "512x512",
+                n=int(payload.get("n") or 1),
+                steps=payload.get("steps"),
+                cfg_scale=payload.get("cfg_scale"),
+                sampler=payload.get("sampler") or payload.get("sampling_method"),
+                seed=payload.get("seed"),
+                negative_prompt=str(payload.get("negative_prompt") or ""),
+                output_format=str(payload.get("output_format") or "png"),
+                model=payload.get("model"),
+                include_b64=True,
+            )
+        except GpuRequestError as exc:
+            raise RelayError(400, "invalid_request", str(exc)) from exc
+        except GpuError as exc:
+            raise RelayError(502, "gpu_backend_error", str(exc)) from exc
+        data = [{"b64_json": item.get("b64_json", "")} for item in result["images"]]
+        return {
+            "created": int(result.get("created") or time.time()),
+            "data": data,
+            "z_agenthub": {
+                "provider": "local-gpu",
+                "model": result.get("model"),
+                "size": result.get("size"),
+                "steps": result.get("steps"),
+                "cfg_scale": result.get("cfg_scale"),
+                "sampler": result.get("sampler"),
+                "seed": result.get("seed"),
+                "elapsed_s": result.get("elapsed_s"),
+                "paths": [item.get("path") for item in result["images"] if item.get("path")],
+            },
+        }
+
     def status(self) -> Dict[str, Any]:
         providers: Dict[str, Any] = {}
         for name, runtime in self.providers.items():
@@ -519,6 +616,8 @@ class RelayService:
         }
         if self.hub_runtime is not None:
             data["hub"] = self.hub_runtime.manifest()
+        if self.gpu_bridge is not None:
+            data["gpu"] = self.gpu_bridge.summary()
         return data
 
     def gateway_config_payload(self) -> Dict[str, Any]:
@@ -1286,6 +1385,9 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
             if path in ("/health", "/v1/health"):
                 self._send_json(200, self.service.status())
                 return
+            if path in ("/v1/gpu/status", "/gpu/status"):
+                self._send_json(200, self.service.gpu_status_payload())
+                return
             self._check_auth()
             if path in ("/v1/models", "/models"):
                 self._send_json(200, self.service.models_payload())
@@ -1307,6 +1409,17 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0].rstrip("/") or "/"
         try:
             self._check_auth()
+            if path in ("/v1/images/generations", "/images/generations"):
+                payload = self._read_json()
+                try:
+                    result = self.service.handle_images(payload)
+                except RelayError:
+                    raise
+                except Exception as exc:
+                    logger.exception("handle_images failed")
+                    raise RelayError(500, "internal_error", str(exc)) from exc
+                self._send_json(200, result)
+                return
             if path not in ("/v1/chat/completions", "/chat/completions"):
                 raise RelayError(404, "not_found", f"未知路径：{path}")
             payload = self._read_json()
@@ -1425,6 +1538,44 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--mcp-agent-main-api", default="agent_main")
     parser.add_argument("--mcp-agent-log-api", default="agent_log")
     parser.add_argument("--hub-config", default="", help="可选：Z-AgentHub 配置文件路径，接入 Hub 能力清单与工具")
+    parser.add_argument(
+        "--image-backend-url",
+        default=os.environ.get("Z_AGENTHUB_IMAGE_BACKEND_URL", ""),
+        help="本地 GPU 图像生成后端（stable-diffusion.cpp sd-server）地址，如 http://127.0.0.1:7860；配置后开放 /v1/images/generations",
+    )
+    parser.add_argument(
+        "--image-model",
+        default=os.environ.get("Z_AGENTHUB_IMAGE_MODEL", "sdxl-turbo"),
+        help="GPU 图像模型名称（仅用于回显与默认值）",
+    )
+    parser.add_argument(
+        "--image-steps",
+        type=int,
+        default=int(os.environ.get("Z_AGENTHUB_IMAGE_STEPS", "2")),
+        help="默认采样步数（turbo 模型 2 步）",
+    )
+    parser.add_argument(
+        "--image-cfg-scale",
+        type=float,
+        default=float(os.environ.get("Z_AGENTHUB_IMAGE_CFG_SCALE", "1.0")),
+        help="默认 CFG 强度（turbo 模型 1.0）",
+    )
+    parser.add_argument(
+        "--image-sampler",
+        default=os.environ.get("Z_AGENTHUB_IMAGE_SAMPLER", "euler_a"),
+        help="默认采样器",
+    )
+    parser.add_argument(
+        "--image-timeout",
+        type=float,
+        default=float(os.environ.get("Z_AGENTHUB_IMAGE_TIMEOUT_S", "600")),
+        help="图像生成超时秒数",
+    )
+    parser.add_argument(
+        "--gpu-output-dir",
+        default=os.environ.get("Z_AGENTHUB_GPU_OUTPUT_DIR", ""),
+        help="生成的图片落盘目录（可选）",
+    )
     parser.add_argument("--max-steps", type=int, default=DEFAULT_MAX_STEPS)
     parser.add_argument("--max-tool-result-chars", type=int, default=DEFAULT_MAX_TOOL_RESULT_CHARS)
     parser.add_argument(
@@ -1495,6 +1646,13 @@ def config_from_args(args: argparse.Namespace) -> RelayConfig:
             for item in str(args.fallback or "").replace(";", ",").split(",")
             if item.strip()
         ],
+        image_backend_url=args.image_backend_url or "",
+        image_model=args.image_model or "sdxl-turbo",
+        image_steps=max(1, int(args.image_steps)),
+        image_cfg_scale=float(args.image_cfg_scale),
+        image_sampler=args.image_sampler or "euler_a",
+        image_timeout_s=float(args.image_timeout),
+        gpu_output_dir=args.gpu_output_dir or "",
     )
 
 

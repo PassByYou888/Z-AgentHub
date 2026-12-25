@@ -22,6 +22,7 @@ try:
     from hub_auth import AuthError, AuthPrincipal, HubAuthManager
     from hub_checkpoint import CheckpointError
     from hub_config import HubConfig, HubConfigError
+    from hub_gpu import GpuError
     from hub_eval import (
         EvalError,
         build_compat_matrix,
@@ -38,6 +39,7 @@ except ImportError:  # pragma: no cover - package import fallback
     from .hub_auth import AuthError, AuthPrincipal, HubAuthManager  # type: ignore
     from .hub_checkpoint import CheckpointError  # type: ignore
     from .hub_config import HubConfig, HubConfigError  # type: ignore
+    from .hub_gpu import GpuError  # type: ignore
     from .hub_eval import (  # type: ignore
         EvalError,
         build_compat_matrix,
@@ -261,6 +263,62 @@ class HubServerApp:
 
         if method == "GET" and parts == ["health"]:
             return 200, runtime.health()
+        if method == "GET" and parts == ["gpu", "status"]:
+            HubAuthManager.require(principal, "viewer")
+            bridge = runtime.gpu_bridge
+            if bridge is None:
+                return 200, {"ok": False, "enabled": False, "error": "GPU 能力未启用（配置段 gpu）"}
+            return 200, bridge.status()
+        if method == "POST" and parts == ["gpu", "images", "generations"]:
+            HubAuthManager.require(principal, "operator")
+            bridge = runtime.gpu_bridge
+            if bridge is None or not bridge.image_enabled:
+                raise HubServerError("GPU 图像生成能力未启用（配置段 gpu）")
+            payload = self._json_body(body)
+            if not isinstance(payload, dict):
+                raise HubServerError("请求体必须是 JSON 对象")
+            prompt = str(payload.get("prompt") or "").strip()
+            if not prompt:
+                raise HubServerError("prompt 不能为空")
+            try:
+                result = bridge.generate_image(
+                    prompt,
+                    size=payload.get("size") or "512x512",
+                    n=int(payload.get("n") or 1),
+                    steps=payload.get("steps"),
+                    cfg_scale=payload.get("cfg_scale"),
+                    sampler=payload.get("sampler"),
+                    seed=payload.get("seed"),
+                    negative_prompt=str(payload.get("negative_prompt") or ""),
+                    output_format=str(payload.get("output_format") or "png"),
+                    include_b64=bool(payload.get("include_b64", False)),
+                )
+            except GpuError as exc:
+                raise HubServerError(str(exc)) from exc
+            return 200, result
+        if method == "POST" and parts == ["gpu", "vision", "describe"]:
+            HubAuthManager.require(principal, "operator")
+            bridge = runtime.gpu_bridge
+            if bridge is None or not bridge.vision_enabled:
+                raise HubServerError("GPU 视觉判断能力未启用（配置段 gpu）")
+            payload = self._json_body(body)
+            if not isinstance(payload, dict):
+                raise HubServerError("请求体必须是 JSON 对象")
+            image = payload.get("image") or payload.get("image_path") or payload.get("image_url")
+            if not str(image or "").strip():
+                raise HubServerError("image 不能为空")
+            try:
+                result = bridge.describe_image(
+                    image,
+                    question=payload.get("question") or payload.get("prompt"),
+                    max_tokens=int(payload.get("max_tokens") or 512),
+                    temperature=float(
+                        payload.get("temperature") if payload.get("temperature") is not None else 0.2
+                    ),
+                )
+            except GpuError as exc:
+                raise HubServerError(str(exc)) from exc
+            return 200, result
         if method == "GET" and parts == ["manifest"]:
             return 200, runtime.manifest()
         if method == "GET" and parts == ["tools"]:

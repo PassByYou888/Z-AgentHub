@@ -25,7 +25,7 @@ Z-AgentHub is a mature, directly runnable Python agent runtime delivered through
 - **Unified providers**: LM Studio, DeepSeek, OpenAI, and any OpenAI-compatible endpoint share one provider layer.
 - **Full application hub**: sessions, orchestration, sub-agents, workflows, triggers, evaluation, audit, metrics, HTTP API, TUI, and Web console.
 - **Two protocol exits**: HTTP/OpenAI-compatible API and MCP Server, plus the new native LingoFuse IPC server.
-- **Verified engineering**: 110 tests pass, including a real LingoFuse IPC round trip.
+- **Verified engineering**: 121 tests pass, including a real LingoFuse IPC round trip.
 
 ![Z-AgentHub maturity overview](assets/z-agenthub-maturity-v111.svg)
 

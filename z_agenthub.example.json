@@ -168,5 +168,18 @@
       "timeout_ms": 5000
     },
     "mcp_servers": []
+  },
+  "gpu": {
+    "enabled": false,
+    "image_backend_url": "",
+    "image_model": "sdxl-turbo",
+    "image_steps": 2,
+    "image_cfg_scale": 1.0,
+    "image_sampler": "euler_a",
+    "image_timeout_s": 600,
+    "vision_backend_url": "",
+    "vision_model": "qwen3-vl-4b-instruct",
+    "vision_timeout_s": 300,
+    "output_dir": ".z_agenthub/gpu-output"
   }
 }

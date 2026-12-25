@@ -25,7 +25,7 @@
 - **统一模型接入**：本地 LM Studio、DeepSeek、OpenAI 以及任意 OpenAI 兼容服务走同一套 Provider 层。
 - **完整应用中枢**：会话持久化、任务编排、子智能体、工作流 DAG、触发器、评测、审计、指标与 HTTP/TUI 控制台齐备。
 - **双协议出口**：对外同时提供 HTTP/OpenAI 兼容 API 与 MCP Server，并新增原生 LingoFuse IPC 服务端。
-- **可验证工程**：110 项测试全部通过，包含真实 LingoFuse 原生 IPC 往返测试，不依赖演示型假数据。
+- **可验证工程**：121 项测试全部通过，包含真实 LingoFuse 原生 IPC 往返测试，不依赖演示型假数据。
 
 ![Z-AgentHub 成熟度总览](assets/z-agenthub-maturity-v111.svg)
 
@@ -37,6 +37,7 @@
 | 多模型 Provider | 本地模型、DeepSeek、OpenAI 兼容 | `providers.py` | 已落地 |
 | 中转站 | 统一入口、路由、重试、统计 | `relay_server.py` | 已落地 |
 | 多模态 | 文本、图片 URL、Base64 图片 | `providers.py` | 已落地 |
+| 本地 GPU 能力 | 绘画 `/v1/images/generations`、图片判断、状态探活 | `hub_gpu.py`、`relay_server.py` | 已落地 |
 | 应用中枢 | 工具注册、权限、审计、热重载 | `hub_*.py` | 已落地 |
 | 任务编排 | DAG 工作流、子智能体、触发器 | `hub_orchestrator.py` | 已落地 |
 | 会话与事件 | 多轮会话、SSE、任务事件轮询 | `hub_sessions.py` | 已落地 |
@@ -365,6 +366,7 @@ pmmake pmmake.pms --build --mode=Release
 - [多语言客户端接入](docs/CLIENT_INTEGRATION.md)
 - [部署与安全](docs/DEPLOYMENT.md)
 - [原生桌面控制台](docs/DESKTOP_GUI.md)
+- [本地 GPU 能力（绘画 / 图片判断）](docs/GPU_CAPABILITIES.md)
 - [文档总目录](docs/README.md)
 - [English README](README_en.md)
 
