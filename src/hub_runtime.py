@@ -23,6 +23,7 @@ from hub_config import HubConfig
 from hub_context import HubContext
 from hub_execution import build_isolated_env
 from hub_gpu import GpuBridge, gpu_bridge_from_hub_config, register_gpu_tools
+from hub_rag import RagIndex, rag_index_from_hub_config, register_rag_tools
 from hub_mcp import add_http_mcp_tools, add_stdio_mcp_tools
 from hub_orchestrator import OrchestrationError, Orchestrator
 from hub_policy import PermissionPolicy
@@ -64,6 +65,8 @@ class HubRuntime:
         self.lingofuse_info: Optional[Dict[str, Any]] = None
         self.gpu_bridge: Optional[GpuBridge] = gpu_bridge_from_hub_config(config)
         self.gpu_tool_info: Optional[Dict[str, Any]] = None
+        self.rag_index: Optional[RagIndex] = rag_index_from_hub_config(config)
+        self.rag_tool_info: Optional[Dict[str, Any]] = None
         self.agent: Optional[LocalAgent] = None
         self.registry = registry if registry is not None else self._build_registry()
         self.orchestrator: Optional[Orchestrator] = None
@@ -148,6 +151,10 @@ class HubRuntime:
         if self.gpu_bridge is not None:
             self.gpu_tool_info = register_gpu_tools(
                 registry, self.gpu_bridge, workspace=self.config.workspace
+            )
+        if self.rag_index is not None:
+            self.rag_tool_info = register_rag_tools(
+                registry, self.rag_index, workspace=self.config.workspace
             )
 
         if self.config.lingofuse_enabled():
@@ -470,6 +477,25 @@ class HubRuntime:
                 "registered": gpu_registered,
                 "image_backend": gpu_summary["image"].get("base_url", ""),
                 "vision_backend": gpu_summary["vision"].get("base_url", ""),
+            })
+        if self.rag_index is not None:
+            rag_stats = self.rag_index.stats()
+            rag_registered = []
+            if self.rag_tool_info:
+                rag_registered = list(self.rag_tool_info.get("registered") or [])
+            connectors.append({
+                "id": "rag",
+                "kind": "rag-local",
+                "language": "python",
+                "enabled": True,
+                "status": "configured",
+                "ok": True,
+                "connected": True,
+                "registered": rag_registered,
+                "documents": rag_stats.get("documents", 0),
+                "chunks": rag_stats.get("chunks", 0),
+                "embedding_model": self.rag_index.config.embed_model,
+                "embed_backend": self.rag_index.embedder.base_url,
             })
         return {
             "ok": failures == 0,

@@ -509,6 +509,28 @@ class HubConfig:
         gpu_output_path = _resolve_path(self.workspace, gpu_output)
         self.gpu["output_dir"] = str(gpu_output_path) if gpu_output_path else ""
 
+        rag_raw = data.get("rag")
+        if rag_raw is None:
+            rag_raw = {}
+        if not isinstance(rag_raw, dict):
+            raise HubConfigError("rag 必须是 JSON 对象")
+        self.rag: Dict[str, Any] = dict(rag_raw)
+        self.rag.setdefault("enabled", False)
+        self.rag.setdefault("embed_backend_url", "")
+        self.rag.setdefault("embed_model", "text-embedding-nomic-embed-text-v1.5")
+        self.rag.setdefault("embed_mode", "auto")
+        self.rag.setdefault("embed_timeout_s", 120)
+        self.rag.setdefault("chunk_size", 800)
+        self.rag.setdefault("chunk_overlap", 120)
+        self.rag.setdefault("top_k", 5)
+        self.rag.setdefault("alpha", 0.65)
+        self.rag.setdefault("hybrid", True)
+        self.rag.setdefault("max_context_chars", 6000)
+        self.rag.setdefault("allow_outside_workspace", False)
+        rag_store = self.rag.get("store_dir") or ".z_agenthub/rag"
+        rag_store_path = _resolve_path(self.workspace, rag_store)
+        self.rag["store_dir"] = str(rag_store_path) if rag_store_path else ""
+
     @classmethod
     def load(cls, path: str | Path) -> "HubConfig":
         config_path = Path(path).expanduser()

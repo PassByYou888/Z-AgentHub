@@ -23,6 +23,7 @@ try:
     from hub_checkpoint import CheckpointError
     from hub_config import HubConfig, HubConfigError
     from hub_gpu import GpuError
+    from hub_rag import RagError
     from hub_eval import (
         EvalError,
         build_compat_matrix,
@@ -40,6 +41,7 @@ except ImportError:  # pragma: no cover - package import fallback
     from .hub_checkpoint import CheckpointError  # type: ignore
     from .hub_config import HubConfig, HubConfigError  # type: ignore
     from .hub_gpu import GpuError  # type: ignore
+    from .hub_rag import RagError  # type: ignore
     from .hub_eval import (  # type: ignore
         EvalError,
         build_compat_matrix,
@@ -169,6 +171,7 @@ class HubServerApp:
             CheckpointError,
             EvalError,
             ChatSessionError,
+            RagError,
         ) as exc:
             message = str(exc)
             status = 404 if ("不存在" in message or "未知工作流" in message) else 400
@@ -319,6 +322,138 @@ class HubServerApp:
             except GpuError as exc:
                 raise HubServerError(str(exc)) from exc
             return 200, result
+        if method == "GET" and parts == ["rag", "status"]:
+            HubAuthManager.require(principal, "viewer")
+            rag = runtime.rag_index
+            if rag is None:
+                return 200, {"ok": False, "enabled": False, "error": "RAG 能力未启用（配置段 rag）"}
+            raw_probe = (query.get("probe") or ["1"])[0].strip().lower()
+            return 200, rag.status(probe=raw_probe not in ("0", "false", "off", "no"))
+        if method == "GET" and parts == ["rag", "documents"]:
+            HubAuthManager.require(principal, "viewer")
+            rag = runtime.rag_index
+            if rag is None:
+                return 200, {"ok": False, "enabled": False, "error": "RAG 能力未启用（配置段 rag）"}
+            documents = rag.list_documents()
+            return 200, {"ok": True, "enabled": True, "count": len(documents), "documents": documents}
+        if method == "POST" and parts == ["rag", "ingest"]:
+            HubAuthManager.require(principal, "operator")
+            rag = runtime.rag_index
+            if rag is None:
+                raise HubServerError("RAG 能力未启用（配置段 rag）")
+            payload = self._json_body(body)
+            raw_tags = payload.get("tags")
+            tags = (
+                [str(item).strip() for item in raw_tags if str(item).strip()]
+                if isinstance(raw_tags, list)
+                else None
+            )
+            path = payload.get("path")
+            text = payload.get("text") if payload.get("text") is not None else payload.get("markdown")
+            if path is not None and str(path).strip():
+                result = rag.ingest_path(str(path), title=payload.get("title"), tags=tags)
+            elif text is not None and str(text).strip():
+                result = rag.ingest_text(
+                    str(text),
+                    title=payload.get("title"),
+                    source=str(payload.get("source") or "inline"),
+                    tags=tags,
+                )
+            else:
+                raise HubServerError("path 或 text 至少提供一个")
+            return 200, result
+        if method == "POST" and parts == ["rag", "search"]:
+            HubAuthManager.require(principal, "viewer")
+            rag = runtime.rag_index
+            if rag is None:
+                raise HubServerError("RAG 能力未启用（配置段 rag）")
+            payload = self._json_body(body)
+            query_text = str(payload.get("query") or payload.get("q") or "").strip()
+            if not query_text:
+                raise HubServerError("query 不能为空")
+            return 200, rag.search(
+                query_text,
+                top_k=payload.get("top_k"),
+                alpha=payload.get("alpha"),
+                hybrid=payload.get("hybrid"),
+                doc_id=payload.get("doc_id"),
+                min_score=payload.get("min_score"),
+            )
+        if method == "POST" and parts == ["rag", "ask"]:
+            HubAuthManager.require(principal, "operator")
+            rag = runtime.rag_index
+            if rag is None:
+                raise HubServerError("RAG 能力未启用（配置段 rag）")
+            payload = self._json_body(body)
+            question = str(payload.get("question") or payload.get("query") or "").strip()
+            if not question:
+                raise HubServerError("question 不能为空")
+            search_result = rag.search(
+                question,
+                top_k=payload.get("top_k"),
+                alpha=payload.get("alpha"),
+                hybrid=payload.get("hybrid"),
+            )
+            messages, citations = rag.build_answer_messages(
+                question, search_result["hits"], max_chars=payload.get("max_context_chars")
+            )
+            agent = runtime.build_agent()
+            model = agent.resolve_model()
+            try:
+                response = agent.client.chat_completion(
+                    model, messages, temperature=0.2, max_tokens=800
+                )
+            except Exception as exc:
+                raise HubServerError(f"RAG 问答调用模型失败：{exc}") from exc
+            message = response.get("message") or {}
+            answer = message.get("content")
+            if isinstance(answer, list):
+                answer = "".join(
+                    str(part.get("text") or "")
+                    for part in answer
+                    if isinstance(part, dict)
+                )
+            return 200, {
+                "ok": True,
+                "question": question,
+                "answer": str(answer or "").strip(),
+                "model": model,
+                "citations": citations,
+                "hits": search_result["hits"],
+                "retrieval_mode": search_result.get("retrieval_mode") or "",
+                "degraded": search_result.get("degraded") or "",
+                "usage": response.get("usage") or {},
+            }
+        if method == "POST" and parts == ["rag", "convert"]:
+            HubAuthManager.require(principal, "operator")
+            rag = runtime.rag_index
+            if rag is None:
+                raise HubServerError("RAG 能力未启用（配置段 rag）")
+            payload = self._json_body(body)
+            path = str(payload.get("path") or "").strip()
+            if not path:
+                raise HubServerError("path 不能为空")
+            return 200, rag.convert_document(
+                path, output=payload.get("output"), max_chars=payload.get("max_chars") or 1500
+            )
+        if method == "POST" and parts == ["rag", "reindex"]:
+            HubAuthManager.require(principal, "operator")
+            rag = runtime.rag_index
+            if rag is None:
+                raise HubServerError("RAG 能力未启用（配置段 rag）")
+            return 200, rag.reindex()
+        if method == "POST" and parts == ["rag", "reset"]:
+            HubAuthManager.require(principal, "admin")
+            rag = runtime.rag_index
+            if rag is None:
+                raise HubServerError("RAG 能力未启用（配置段 rag）")
+            return 200, rag.reset()
+        if method == "DELETE" and len(parts) == 3 and parts[0] == "rag" and parts[1] == "documents":
+            HubAuthManager.require(principal, "operator")
+            rag = runtime.rag_index
+            if rag is None:
+                raise HubServerError("RAG 能力未启用（配置段 rag）")
+            return 200, rag.delete_document(parts[2])
         if method == "GET" and parts == ["manifest"]:
             return 200, runtime.manifest()
         if method == "GET" and parts == ["tools"]:

@@ -49,6 +49,7 @@ try:
         tool_result_to_text,
     )
     from hub_gpu import GpuBridge, GpuConfig, GpuError, GpuRequestError
+    from hub_rag import RagError, RagRequestError
     from local_agent import BackendError, OpenAICompatibleClient
     from relay_gateway import (
         GatewayStats,
@@ -81,6 +82,7 @@ except ImportError:  # pragma: no cover - package import fallback
         tool_result_to_text,
     )
     from .hub_gpu import GpuBridge, GpuConfig, GpuError, GpuRequestError  # type: ignore
+    from .hub_rag import RagError, RagRequestError  # type: ignore
     from .local_agent import BackendError, OpenAICompatibleClient  # type: ignore
     from .relay_gateway import (  # type: ignore
         GatewayStats,
@@ -593,6 +595,48 @@ class RelayService:
             },
         }
 
+    def rag_status_payload(self) -> Dict[str, Any]:
+        index = getattr(self.hub_runtime, "rag_index", None) if self.hub_runtime is not None else None
+        if index is None:
+            return {
+                "ok": False,
+                "enabled": False,
+                "object": "z_agenthub.rag_status",
+                "error": "RAG 能力未启用（需要挂载带 rag 配置段的 Hub 配置）",
+            }
+        payload = index.status(probe=True)
+        payload["object"] = "z_agenthub.rag_status"
+        return payload
+
+    def handle_rag_search(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        if not isinstance(payload, dict):
+            raise RelayError(400, "invalid_request", "请求体必须是 JSON 对象")
+        index = getattr(self.hub_runtime, "rag_index", None) if self.hub_runtime is not None else None
+        if index is None:
+            raise RelayError(
+                503,
+                "rag_not_configured",
+                "RAG 能力未启用；请用 --hub-config 挂载带 rag 配置段的 Hub 配置",
+            )
+        query = str(payload.get("query") or payload.get("q") or "").strip()
+        if not query:
+            raise RelayError(400, "invalid_request", "query 不能为空")
+        try:
+            result = index.search(
+                query,
+                top_k=payload.get("top_k"),
+                alpha=payload.get("alpha"),
+                hybrid=payload.get("hybrid"),
+                doc_id=payload.get("doc_id"),
+                min_score=payload.get("min_score"),
+            )
+        except RagRequestError as exc:
+            raise RelayError(400, "invalid_request", str(exc)) from exc
+        except RagError as exc:
+            raise RelayError(502, "rag_backend_error", str(exc)) from exc
+        result["object"] = "z_agenthub.rag_search"
+        return result
+
     def status(self) -> Dict[str, Any]:
         providers: Dict[str, Any] = {}
         for name, runtime in self.providers.items():
@@ -618,6 +662,8 @@ class RelayService:
             data["hub"] = self.hub_runtime.manifest()
         if self.gpu_bridge is not None:
             data["gpu"] = self.gpu_bridge.summary()
+        if getattr(self.hub_runtime, "rag_index", None) is not None:
+            data["rag"] = self.hub_runtime.rag_index.stats()
         return data
 
     def gateway_config_payload(self) -> Dict[str, Any]:
@@ -1388,6 +1434,10 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
             if path in ("/v1/gpu/status", "/gpu/status"):
                 self._send_json(200, self.service.gpu_status_payload())
                 return
+            if path in ("/v1/rag/status", "/rag/status"):
+                self._check_auth()
+                self._send_json(200, self.service.rag_status_payload())
+                return
             self._check_auth()
             if path in ("/v1/models", "/models"):
                 self._send_json(200, self.service.models_payload())
@@ -1417,6 +1467,17 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
                     raise
                 except Exception as exc:
                     logger.exception("handle_images failed")
+                    raise RelayError(500, "internal_error", str(exc)) from exc
+                self._send_json(200, result)
+                return
+            if path in ("/v1/rag/search", "/rag/search"):
+                payload = self._read_json()
+                try:
+                    result = self.service.handle_rag_search(payload)
+                except RelayError:
+                    raise
+                except Exception as exc:
+                    logger.exception("handle_rag_search failed")
                     raise RelayError(500, "internal_error", str(exc)) from exc
                 self._send_json(200, result)
                 return

@@ -181,5 +181,22 @@
     "vision_model": "qwen3-vl-4b-instruct",
     "vision_timeout_s": 300,
     "output_dir": ".z_agenthub/gpu-output"
+  },
+  "rag": {
+    "enabled": false,
+    "store_dir": ".z_agenthub/rag",
+    "embed_backend_url": "",
+    "embed_model": "text-embedding-nomic-embed-text-v1.5",
+    "embed_mode": "auto",
+    "embed_timeout_s": 120,
+    "embed_batch_size": 16,
+    "chunk_size": 800,
+    "chunk_overlap": 120,
+    "top_k": 5,
+    "alpha": 0.65,
+    "hybrid": true,
+    "max_context_chars": 6000,
+    "allow_outside_workspace": false,
+    "use_markitdown": true
   }
 }
