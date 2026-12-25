@@ -11,6 +11,7 @@ flowchart LR
     HOME --> GUI["Native desktop console"]
     HOME --> RAG["RAG information support"]
     HOME --> LLAMA["llama.cpp runtime"]
+    HOME --> SEARCH["AI Search subsystem"]
     LF --> CLIENT
     ARCH --> LF
     ARCH --> DEP
@@ -25,6 +26,7 @@ flowchart LR
 | [DESKTOP_GUI](DESKTOP_GUI_en.md) | Desktop console, build, paths | Desktop users and developers |
 | [RAG_GUIDE](RAG_GUIDE_en.md) | MarkItDown, hybrid retrieval, APIs, demos | RAG users and integrators |
 | [LLAMA_CPP_RUNTIME](LLAMA_CPP_RUNTIME_en.md) | Catalog, presets, compat, hosting, /api/llama | llama.cpp users and integrators |
+| [SEARCH_GUIDE](SEARCH_GUIDE_en.md) | Search plugins, AI rewrite, crawl, site search | AI Search users and integrators |
 
 ## Minimum Verification Path
 
@@ -33,6 +35,7 @@ flowchart LR
 - Check the LingoFuse server: `python src/hub_lf_server.py --config z_agenthub.json --once`.
 - Connect the first multilingual client following the integration guide.
 - Run `python demo/rag/01_markitdown_convert.py` and read the [RAG guide](RAG_GUIDE_en.md) for the full pipeline.
+- Run `python demo/search/01_plugins_catalog.py` and read the [AI Search guide](SEARCH_GUIDE_en.md) for the search pipeline.
 - Run `python src/llama_cli.py plan --model <model> --profile balanced` to build a llama.cpp launch plan, and read the [llama.cpp runtime guide](LLAMA_CPP_RUNTIME_en.md) for the parameter system.
 - Read the desktop console guide and build/run `bin\ZAgentHub.Desktop.exe` with `pmmake pmmake.pms --build --mode=Release`.
 

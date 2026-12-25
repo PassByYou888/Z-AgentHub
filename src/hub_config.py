@@ -531,6 +531,29 @@ class HubConfig:
         rag_store_path = _resolve_path(self.workspace, rag_store)
         self.rag["store_dir"] = str(rag_store_path) if rag_store_path else ""
 
+        search_raw = data.get("search")
+        if search_raw is None:
+            search_raw = {}
+        if not isinstance(search_raw, dict):
+            raise HubConfigError("search 必须是 JSON 对象")
+        self.search: Dict[str, Any] = dict(search_raw)
+        self.search.setdefault("enabled", False)
+        self.search.setdefault("store_dir", ".z_agenthub/search")
+        self.search.setdefault("default_engines", ["bing", "so360", "quark"])
+        self.search.setdefault("disabled_plugins", [])
+        self.search.setdefault("timeout_s", 20)
+        self.search.setdefault("fetch_timeout_s", 20)
+        self.search.setdefault("max_results_per_engine", 10)
+        self.search.setdefault("fetch_top_n", 4)
+        self.search.setdefault("max_page_bytes", 1500000)
+        self.search.setdefault("max_chars_per_page", 6000)
+        self.search.setdefault("min_chars", 120)
+        self.search.setdefault("max_variants", 3)
+        self.search.setdefault("allow_private_net", False)
+        search_store = self.search.get("store_dir") or ".z_agenthub/search"
+        search_store_path = _resolve_path(self.workspace, search_store)
+        self.search["store_dir"] = str(search_store_path) if search_store_path else ""
+
     @classmethod
     def load(cls, path: str | Path) -> "HubConfig":
         config_path = Path(path).expanduser()
