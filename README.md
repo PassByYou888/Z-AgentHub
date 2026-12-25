@@ -442,3 +442,11 @@ pmmake pmmake.pms --build --mode=Release
 - 联系邮箱：passbyyou888@outlook.com
 
 如果 Z-AgentHub 对你的智能体应用或多语言接入有帮助，欢迎 Star、Issue 与 Pull Request。
+
+<!-- ZMODELS:START -->
+## 可用大模型（ModelScope PassByYou888）
+
+本项目的本地大模型由 [PassByYou888](https://www.modelscope.cn/organization/PassByYou888) 托管在 ModelScope，共 17 个适用模型；每个模型在本项目中的作用、原始发源地（上游）、许可与下载命令见 [MODELS.md](MODELS.md)，网站存档见 [zpascal.net/models.html](https://zpascal.net/models.html)。
+
+适用模型：`qwen3-4b-instruct-2507-gguf`、`qwen3.5-9b-gguf`、`qwen3-vl-4b-instruct-gguf`、`qwen3-vl-8b-instruct-gguf`、`qwen2.5-vl-7b-instruct-gguf`、`nomic-embed-text-v1.5-gguf`、`bge-m3-gguf`、`bge-reranker-v2-m3-gguf`、`bge-large-zh-v1.5-gguf`、`qwen3-embedding-0.6b-gguf`、`chinese-clip-vit-base-patch16`、`qwen3-8b-gguf`、`qwen3-0.6b-gguf`、`qwen2.5-vl-3b-instruct-gguf`、`emotion2vec-plus-large`、`qwen2.5-coder-7b-instruct-gguf`、`qwen3-reranker-0.6b-gguf`
+<!-- ZMODELS:END -->
