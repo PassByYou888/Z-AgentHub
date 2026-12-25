@@ -9,6 +9,7 @@ flowchart LR
     HOME --> CLIENT["Client integration"]
     HOME --> DEP["Deployment and security"]
     HOME --> GUI["Native desktop console"]
+    HOME --> RAG["RAG information support"]
     LF --> CLIENT
     ARCH --> LF
     ARCH --> DEP
@@ -21,6 +22,7 @@ flowchart LR
 | [CLIENT_INTEGRATION](CLIENT_INTEGRATION_en.md) | Clients and 26-language MCP providers | Multilingual client authors |
 | [DEPLOYMENT](DEPLOYMENT_en.md) | Config, auth, network, ops, troubleshooting | Deployment and ops teams |
 | [DESKTOP_GUI](DESKTOP_GUI_en.md) | Desktop console, build, paths | Desktop users and developers |
+| [RAG_GUIDE](RAG_GUIDE_en.md) | MarkItDown, hybrid retrieval, APIs, demos | RAG users and integrators |
 
 ## Minimum Verification Path
 
@@ -28,6 +30,7 @@ flowchart LR
 - Run all tests: `python -X utf8 -m unittest discover -s tests`.
 - Check the LingoFuse server: `python src/hub_lf_server.py --config z_agenthub.json --once`.
 - Connect the first multilingual client following the integration guide.
+- Run `python demo/rag/01_markitdown_convert.py` and read the [RAG guide](RAG_GUIDE_en.md) for the full pipeline.
 - Read the desktop console guide and build/run `bin\ZAgentHub.Desktop.exe` with `pmmake pmmake.pms --build --mode=Release`.
 
 ## Related Entries

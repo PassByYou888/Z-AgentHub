@@ -9,6 +9,7 @@ flowchart LR
     HOME --> CLIENT["多语言客户端接入"]
     HOME --> DEP["部署与安全"]
     HOME --> GUI["原生桌面控制台"]
+    HOME --> RAG["RAG 信息支持系统"]
     LF --> CLIENT
     ARCH --> LF
     ARCH --> DEP
@@ -22,6 +23,7 @@ flowchart LR
 | [DEPLOYMENT](DEPLOYMENT.md) | 配置、鉴权、网络、运维与排错 | 部署与运维人员 |
 | [DESKTOP_GUI](DESKTOP_GUI.md) | Lazarus + FPC 原生桌面控制台、点击路径与构建 | 桌面用户、界面开发者 |
 | [GPU_CAPABILITIES](GPU_CAPABILITIES.md) | 本地 GPU 绘画 / 图片判断 / 状态探活与 curl 示例 | GPU 部署者、API 接入方 |
+| [RAG_GUIDE](RAG_GUIDE.md) | 文档转 Markdown、切块向量化、混合检索、接口与 Demo | RAG 使用者、API 接入方 |
 
 ## 最小验证路径
 
@@ -29,6 +31,7 @@ flowchart LR
 - 运行全量测试：`python -X utf8 -m unittest discover -s tests`。
 - 用 `--once` 验证 LingoFuse 服务端：`python src/hub_lf_server.py --config z_agenthub.json --once`。
 - 按客户端接入文档连接第一个多语言客户端。
+- 运行 `python demo/rag/01_markitdown_convert.py` 体验文档转 Markdown，阅读 [RAG 指南](RAG_GUIDE.md) 了解 RAG 全链路。
 - 阅读原生桌面控制台文档，使用 `pmmake pmmake.pms --build --mode=Release` 构建并运行 `bin\ZAgentHub.Desktop.exe`。
 
 ## 相关入口
