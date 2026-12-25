@@ -358,7 +358,7 @@ See [Native Desktop Console](docs/DESKTOP_GUI_en.md) for click paths, configurat
 - [Deployment and Security](docs/DEPLOYMENT_en.md)
 - [Native Desktop Console](docs/DESKTOP_GUI_en.md)
 - [Documentation Index](docs/README.md)
-- [中文 README](README.md)
+- [Chinese README](README.md)
 
 ## Verification and Evidence
 
