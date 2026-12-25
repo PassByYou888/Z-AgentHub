@@ -23,6 +23,7 @@
 - Multimodal: text, image URL, and Base64 image input across local and remote providers.
 - Application hub: tool registry, permissions, audit, hot reload, orchestration, sub-agents, triggers, sessions, SSE events, evaluation, and metrics.
 - RAG information support: MarkItDown (MIT, Microsoft) converts Word, PDF, HTML, Excel, PowerPoint, and Markdown to Markdown; heading-aware overlapping chunks; BM25 + dense hybrid retrieval with `alpha` (default 0.65); local file-backed store under `.z_agenthub/rag`; cited answers via `/api/rag/ask`; automatic BM25 fallback when embeddings are unavailable.
+- llama.cpp runtime: full 282-option catalog (`src/llama_options.py`), planner with presets/merge priority/exclusion checks/VRAM estimation (`src/hub_llama.py`), ecosystem translation for LM Studio, Ollama, llama-cpp-python and vLLM, managed `llama-server` process with state file and watchdog, `/api/llama/*` API and `src/llama_cli.py`, and request-side OpenAI extension compatibility (`src/llama_request_params.py`).
 - Protocol exits: HTTP/OpenAI-compatible API, MCP Server, and native LingoFuse IPC server.
 - 26-language MCP tool provider ecosystem: LingoFuse-Tools pascal_c_to_mcp emits providers for 26 target languages, registering tools through Beacon ipc:agent.
 - Verified: 154 tests pass, including 33 RAG tests and real LingoFuse IPC service and session round trips.
@@ -95,6 +96,17 @@ pmmake pmmake.pms --build --mode=Release
 - Evaluation snapshot: 7 questions, 4 documents; chunk=800 hybrid Hit@1 1.000, BM25 only 0.857, dense only 0.571
 - Optional dependency: `pip install "markitdown[all]"` (MIT); built-in converter fallback keeps the core standard-library only
 
+## llama.cpp Runtime
+
+- Guide: `docs/LLAMA_CPP_RUNTIME.md` (Chinese), `docs/LLAMA_CPP_RUNTIME_en.md` (English)
+- Modules: `src/llama_options.py` (282 options, 474 names, 174 env vars), `src/hub_llama.py` (GGUF reader, hardware probe, memory estimate, presets, plan/argv builder, `LlamaServerManager`, `/api/llama/*` handler), `src/llama_request_params.py` (request compatibility whitelist), `src/llama_cli.py` (CLI)
+- Config: `llama` section in `z_agenthub.json` (`enabled`, `binary`, `binary_candidates`, `model_dirs`, `host`, `port`, `api_key`, `default_model`, `profile`, `profiles`, `models`, `extra_args`, `env`, `path_env`, `log_dir`, `startup_timeout_s`, `stop_timeout_s`, `auto_restart`, `watch_interval_s`)
+- Env overrides: `Z_AGENTHUB_LLAMA_BINARY`, `Z_AGENTHUB_LLAMA_PORT`, `Z_AGENTHUB_LLAMA_MODEL_DIRS`, `Z_AGENTHUB_LLAMA_API_KEY`
+- Presets: `balanced`, `max-speed`, `low-vram`, `cpu-only`, `long-context`, `vision`, `embedding`, `rerank`, `thinking-off`, `router`, `hardened`
+- Hub API: `GET /api/llama/options|compat|presets|status|devices|models|logs`; `POST /api/llama/inspect|plan|translate|start|stop|restart` (viewer for reads, operator for start/stop/restart)
+- Request extensions: `top_k`, `min_p`, `typical_p`, `repeat_penalty`, `repetition_penalty`, `presence_penalty`, `frequency_penalty`, `seed`, `stop`, `logit_bias`, `logprobs`, `top_logprobs`, `max_completion_tokens`, `n_predict`, `n_keep`, `cache_prompt`, `slot_id`, `id_slot`, `ignore_eos`, `mirostat`, `grammar`, `json_schema`, `chat_template_kwargs`, `reasoning_effort`, `reasoning_budget`, `enable_thinking`, `thinking_budget`, `parallel_tool_calls`
+- Tests: 45 tests in `tests/test_hub_llama.py`
+
 ## Documentation Map
 
 - [README (Chinese)](README.md)
@@ -103,6 +115,8 @@ pmmake pmmake.pms --build --mode=Release
 - [RAG guide (Chinese)](docs/RAG_GUIDE.md)
 - [RAG guide (English)](docs/RAG_GUIDE_en.md)
 - [RAG demo suite](demo/rag/README.md)
+- [llama.cpp runtime guide (Chinese)](docs/LLAMA_CPP_RUNTIME.md)
+- [llama.cpp runtime guide (English)](docs/LLAMA_CPP_RUNTIME_en.md)
 - [Native desktop console (Chinese)](docs/DESKTOP_GUI.md)
 - [Native desktop console (English)](docs/DESKTOP_GUI_en.md)
 - [Architecture](docs/ARCHITECTURE.md)
@@ -116,6 +130,7 @@ pmmake pmmake.pms --build --mode=Release
 
 - Command: `python -X utf8 -m unittest discover -s tests`
 - Result: 154 / 154 OK (33 RAG tests in `tests/test_hub_rag.py`)
+- llama.cpp runtime: 45 tests in `tests/test_hub_llama.py`; live CPU-environment run with real `llama-server`: plan, start, /health 200, /v1/models, non-streaming and streaming chat with extension params, stop
 - RAG field run: local GPU embedding model (768 dims), hybrid retrieval, local model and DeepSeek cited answers, DeepSeek autonomous `rag_search` tool call
 - Native LingoFuse IPC test: `tests/test_hub_lf_server.py`
 - Manifest fields: `lingofuse_server` section, `lingofuse-server` interface, and `mcp_provider_generators` 26-language snapshot are declared

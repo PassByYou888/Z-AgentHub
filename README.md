@@ -355,6 +355,19 @@ Demo 套件位于 `demo/rag/`（8 个脚本 + 样例文档 + 评测集），默�
 | 07 | `07_agent_uses_rag_demo.py` | Agent 自主调用 `rag_search` |
 | 08 | `08_rag_report_html.py` | 生成一页式 HTML 报告 |
 
+## llama.cpp 运行时托管与参数体系
+
+Z-AgentHub 内置对 llama.cpp（`llama-server`）的托管：把 282 个启动选项整理成可查询、可校验的参数目录，支持规划先行、生态参数翻译与进程托管，并补齐 OpenAI 扩展参数的请求侧兼容层。
+
+- 参数目录：`src/llama_options.py` 覆盖 282 个选项、360 个长选项与短别名、174 个环境变量，含类型、枚举、默认值、分类、中英文摘要与弃用/移除/敏感/可重复标记。
+- 运行时托管：`src/hub_llama.py` 负责 GGUF 元数据解析、模型目录扫描与分片/mmproj 配对、硬件探测、显存与 KV 缓存估算、11 个内置预设、合并优先级与互斥校验、命令行脱敏、进程启动/停止/重启/状态/日志与可选自动重启。
+- 兼容翻译：`translate_compat` 支持 LM Studio、Ollama、llama-cpp-python、vLLM 四种生态的参数名翻译，无法对应的字段在 `unmapped` 中给出原因。
+- 请求侧兼容：`src/llama_request_params.py` 建立 OpenAI 扩展字段白名单，统一改写 `repetition_penalty`、`max_completion_tokens`、`id_slot`、`reasoning_effort` 等别名，并透传到 Hub、Relay、LocalAgent 与 GPU 视觉桥接。
+- 接口与 CLI：`/api/llama/*` 提供 options/compat/presets/status/devices/models/logs/inspect/plan/translate/start/stop/restart；`src/llama_cli.py` 提供同名命令行子命令。
+- 验证：45 项专项单测覆盖参数目录、生态翻译、请求兼容、GGUF 解析、显存估算、规划校验、进程生命周期与 HTTP 路由；在 CPU 环境用真实 `llama-server` 完成规划、启动、健康检查、模型列表、非流式与流式对话、停止的全链路实测。
+
+配置段 `llama` 的完整字段、预设、合并优先级、兼容映射与接口细节见 [llama.cpp 运行时指南](docs/LLAMA_CPP_RUNTIME.md)。
+
 ## 快速开始
 
 要求 Python 3.10 及以上。核心运行时只使用标准库；如需 LingoFuse 原生 IPC，请先安装或放置可用的 LingoFuse 运行库。
