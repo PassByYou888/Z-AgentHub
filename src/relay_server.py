@@ -50,6 +50,7 @@ try:
     )
     from hub_gpu import GpuBridge, GpuConfig, GpuError, GpuRequestError
     from hub_rag import RagError, RagRequestError
+    from hub_search import SearchError, SearchRequestError
     from local_agent import BackendError, OpenAICompatibleClient
     from llama_request_params import extract_extra_params
     from relay_gateway import (
@@ -84,6 +85,7 @@ except ImportError:  # pragma: no cover - package import fallback
     )
     from .hub_gpu import GpuBridge, GpuConfig, GpuError, GpuRequestError  # type: ignore
     from .hub_rag import RagError, RagRequestError  # type: ignore
+    from .hub_search import SearchError, SearchRequestError  # type: ignore
     from .local_agent import BackendError, OpenAICompatibleClient  # type: ignore
     from .llama_request_params import extract_extra_params  # type: ignore
     from .relay_gateway import (  # type: ignore
@@ -640,6 +642,74 @@ class RelayService:
         result["object"] = "z_agenthub.rag_search"
         return result
 
+    def search_status_payload(self) -> Dict[str, Any]:
+        engine = getattr(self.hub_runtime, "search_engine", None) if self.hub_runtime is not None else None
+        if engine is None:
+            return {
+                "ok": False,
+                "enabled": False,
+                "object": "z_agenthub.search_status",
+                "error": "AI 搜索能力未启用（需要挂载带 search 配置段的 Hub 配置）",
+            }
+        payload = engine.status(probe=True)
+        payload["object"] = "z_agenthub.search_status"
+        payload["default_engines"] = list((payload.get("config") or {}).get("default_engines") or [])
+        return payload
+
+    def handle_search(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        if not isinstance(payload, dict):
+            raise RelayError(400, "invalid_request", "请求体必须是 JSON 对象")
+        engine = getattr(self.hub_runtime, "search_engine", None) if self.hub_runtime is not None else None
+        if engine is None:
+            raise RelayError(
+                503,
+                "search_not_configured",
+                "AI 搜索能力未启用；请用 --hub-config 挂载带 search 配置段的 Hub 配置",
+            )
+        query = str(payload.get("query") or payload.get("q") or "").strip()
+        site = str(payload.get("site") or "").strip()
+        if not query and not site:
+            raise RelayError(400, "invalid_request", "query 不能为空")
+        mode = str(payload.get("mode") or "ai").strip().lower()
+        try:
+            if mode == "raw":
+                result = engine.search(
+                    query,
+                    engines=payload.get("engines") if isinstance(payload.get("engines"), list) else None,
+                    kinds=payload.get("kinds") if isinstance(payload.get("kinds"), list) else None,
+                    limit=payload.get("limit"),
+                    rewrite=str(payload.get("rewrite") or "off"),
+                    intent=str(payload.get("intent") or ""),
+                )
+            elif mode == "site" or site:
+                result = engine.site_search(
+                    site or query,
+                    query if site else "",
+                    max_pages=payload.get("max_pages"),
+                    depth=int(payload.get("depth") or 1),
+                    top_k=payload.get("top_k") or 8,
+                    answer=payload.get("answer") if isinstance(payload.get("answer"), bool) else None,
+                )
+            else:
+                result = engine.ai_search(
+                    query,
+                    engines=payload.get("engines") if isinstance(payload.get("engines"), list) else None,
+                    kinds=payload.get("kinds") if isinstance(payload.get("kinds"), list) else None,
+                    rewrite=str(payload.get("rewrite") or "ai"),
+                    limit=payload.get("limit"),
+                    fetch_top=payload.get("fetch_top"),
+                    top_k=payload.get("top_k") or 8,
+                    answer=payload.get("answer") if isinstance(payload.get("answer"), bool) else None,
+                    intent=str(payload.get("intent") or ""),
+                    max_tokens=payload.get("max_tokens"),
+                )
+        except SearchRequestError as exc:
+            raise RelayError(400, "invalid_request", str(exc)) from exc
+        except SearchError as exc:
+            raise RelayError(502, "search_backend_error", str(exc)) from exc
+        result["object"] = "z_agenthub.search"
+        return result
+
     def status(self) -> Dict[str, Any]:
         providers: Dict[str, Any] = {}
         for name, runtime in self.providers.items():
@@ -667,6 +737,12 @@ class RelayService:
             data["gpu"] = self.gpu_bridge.summary()
         if getattr(self.hub_runtime, "rag_index", None) is not None:
             data["rag"] = self.hub_runtime.rag_index.stats()
+        if getattr(self.hub_runtime, "search_engine", None) is not None:
+            data["search"] = {
+                "plugins": len(self.hub_runtime.search_engine.plugins),
+                "default_engines": list(self.hub_runtime.search_engine.config.default_engines),
+                "store_dir": self.hub_runtime.search_engine.config.store_dir,
+            }
         return data
 
     def gateway_config_payload(self) -> Dict[str, Any]:
@@ -1451,6 +1527,10 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
                 self._check_auth()
                 self._send_json(200, self.service.rag_status_payload())
                 return
+            if path in ("/v1/search/status", "/search/status"):
+                self._check_auth()
+                self._send_json(200, self.service.search_status_payload())
+                return
             self._check_auth()
             if path in ("/v1/models", "/models"):
                 self._send_json(200, self.service.models_payload())
@@ -1491,6 +1571,17 @@ class RelayRequestHandler(BaseHTTPRequestHandler):
                     raise
                 except Exception as exc:
                     logger.exception("handle_rag_search failed")
+                    raise RelayError(500, "internal_error", str(exc)) from exc
+                self._send_json(200, result)
+                return
+            if path in ("/v1/search", "/search", "/v1/search/run", "/search/run"):
+                payload = self._read_json()
+                try:
+                    result = self.service.handle_search(payload)
+                except RelayError:
+                    raise
+                except Exception as exc:
+                    logger.exception("handle_search failed")
                     raise RelayError(500, "internal_error", str(exc)) from exc
                 self._send_json(200, result)
                 return

@@ -234,5 +234,59 @@
     "stop_timeout_s": 8,
     "auto_restart": false,
     "watch_interval_s": 5
+  },
+  "search": {
+    "enabled": false,
+    "store_dir": ".z_agenthub/search",
+    "default_engines": [
+      "bing",
+      "so360",
+      "quark"
+    ],
+    "disabled_plugins": [],
+    "timeout_s": 20,
+    "fetch_timeout_s": 20,
+    "max_results_per_engine": 10,
+    "fetch_top_n": 4,
+    "max_page_bytes": 1500000,
+    "max_chars_per_page": 6000,
+    "min_chars": 120,
+    "max_variants": 3,
+    "chunk_size": 700,
+    "chunk_overlap": 80,
+    "user_agent": "",
+    "allow_private_net": false,
+    "baidu_cookie": "",
+    "github_token": "",
+    "bing_host": "www.bing.com",
+    "bing_market": "",
+    "magnet_fetch_details": 3,
+    "magnet_mirrors": [
+      {
+        "name": "bt4g",
+        "url": "https://bt4gprx.com/search?q={q}"
+      },
+      {
+        "name": "btdig",
+        "url": "https://btdig.com/search?q={q}"
+      },
+      {
+        "name": "solidtorrents",
+        "url": "https://solidtorrents.to/search?q={q}"
+      }
+    ],
+    "llm": {
+      "base_url": "",
+      "model": "",
+      "api_key": "",
+      "timeout_s": 180
+    },
+    "embed": {
+      "base_url": "",
+      "model": "text-embedding-nomic-embed-text-v1.5",
+      "timeout_s": 60,
+      "weight": 0.3
+    },
+    "max_answer_tokens": 700
   }
 }
