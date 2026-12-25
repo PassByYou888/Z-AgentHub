@@ -1,14 +1,18 @@
-![Z-AgentHub](assets/z-agenthub-banner-v111.svg)
-
 # Z-AgentHub
+
+> **Z-series open-source navigation**: this project is part of the Z-series open-source ecosystem. Project entry [github.com/PassByYou888/Z-AgentHub](https://github.com/PassByYou888/Z-AgentHub) · Capability and download overview [zpascal.net](https://zpascal.net/) · Desktop workbench [Z-Studio](https://zpascal.net/zstudio.html) · GitHub [@PassByYou888](https://github.com/PassByYou888) · Feedback [Issues](https://github.com/PassByYou888/Z-AgentHub/issues)
+
+> Chinese version: [README.md](README.md) | English version: [README_en.md](README_en.md)
+
+![Z-AgentHub](assets/z-agenthub-banner-v111.svg)
 
 **Mature Python Agent Hub & LingoFuse Agent Server**
 
-Z-AgentHub is a mature, directly runnable Python agent runtime delivered through nine completed engineering stages. It includes a full agent loop, unified model providers and relay gateway, image multimodal input, persistent chat sessions, DAG orchestration, sub-agents, triggers, MCP server, authentication and audit, evaluation and operations. It is also a native LingoFuse server that exposes one stable JSON call surface to independent Pascal, C++, C#, TypeScript, Go, Rust, Java, Python, Ruby, Dart, Nim, Elixir, Julia, Zig, Kotlin, R, and other agent clients, and it ships a native Lazarus + FPC desktop console for one-click deploy/start/stop, status and logs, live chat, and configuration editing. **On the tool-integration side, LingoFuse-Tools `pascal_c_to_mcp` covers MCP tool provider generation for 26 target languages**: Pascal, Python, C++, C#, Rust, Node.js, TypeScript, Go, Java, Kotlin, Ruby, Dart, Swift, Zig, Nim, VB.NET, Elixir, Erlang, Julia, R, Fortran, Lean 4, Gleam, MoonBit, V, and Odin. It also includes a built-in **RAG information support subsystem**: Word, PDF, and HTML documents are converted to Markdown with Microsoft's open-source MarkItDown, chunked into a local store, and served to models through BM25 + dense hybrid retrieval with numbered citations.
+Z-AgentHub is a mature, directly runnable Python agent runtime delivered through nine completed engineering stages. It includes a full agent loop, unified model providers and relay gateway, image multimodal input, persistent chat sessions, DAG orchestration, sub-agents, triggers, MCP server, authentication and audit, evaluation and operations. It is also a native LingoFuse server that exposes one stable JSON call surface to independent Pascal, C++, C#, TypeScript, Go, Rust, Java, Python, Ruby, Dart, Nim, Elixir, Julia, Zig, Kotlin, R, and other agent clients, and it ships a native Lazarus + FPC desktop console for one-click deploy/start/stop, status and logs, live chat, and configuration editing. **On the tool-integration side, LingoFuse-Tools `pascal_c_to_mcp` covers MCP tool provider generation for 26 target languages**: Pascal, Python, C++, C#, Rust, Node.js, TypeScript, Go, Java, Kotlin, Ruby, Dart, Swift, Zig, Nim, VB.NET, Elixir, Erlang, Julia, R, Fortran, Lean 4, Gleam, MoonBit, V, and Odin.
 
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![Version 1.1.1](https://img.shields.io/badge/version-1.1.1-0b6bcb)
-![Tests 154/154](https://img.shields.io/badge/tests-154%2F154-2e7d32)
+![Tests 110/110](https://img.shields.io/badge/tests-110%2F110-2e7d32)
 ![License MIT](https://img.shields.io/badge/license-MIT-yellow)
 ![MCP Languages 26](https://img.shields.io/badge/MCP%20languages-26-0b6bcb)
 
@@ -25,7 +29,7 @@ Z-AgentHub is a mature, directly runnable Python agent runtime delivered through
 - **Unified providers**: LM Studio, DeepSeek, OpenAI, and any OpenAI-compatible endpoint share one provider layer.
 - **Full application hub**: sessions, orchestration, sub-agents, workflows, triggers, evaluation, audit, metrics, HTTP API, TUI, and Web console.
 - **Two protocol exits**: HTTP/OpenAI-compatible API and MCP Server, plus the new native LingoFuse IPC server.
-- **Verified engineering**: 154 tests pass, including 33 RAG tests and a real LingoFuse IPC round trip.
+- **Verified engineering**: 110 tests pass, including a real LingoFuse IPC round trip.
 
 ![Z-AgentHub maturity overview](assets/z-agenthub-maturity-v111.svg)
 
@@ -37,7 +41,6 @@ Z-AgentHub is a mature, directly runnable Python agent runtime delivered through
 | Providers | Local, DeepSeek, OpenAI-compatible | `providers.py` | Done |
 | Relay | Unified entry, routing, retries, stats | `relay_server.py` | Done |
 | Multimodal | Text, image URL, Base64 image | `providers.py` | Done |
-| RAG support | MarkItDown, chunking, hybrid search, cited QA | `hub_rag.py`, `rag_cli.py` | Done |
 | Hub control | Tool registry, permission, audit, reload | `hub_*.py` | Done |
 | Orchestration | DAG workflow, sub-agents, triggers | `hub_orchestrator.py` | Done |
 | Sessions/events | Persistent sessions, SSE, task events | `hub_sessions.py` | Done |
@@ -296,51 +299,6 @@ flowchart TB
     DONE --> GATE["Quality gate and report"]
 ```
 
-## RAG Information Support System
-
-A built-in RAG (Retrieval-Augmented Generation) subsystem turns documents into a local, searchable, citable knowledge base. See the [RAG guide](docs/RAG_GUIDE_en.md) for full design and API details.
-
-```mermaid
-flowchart LR
-    DOC["Word / PDF / HTML / MD"] --> MD["MarkItDown to Markdown"]
-    MD --> CH["Heading-aware chunks + overlap"]
-    CH --> VEC["/v1/embeddings vectors"]
-    VEC --> KB[".z_agenthub/rag"]
-    Q["Question"] --> HY["BM25 + dense hybrid search"]
-    KB --> HY
-    HY --> ANS["Answer with [n] citations"]
-```
-
-- **Markdown conversion**: prefers Microsoft's open-source MarkItDown (MIT) and falls back to a built-in converter; supports Word, PDF, HTML, Excel, PowerPoint, Markdown, and plain text.
-- **Local store**: documents are deduplicated by SHA fingerprint; chunks keep heading paths and overlap; vectors and text stay under `.z_agenthub/rag`.
-- **Hybrid retrieval**: `score = α·dense + (1-α)·bm25_norm`, default `α=0.65`; falls back to BM25 with a `degraded` note when embeddings are unavailable.
-- **Multiple exits**: Hub `/api/rag/*`, relay `/v1/rag/*`, MCP tools `rag_search` / `rag_ingest` / `rag_list_documents` / `rag_convert_document`, and the `src/rag_cli.py` CLI.
-- **Cited answers**: `/api/rag/ask` retrieves first, then answers with `[1]`, `[2]` mapping to titles and heading paths in `citations`.
-
-| Endpoint | Role / Method | Purpose |
-| --- | --- | --- |
-| `/api/rag/status`, `/api/rag/documents` | viewer · GET | status and document list |
-| `/api/rag/search` | viewer · POST | hybrid search |
-| `/api/rag/ingest`, `/api/rag/convert` | operator · POST | ingest or convert only |
-| `/api/rag/ask` | operator · POST | retrieve and generate a cited answer |
-| `/api/rag/reindex`, `/api/rag/reset` | operator / admin | rebuild vectors, clear store |
-| `/v1/rag/search`, `/v1/rag/status` | relay · GET/POST | relay retrieval for OpenAI-style clients |
-
-The demo suite in `demo/rag/` ships 8 scripts, sample documents, and an evaluation set; it runs fully offline by default and reaches semantic retrieval plus cited answers once a local GPU embedding model and DeepSeek are connected:
-
-![Z-AgentHub RAG report overview](docs/images/rag-overview.jpg)
-
-| No. | Demo | What it shows |
-| --- | --- | --- |
-| 01 | `01_markitdown_convert.py` | MarkItDown on md, docx, pdf, html |
-| 02 | `02_ingest_and_hybrid_search.py` | ingest, dedup, three retrieval modes |
-| 03 | `03_hub_rag_api_demo.py` | full `/api/rag/*` flow |
-| 04 | `04_deepseek_rag_qa_demo.py` | relay search plus DeepSeek cited answer |
-| 05 | `05_rag_eval_demo.py` | Hit@1, Hit@3, MRR evaluation |
-| 06 | `06_mcp_rag_tool_demo.py` | four `rag_*` tools over MCP JSON-RPC |
-| 07 | `07_agent_uses_rag_demo.py` | agent decides to call `rag_search` |
-| 08 | `08_rag_report_html.py` | one-page HTML report generator |
-
 ## Quick Start
 
 Python 3.10 or newer is required. The core runtime uses only the standard library; native LingoFuse IPC also requires the LingoFuse runtime library.
@@ -386,14 +344,13 @@ See [Native Desktop Console](docs/DESKTOP_GUI_en.md) for click paths, configurat
 
 ## Repository Layout
 
-- `src/`: 29 Python core modules for the agent, providers, relay, hub, RAG (`hub_rag.py`, `rag_cli.py`), and LingoFuse server.
+- `src/`: 26 Python core modules for the agent, providers, relay, hub, and LingoFuse server.
 - `src/lingofuse/`: bundled LingoFuse Python runtime bindings and JSON repair utility.
 - `src/console_assets/`: Web console static assets.
 - `desktop/`: native Lazarus + FPC desktop console sources (Form Designer `.lfm` plus `.pas` logic) and the `pmmake.pms`-generated project file.
-- `demo/rag/`: 8 reproducible RAG demos, sample documents, evaluation set, and README.
-- `tests/`: 14 test modules covering core, gateway, orchestration, sessions, security, MCP, RAG, and LF IPC.
+- `tests/`: 12 test modules covering core, gateway, orchestration, sessions, security, MCP, and LF IPC.
 - `benchmarks/`: repeatable smoke benchmark inputs.
-- `docs/`: architecture, LingoFuse server, client integration, deployment, GPU, RAG guide, and navigation docs.
+- `docs/`: architecture, LingoFuse server, client integration, deployment, and navigation docs.
 - `assets/`: project banner, maturity snapshot, and 26-language MCP provider coverage diagram.
 - `LICENSES/`: license texts and third-party notices.
 
@@ -404,14 +361,12 @@ See [Native Desktop Console](docs/DESKTOP_GUI_en.md) for click paths, configurat
 - [Multilingual Client Integration](docs/CLIENT_INTEGRATION_en.md)
 - [Deployment and Security](docs/DEPLOYMENT_en.md)
 - [Native Desktop Console](docs/DESKTOP_GUI_en.md)
-- [RAG Information Support Guide](docs/RAG_GUIDE_en.md)
 - [Documentation Index](docs/README.md)
 - [Chinese README](README.md)
 
 ## Verification and Evidence
 
-- Unit and integration tests: `python -X utf8 -m unittest discover -s tests`, **154 / 154 passed**, including 33 RAG tests in `tests/test_hub_rag.py` covering chunking, hybrid scoring, degradation, dedup, tools, Hub API roles, the relay, and cross-instance reload.
-- RAG field run: a local GPU embedding model (768 dimensions) completed ingestion and hybrid retrieval with Hit@1 = 1.000 on the evaluation set; both the local model and DeepSeek produced cited answers, and DeepSeek autonomously called `rag_search` through the relay; see the [RAG guide](docs/RAG_GUIDE_en.md).
+- Unit and integration tests: `python -X utf8 -m unittest discover -s tests`, **110 / 110 passed**.
 - Native LingoFuse IPC: `tests/test_hub_lf_server.py` verifies service info, health, manifest, session CRUD, generic call, and error envelope.
 - Manifest contract: `hub_contracts.py` and `hub_config.py` declare the `lingofuse_server` section and the `lingofuse-server` interface.
 - Model note: no model weights or API keys are bundled; real quality depends on the configured local or remote provider.
@@ -425,13 +380,11 @@ See [Native Desktop Console](docs/DESKTOP_GUI_en.md) for click paths, configurat
 - Vision quality, context length, and tool calling quality depend on the selected model; this project owns protocol and runtime orchestration.
 - Production deployments must enable authentication, token rotation, and TLS reverse proxying; `--no-auth` is for trusted local debugging only.
 - Evaluation reports and quality gates compare regressions; they make no business outcome or investment promise.
-- RAG retrieval and answer quality depend on the connected embedding and chat models; without MarkItDown, Office and PDF files fall back to plain-text extraction; remote embedding or chat services receive retrieved chunk text, so choose backends by data sensitivity.
 
 ## License and Legal Risk Self-Assessment (Read Before Use)
 
 - License: MIT. Commercial use, modification, and redistribution are allowed with copyright and license notices preserved.
 - Third-party code: `src/lingofuse/` comes from the LingoFuse project; `json_repair` is an MIT third-party implementation. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and `LICENSES/`.
-- Optional third-party tool: RAG document conversion prefers Microsoft's open-source MarkItDown (MIT); it is not bundled here and must be installed separately under its own license.
 - Model compliance: verify model licenses, terms of service, cross-border data rules, and content safety requirements before connecting any local or remote model.
 - Data and privacy: sessions, memory, audit, tasks, and traces stay in the configured workspace; configure access control, backups, and redaction before deployment.
 - Generated content: review model output and tool execution results; do not use high-impact decisions without human review.
@@ -445,7 +398,6 @@ See [Native Desktop Console](docs/DESKTOP_GUI_en.md) for click paths, configurat
 - LingoFuse server depends on the LingoFuse native runtime library and Python bindings; protocol is native LingoFuse JSON call.
 - Multilingual clients (PasAgent, CppAgent, CsharpAgent, TsAgent, GoAgent, RustAgent, JavaAgent, PythonAgent, RubyAgent, DartAgent, NimAgent, ElixirAgent, JuliaAgent, ZigAgent, KotlinAgent, RAgent, etc.) are independent repositories and are not distributed here.
 - MCP tool provider generation depends on `pascal_c_to_mcp` in the separate LingoFuse-Tools repository; this repository only declares and consumes its generated output and metadata.
-- RAG document conversion optionally depends on MarkItDown (`pip install "markitdown[all]"`); without it the built-in converter is used and the core runtime stays standard-library only.
 - The repository bundles no model weights, API keys, or third-party service accounts.
 
 ## Project Statistics
@@ -454,18 +406,16 @@ See [Native Desktop Console](docs/DESKTOP_GUI_en.md) for click paths, configurat
 
 - Python agent runtime: loop, tools, memory, plan, checkpoints, multimodal input, provider gateway, and relay.
 - Application hub: registry, permissions, audit, orchestration, sessions, triggers, evaluation, HTTP/TUI console, and MCP server.
-- RAG support: MarkItDown document conversion, heading-aware chunking, BM25 + dense hybrid retrieval, cited answers, and 4 agent tools.
 - LingoFuse server: native IPC adapter, stable API surface, and multilingual client protocol.
 - Multilingual MCP tool providers: LingoFuse-Tools `pascal_c_to_mcp` covers 26 target languages and registers through Beacon `ipc:agent`.
 - Ecosystem boundary: client projects and language runtimes remain independent for future extension.
 
 ### Code Size
 
-- Core source: 29 Python files, about 18,534 lines.
-- Tests: 14 Python files, about 6,481 lines.
-- Demo suite: `demo/rag/` 10 Python files, about 1,235 lines, with sample documents and an evaluation set.
+- Core source: 26 Python files, about 16,857 lines.
+- Tests: 12 Python files, about 5,839 lines.
 - LingoFuse Python bindings: 37 files, about 649 KB, with about 16,701 Python lines.
-- Documentation and diagrams: bilingual README, 16 topic and index docs, Mermaid diagrams, SVG diagrams, and JPG screenshots.
+- Documentation and diagrams: bilingual README, eight topic docs, Mermaid diagrams, and three static SVG images.
 
 ### Assumed AI Regeneration Cost
 
