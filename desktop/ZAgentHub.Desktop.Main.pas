@@ -455,8 +455,18 @@ begin
   Canvas.Brush.Color := C_Border;
   Canvas.FillRect(0, TITLE_H - 1, W, TITLE_H);
 
-  FillRound(R4(14, 8, 42, 36), 8, C_Accent, C_Accent, 0);
-  DrawTextC(R4(14, 8, 42, 36), 'PA', C_OnAccent, 11, True);
+  { Brand mark: navy rounded tile + cyan hub nodes + amber center Z }
+  FillRound(R4(14, 8, 42, 36), 8, MakeColor($132B4E), MakeColor($4CC9F0), 1);
+  Canvas.Pen.Style := psClear;
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := MakeColor($4CC9F0);
+  Canvas.Ellipse(26, 11, 30, 15);
+  Canvas.Ellipse(26, 29, 30, 33);
+  Canvas.Ellipse(17, 20, 21, 24);
+  Canvas.Ellipse(35, 20, 39, 24);
+  Canvas.Brush.Color := C_Accent;
+  Canvas.Ellipse(21, 15, 35, 29);
+  DrawTextC(R4(21, 15, 35, 29), 'Z', C_OnAccent, 8, True);
   DrawTextL(50, 5, 'Z-AgentHub', C_Text, 13, True);
   DrawTextL(50, 23, 'Application Hub Console', C_Muted, 10, False);
 

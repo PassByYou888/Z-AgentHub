@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Z-AgentHub 使用手册</title>
+<style>
+  :root { --navy: #07101e; --navy2: #17345e; --cyan: #4cc9f0; --amber: #fca311; --ink: #101c2c; --muted: #5d6f86; --line: #d8e2ee; --soft: #f2f8fd; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", "Segoe UI", sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.65; }
+  .page-break { page-break-before: always; }
+  .cover { background: linear-gradient(145deg, #050c18 0%, #0d2a4e 55%, #17477a 100%); color: #fff; padding: 16mm 18mm; position: relative; overflow: hidden; page-break-after: always; }
+  .cover:before { content: ""; position: absolute; width: 120mm; height: 120mm; border-radius: 50%; right: -35mm; top: -35mm; background: radial-gradient(circle, rgba(76,201,240,.25), rgba(76,201,240,0)); }
+  .cover .brand { display: flex; align-items: center; gap: 6mm; }
+  .cover .brand img { width: 22mm; height: 22mm; }
+  .cover .brand-name { font-size: 23pt; font-weight: 700; letter-spacing: .4pt; }
+  .cover .brand-sub { font-size: 10pt; color: #9fd8f5; margin-top: 1mm; }
+  .cover h1 { font-size: 32pt; margin: 10mm 0 2mm; line-height: 1.2; }
+  .cover .tagline { font-size: 15pt; color: #7ad7ff; font-weight: 700; margin-bottom: 5mm; }
+  .cover .lead { font-size: 10.5pt; color: #d7e8fa; max-width: 130mm; }
+  .cover .chips { margin-top: 6mm; display: flex; flex-wrap: wrap; gap: 3mm; }
+  .cover .chip { border: 1px solid rgba(76,201,240,.45); background: rgba(23,52,94,.55); padding: 1.2mm 3.5mm; border-radius: 10mm; font-size: 9pt; color: #dff3ff; }
+  .cover .shot { position: static; display: block; width: 90%; margin: 5mm auto 0; border-radius: 3mm; border: 1.5px solid rgba(76,201,240,.45); box-shadow: 0 6mm 14mm rgba(0,0,0,.4); }
+  .cover .ver { margin-top: 2mm; text-align: center; font-size: 9pt; color: #a9d4ef; }
+  .cover .ver b { color: #ffd166; }
+  h2 { font-size: 17pt; color: var(--navy); margin: 0 0 4mm; padding-bottom: 2mm; border-bottom: 1.2mm solid var(--cyan); page-break-after: avoid; }
+  h3 { font-size: 12pt; color: #165a8c; margin: 6mm 0 2mm; page-break-after: avoid; }
+  p { margin: 0 0 3mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  code { background: #eef5fb; color: #0c4b7a; padding: .3mm 1.4mm; border-radius: 1.2mm; font-family: Consolas, "Microsoft YaHei", monospace; font-size: 9.3pt; }
+  .lead-big { font-size: 12.5pt; color: #0e2f52; font-weight: 700; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 4mm 0 5mm; }
+  .card { border: 1px solid var(--line); border-radius: 3mm; padding: 4mm 5mm; background: #fbfdff; page-break-inside: avoid; }
+  .card .k { font-weight: 700; color: #0d3b66; font-size: 11pt; margin-bottom: 1.2mm; }
+  .card .v { font-size: 9.6pt; color: #3f5168; }
+  .callout { background: var(--soft); border-left: 1.6mm solid var(--cyan); padding: 3.5mm 5mm; border-radius: 0 2mm 2mm 0; margin: 4mm 0; page-break-inside: avoid; }
+  .callout.amber { background: #fff8e8; border-left-color: var(--amber); }
+  .shot { width: 100%; border-radius: 2.5mm; border: 1px solid #c9d8e8; box-shadow: 0 2mm 5mm rgba(7,16,30,.16); margin: 3mm 0 1.5mm; }
+  .shot-half { width: 100%; border-radius: 2mm; border: 1px solid #c9d8e8; }
+  .cap { text-align: center; color: var(--muted); font-size: 8.8pt; margin-bottom: 5mm; }
+  table { width: 100%; border-collapse: collapse; margin: 3mm 0 5mm; font-size: 9.4pt; page-break-inside: avoid; }
+  th { background: var(--navy); color: #fff; text-align: left; padding: 2mm 3mm; font-weight: 600; }
+  td { border-bottom: 1px solid var(--line); padding: 2mm 3mm; vertical-align: top; }
+  tr:nth-child(even) td { background: #f6faff; }
+  .steps { counter-reset: step; margin: 3mm 0 5mm; }
+  .step { position: relative; padding-left: 11mm; margin-bottom: 3.5mm; page-break-inside: avoid; }
+  .step:before { counter-increment: step; content: counter(step); position: absolute; left: 0; top: 0; width: 7mm; height: 7mm; border-radius: 50%; background: var(--amber); color: #07111f; text-align: center; line-height: 7mm; font-weight: 700; font-size: 10pt; }
+  .step b { color: #0d3b66; }
+  .toc { border: 1px solid var(--line); border-radius: 3mm; padding: 5mm 7mm; background: #fbfdff; }
+  .toc div { padding: 1.4mm 0; border-bottom: 1px dashed #dce7f2; }
+  .toc div:last-child { border-bottom: 0; }
+  .toc span { display: inline-block; width: 10mm; color: #1673b8; font-weight: 700; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; page-break-inside: avoid; }
+  .footer-note { margin-top: 8mm; padding-top: 3mm; border-top: 1px solid var(--line); color: var(--muted); font-size: 8.6pt; }
+  .flow { display: flex; align-items: center; gap: 2mm; flex-wrap: wrap; margin: 4mm 0; font-size: 9.3pt; }
+  .flow span { background: var(--soft); border: 1px solid #c3ddf4; border-radius: 2mm; padding: 1.6mm 3mm; }
+  .flow i { color: #1673b8; font-style: normal; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <div class="brand">
+    <img src="../assets/branding/z-agenthub-512.png" alt="Z-AgentHub icon">
+    <div>
+      <div class="brand-name">Z-AgentHub</div>
+      <div class="brand-sub">Application Hub Console · 本地 AI 运行底座</div>
+    </div>
+  </div>
+  <h1>使用手册</h1>
+  <div class="tagline">一个桌面，管好本地模型、工具、知识与智能体</div>
+  <div class="lead">用 Lazarus + FPC 原生桌面控制台，一键部署并启动本地 HTTP 服务；统一管理模型、MCP 网关、会话与任务 API，内置 RAG 知识库让回答有据可查。</div>
+  <div class="chips">
+    <div class="chip">一键部署服务</div>
+    <div class="chip">原生桌面控制台</div>
+    <div class="chip">26 种 MCP 语言</div>
+    <div class="chip">RAG 混合检索</div>
+    <div class="chip">Web 控制台</div>
+  </div>
+  <img class="shot" src="../assets/branding/z-agenthub-hero-1600x900.png" alt="Z-AgentHub hero">
+  <div class="ver"><b>版本 1.1.1</b> · Windows x64 · MIT 开源 · zpascal.net</div>
+</div>
+
+<!-- TOC -->
+<h2>目录</h2>
+<div class="toc">
+  <div><span>01</span>产品定位：Z-AgentHub 是什么</div>
+  <div><span>02</span>安装、启动与品牌图标</div>
+  <div><span>03</span>原生桌面控制台：界面导览</div>
+  <div><span>04</span>快速上手：五个常用操作</div>
+  <div><span>05</span>Web 控制台、HTTP 服务与 MCP</div>
+  <div><span>06</span>RAG 知识库：入库、检索与带引用问答</div>
+  <div><span>07</span>配置文件、令牌与数据目录</div>
+  <div><span>08</span>构建、源码结构与常见问题</div>
+</div>
+
+<h2 style="margin-top:9mm">01 产品定位：Z-AgentHub 是什么</h2>
+<p class="lead-big">不是单轮聊天壳，而是可以承载多端业务的本地智能体运行时。</p>
+<p>Z-AgentHub（LingoFuse Agent Server &amp; Python Agent Hub）把模型接入、会话与任务、工具调用、MCP、评估运营与 RAG 知识库整合为一套可以本地运行的服务；桌面控制台负责把“部署 → 启动 → 状态 → 对话 → 日志 → 配置”这些日常操作集中到一个窗口里。</p>
+
+<div class="grid">
+  <div class="card"><div class="k">原生桌面控制台</div><div class="v">Lazarus + FPC LCL 界面，无边框深色设计；概览、智能对话、服务日志、设置四个页面，不打开浏览器也能完成日常运维与对话。</div></div>
+  <div class="card"><div class="k">一键部署并启动</div><div class="v">自动检查配置、生成本地配置与令牌、启动本地 HTTP 服务并等待 <code>/healthz</code> 健康检查；可停止服务、刷新状态。</div></div>
+  <div class="card"><div class="k">完整智能体运行时</div><div class="v">智能体主循环、模型 Provider、多模态、会话持久化、DAG 编排、子智能体、触发器、审计、评测与指标。</div></div>
+  <div class="card"><div class="k">多协议出口</div><div class="v">对外提供 HTTP / OpenAI 兼容 API、MCP Server 与 LingoFuse 原生 IPC 服务端；<code>pascal_c_to_mcp</code> 覆盖 26 种目标语言。</div></div>
+  <div class="card"><div class="k">RAG 信息支持</div><div class="v">Word / PDF / HTML 等经 MarkItDown 转为 Markdown 后切块入库；BM25 + 向量混合检索，回答带 <code>[1]</code> 编号出处。</div></div>
+  <div class="card"><div class="k">Web 控制台与知识织机</div><div class="v">浏览器访问 <code>http://&lt;host&gt;:&lt;port&gt;/</code>，可查看工具、会话、任务、日志与 RAG；桌面端「打开 Web 控制台」一键直达。</div></div>
+</div>
+
+<div class="callout"><b>适用场景：</b>把本地模型变成可被脚本与多语言客户端调用的服务；给智能体接上工具与 MCP；用 RAG 管理自己的文档知识库；需要一套可审计、可评测、可二次开发的本地 AI 中枢。</div>
+
+<!-- INSTALL -->
+<h2 style="margin-top:9mm">02 安装、启动与品牌图标</h2>
+<h3>2.1 运行前准备</h3>
+<ul>
+  <li><strong>Windows x64</strong> 运行环境，Python 3.10+（原生桌面控制台会自动查找 <code>Z_AGENTHUB_PYTHON</code>、常见安装目录或 <code>PATH</code> 中的 <code>python.exe</code>）。</li>
+  <li>获取仓库：<code>git clone https://github.com/PassByYou888/Z-AgentHub.git</code>；默认配置无需额外 Python 第三方依赖即可运行核心服务。</li>
+  <li>可选：本地 OpenAI 兼容模型服务（如 LM Studio，默认 <code>http://127.0.0.1:1234/v1</code>）或 DeepSeek 等在线模型接口。</li>
+</ul>
+
+<h3>2.2 启动桌面控制台</h3>
+<div class="steps">
+  <div class="step"><b>直接运行编译产物：</b>双击仓库 <code>bin\ZAgentHub.Desktop.exe</code>，或在 PowerShell 中执行 <code>.\bin\ZAgentHub.Desktop.exe</code>。程序会从自身位置与当前目录逐级向上查找 <code>src\hub_server.py</code> 识别仓库根目录。</div>
+  <div class="step"><b>首次运行：</b>若 <code>z_agenthub.json</code> 不存在，启动部署时会从 <code>z_agenthub.example.json</code> 复制一份，并把 <code>env:</code> 令牌替换为本地演示令牌。<b>这些令牌仅用于本机演示，对外部署前必须更换为强令牌。</b></div>
+  <div class="step"><b>创建快捷方式：</b>可右键 <code>bin\ZAgentHub.Desktop.exe</code> 发送到桌面；exe 编译时已内嵌品牌图标，也可在快捷方式属性中把图标位置指向仓库 <code>assets\branding\z-agenthub.ico</code>。</div>
+</div>
+
+<h3>2.3 品牌图标与开箱资产</h3>
+<ul>
+  <li><b>可执行文件：</b><code>desktop\zagenthub.res</code> 由 <code>desktop\tools\build_resources.ps1</code> 生成，内嵌多尺寸图标与版本信息；<code>ZAgentHub.Desktop.lpr</code> 通过 <code>{$R 'zagenthub.res'}</code> 编译进 exe，资源管理器、任务栏与 Alt+Tab 都显示新的深蓝六向节点 + 琥珀 Z 图标。</li>
+  <li><b>界面标题栏：</b>左上角品牌标识与图标统一为深蓝底 + 青色节点 + 琥珀中心 Z。</li>
+  <li><b>Web 控制台：</b><code>src\console_assets\favicon.svg</code> 使用同一套品牌图形。</li>
+  <li><b>品牌与宣传资产：</b><code>assets\branding\</code> 提供 16–256 多尺寸 <code>z-agenthub.ico</code>、512/256 透明 PNG、图标尺寸展示图与两张宣传图（1600×900 主视觉、1200×630 分享卡）。</li>
+</ul>
+
+<div class="callout amber"><b>安全提示：</b>默认只监听本机地址并用于本地演示；如果要暴露到局域网或公网，请先修改 <code>z_agenthub.json</code> 的 <code>deployment.host</code> / <code>port</code> / <code>auth.tokens</code>，并使用自己的强令牌。</div>
+
+<!-- UI -->
+<div class="page-break"></div>
+<h2>03 原生桌面控制台：界面导览</h2>
+<img class="shot" src="images/desktop-gui-overview.png" alt="桌面控制台概览">
+<div class="cap">图 1　概览页：服务状态、Hub 版本、MCP 目标语言与已注册工具</div>
+
+<table>
+  <tr><th style="width:36mm">页面 / 按钮</th><th>点击路径与作用</th></tr>
+  <tr><td><b>概览</b></td><td>点左侧「概览」：默认页面；展示 Hub 版本、MCP 目标语言、HTTP 服务状态、已注册工具数、运行状态与快速开始。</td></tr>
+  <tr><td><b>一键部署并启动</b></td><td>点左侧「一键部署并启动」：检查配置、启动本地 HTTP 服务并等待 <code>/healthz</code> 健康检查；成功后顶部与侧栏状态胶囊变为「服务健康」。</td></tr>
+  <tr><td><b>停止 HTTP 服务</b></td><td>点左侧「停止 HTTP 服务」：结束后台服务进程并刷新状态。</td></tr>
+  <tr><td><b>打开 Web 控制台</b></td><td>服务运行中点左侧「打开 Web 控制台」：浏览器打开 <code>http://&lt;host&gt;:&lt;port&gt;/</code>。</td></tr>
+  <tr><td><b>刷新状态</b></td><td>点左侧「刷新状态」：立即重查 <code>/healthz</code> 并刷新界面数据。</td></tr>
+  <tr><td><b>打开仓库目录</b></td><td>点左侧「打开仓库目录」：用文件管理器打开 Z-AgentHub 仓库根目录。</td></tr>
+  <tr><td><b>智能对话</b></td><td>点左侧「智能对话」，在输入框输入消息后点「发送」；消息将自动创建会话、提交任务并轮询结果。</td></tr>
+  <tr><td><b>新会话</b></td><td>在对话页右上角点「新会话」：创建新的会话 ID 并清空当前展示。</td></tr>
+  <tr><td><b>服务日志</b></td><td>点左侧「服务日志」：实时显示控制台事件与服务进程输出。</td></tr>
+  <tr><td><b>设置</b></td><td>点左侧「设置」：直接编辑 <code>z_agenthub.json</code>；点「保存并应用配置」或「重新载入配置文件」。</td></tr>
+  <tr><td><b>退出控制台</b></td><td>点左下角「退出控制台」或关闭窗口：停止服务后退出。</td></tr>
+</table>
+
+<img class="shot" src="images/desktop-gui-running.png" alt="服务运行中的概览">
+<div class="cap">图 2　服务运行中：状态变为绿色，HTTP 服务显示运行中与地址</div>
+
+<div class="two-col">
+  <div><img class="shot-half" src="images/desktop-gui-chat.png" alt="智能对话"><div class="cap">图 3　智能对话：会话自动创建、任务轮询与回答展示</div></div>
+  <div><img class="shot-half" src="images/desktop-gui-log.png" alt="服务日志"><div class="cap">图 4　服务日志：部署检查、进程 PID 与实时输出</div></div>
+</div>
+
+<img class="shot" src="images/desktop-gui-settings.png" alt="设置页">
+<div class="cap">图 5　设置页：直接编辑本地 z_agenthub.json，保存后重新加载配置</div>
+
+<!-- QUICK START -->
+<div class="page-break"></div>
+<h2>04 快速上手：五个常用操作</h2>
+
+<h3>4.1 一键部署并启动服务</h3>
+<div class="steps">
+  <div class="step"><b>打开 Z-AgentHub 桌面控制台。</b>首次运行会在仓库根目录生成 <code>z_agenthub.json</code>。</div>
+  <div class="step"><b>点击左侧「一键部署并启动」。</b>控制台依次检查 <code>z_agenthub.json</code>、运行配置检查、启动 <code>hub_server.py</code>、等待 <code>/healthz</code>。</div>
+  <div class="step"><b>查看状态。</b>顶部与侧栏状态胶囊变为「服务健康」，概览页 HTTP 服务显示「运行中」及监听地址。</div>
+  <div class="step"><b>打开 Web 控制台。</b>点左侧「打开 Web 控制台」即可进入浏览器管理后台。</div>
+</div>
+
+<h3>4.2 在桌面端与智能体对话</h3>
+<div class="steps">
+  <div class="step"><b>点击左侧「智能对话」。</b>首次发送消息时程序自动调用会话 API 创建会话。</div>
+  <div class="step"><b>输入消息并点击「发送」。</b>桌面端提交任务后约每 0.9 秒轮询一次任务状态，完成后显示回答或错误。</div>
+  <div class="step"><b>继续追问或开新会话。</b>继续输入会沿用当前会话实现多轮上下文；点右上角「新会话」重新开始。</div>
+</div>
+<div class="callout"><b>模型后端：</b>默认指向本地 OpenAI 兼容服务 <code>http://127.0.0.1:1234/v1</code>（例如 LM Studio）。若模型后端未启动，任务会显示服务端返回的连接错误；这表示桌面与 Hub 会话链路正常，但需要先启动模型服务或在配置中切换模型。</div>
+
+<h3>4.3 查看服务日志</h3>
+<ul>
+  <li>点击左侧「服务日志」实时查看：配置路径检查、<code>z_agenthub.py --check</code> 结果、启动进程 PID、<code>/healthz</code> 健康检查与服务输出。</li>
+  <li>若服务启动失败，先查看日志中的 Python 解释器路径、端口占用与异常栈信息。</li>
+</ul>
+
+<h3>4.4 修改配置</h3>
+<ul>
+  <li>点击左侧「设置」，编辑 <code>z_agenthub.json</code>，点「保存并应用配置」；需要放弃修改时点「重新载入配置文件」。</li>
+  <li>修改 <code>deployment.host</code>、<code>deployment.port</code> 或 <code>auth.tokens</code> 后，需要点击「停止 HTTP 服务」再重新「一键部署并启动」才会生效。</li>
+</ul>
+
+<h3>4.5 停止服务与退出</h3>
+<ul>
+  <li>点击「停止 HTTP 服务」：结束由桌面端启动的服务进程，状态恢复为未启动。</li>
+  <li>点击「退出控制台」或关闭窗口：程序会先停止服务进程再退出，不残留后台服务。</li>
+  <li>如果是你在命令行单独启动的服务，桌面端健康检查同样能识别，但「停止 HTTP 服务」只结束桌面端自己启动的进程。</li>
+</ul>
+
+<!-- WEB / API -->
+<h2 style="margin-top:9mm">05 Web 控制台、HTTP 服务与 MCP</h2>
+<h3>5.1 Web 控制台</h3>
+<ul>
+  <li>地址：<code>http://&lt;host&gt;:&lt;port&gt;/</code>（默认本地地址以 <code>z_agenthub.json</code> 为准，桌面概览页会直接显示）。</li>
+  <li>可查看服务状态、已注册工具、会话、任务、日志、RAG 知识库，并进行对话与配置管理。</li>
+  <li>桌面端「打开 Web 控制台」按钮会在服务运行后直接用默认浏览器打开。</li>
+</ul>
+
+<h3>5.2 常用命令与接口</h3>
+<pre style="background:#07101e;color:#d9ecff;padding:4mm 5mm;border-radius:2.5mm;font-size:8.8pt;line-height:1.55;white-space:pre-wrap">python src/z_agenthub.py --config z_agenthub.json --check
+python src/z_agenthub.py --config z_agenthub.json --manifest
+python src/hub_server.py --config z_agenthub.json --host 127.0.0.1 --port 19200 --quiet
+curl http://127.0.0.1:19200/healthz</pre>
+<table>
+  <tr><th>入口</th><th>用途</th></tr>
+  <tr><td><code>GET /healthz</code></td><td>健康检查，返回 <code>{"ok": true, "service": "z-agenthub"}</code>。</td></tr>
+  <tr><td>HTTP / OpenAI 兼容 API</td><td>供多语言 Agent 客户端、脚本与第三方工具统一调用。</td></tr>
+  <tr><td>MCP Server</td><td>对外暴露工具与资源；<code>pascal_c_to_mcp</code> 覆盖 26 种目标语言工具提供者生成。</td></tr>
+  <tr><td>LingoFuse 原生 IPC</td><td>供 Pascal / C++ / C# / TypeScript / Go / Rust / Java / Python 等官方客户端接入。</td></tr>
+</table>
+<div class="callout"><b>鉴权角色：</b>配置中的 <code>auth.tokens</code> 支持 admin / operator / viewer 角色；<code>env:</code> 引用会在环境变量存在时优先使用环境变量值，未设置时回退本地演示令牌。</div>
+
+<!-- RAG -->
+<div class="page-break"></div>
+<h2>06 RAG 知识库：入库、检索与带引用问答</h2>
+<div class="flow">
+  <span>文档（PDF / Word / HTML 等）</span><i>→</i><span>MarkItDown 转 Markdown</span><i>→</i><span>切块 + sha 去重</span><i>→</i><span>BM25 + 向量混合检索</span><i>→</i><span>带 [1][2] 出处回答</span>
+</div>
+
+<div class="two-col">
+  <div><img class="shot-half" src="images/rag-overview.jpg" alt="RAG 概览"><div class="cap">图 6　RAG 子系统概览与文档知识库</div></div>
+  <div><img class="shot-half" src="images/rag-hybrid-search.jpg" alt="RAG 混合检索"><div class="cap">图 7　BM25 + 向量混合检索结果与出处</div></div>
+</div>
+<div class="two-col">
+  <div><img class="shot-half" src="images/rag-deepseek-qa.jpg" alt="RAG 带引用问答"><div class="cap">图 8　接入 DeepSeek 的带引用问答</div></div>
+  <div><img class="shot-half" src="images/rag-eval.jpg" alt="RAG 评测"><div class="cap">图 9　Hit@1 / Hit@3 / MRR 检索评测报告</div></div>
+</div>
+
+<h3>6.1 文档入库与检索方式</h3>
+<ul>
+  <li><b>本地知识库：</b>文档按 sha 指纹去重，切块保留标题路径与重叠上下文，向量与原文全部保存在本地 <code>.z_agenthub/rag</code>。</li>
+  <li><b>多种入口：</b>Hub <code>/api/rag/*</code>、中转站 <code>/v1/rag/*</code>、MCP 工具 <code>rag_search</code> / <code>rag_ingest</code> / <code>rag_list_documents</code> / <code>rag_convert_document</code>，以及命令行 <code>src/rag_cli.py</code>。</li>
+  <li><b>Web 控制台「知识织机」：</b>支持拖拽/点选上传文件、填本地路径摄取、在线检索问答与查看 Markdown 原文；也可以把 Wiki 页面增量同步进 RAG。</li>
+  <li><b>带引用问答：</b><code>/api/rag/ask</code> 先检索再生成，回答中的 <code>[1]</code>、<code>[2]</code> 对应 <code>citations</code> 中的出处与标题路径。</li>
+</ul>
+
+<table>
+  <tr><th>接口</th><th>权限</th><th>说明</th></tr>
+  <tr><td><code>/api/rag/status</code>、<code>/api/rag/documents</code></td><td>viewer · GET</td><td>查看知识库状态与文档清单</td></tr>
+  <tr><td><code>/api/rag/search</code></td><td>viewer · POST</td><td>混合检索</td></tr>
+  <tr><td><code>/api/rag/ingest</code>、<code>/api/rag/convert</code></td><td>operator · POST</td><td>文档入库、仅转换</td></tr>
+  <tr><td><code>/api/rag/ask</code></td><td>operator · POST</td><td>检索并生成带引用回答</td></tr>
+  <tr><td><code>/api/rag/reindex</code>、<code>/api/rag/reset</code></td><td>operator / admin</td><td>重建向量索引、清空知识库</td></tr>
+  <tr><td><code>/v1/rag/search</code>、<code>/v1/rag/status</code></td><td>Relay</td><td>OpenAI 兼容中转站检索出口</td></tr>
+</table>
+<p>完整设计与接口示例见仓库 <code>docs\RAG_GUIDE.md</code>；<code>demo\rag\</code> 提供 8 个可离线运行的演示脚本（入库、混合检索、带引用问答、评测、MCP 工具、Agent 调用与 HTML 报告）。</p>
+
+<!-- CONFIG -->
+<div class="page-break"></div>
+<h2>07 配置文件、令牌与数据目录</h2>
+<h3>7.1 关键文件</h3>
+<table>
+  <tr><th style="width:45mm">路径</th><th>说明</th></tr>
+  <tr><td><code>z_agenthub.json</code></td><td>本地运行配置（已加入 <code>.gitignore</code>）；首次运行从 <code>z_agenthub.example.json</code> 生成。设置页可直接编辑并保存。</td></tr>
+  <tr><td><code>z_agenthub.example.json</code></td><td>配置模板，包含部署地址、鉴权令牌占位、模型与会话配置示例。不要把自己的真实密钥写进模板。</td></tr>
+  <tr><td><code>.z_agenthub\rag\</code></td><td>RAG 知识库本地存储：切块文本、向量与索引；按 sha 指纹去重。</td></tr>
+  <tr><td><code>assets\branding\</code></td><td>桌面端与 Web 共用品牌资产：多尺寸 ico、PNG、图标展示图与宣传图。</td></tr>
+  <tr><td><code>docs\</code></td><td>本使用手册（HTML / PDF / Markdown）、桌面 GUI 文档、RAG 指南与真实截图。</td></tr>
+</table>
+
+<h3>7.2 令牌与环境变量</h3>
+<ul>
+  <li>默认本地演示令牌包括 <code>zah-local-admin-token</code> / <code>zah-local-operator-token</code> / <code>zah-local-viewer-token</code>；<b>仅用于本机演示，对外部署前必须改为随机强令牌</b>。</li>
+  <li>配置中可使用 <code>env:变量名</code> 引用环境变量（例如 <code>env:Z_AGENTHUB_ADMIN_TOKEN</code>）；设置环境变量时优先使用环境变量值。</li>
+  <li>桌面端可通过 <code>Z_AGENTHUB_PYTHON</code> 指定要使用的 Python 解释器路径。</li>
+</ul>
+
+<h3>7.3 运行机制说明</h3>
+<ul>
+  <li>桌面端通过 <code>TProcess</code> 启动 <code>python.exe -X utf8 src\hub_server.py --config z_agenthub.json --host &lt;host&gt; --port &lt;port&gt; --quiet</code>，并在停止/退出时结束该进程。</li>
+  <li>桌面端从自身所在目录与当前工作目录逐级向上查找 <code>src\hub_server.py</code>；因此把 <code>ZAgentHub.Desktop.exe</code> 留在仓库 <code>bin\</code> 下即可自动识别根目录。</li>
+  <li>修改配置中的 host / port / tokens 后需要重启服务生效；修改设置页其他内容可按页面提示保存并应用。</li>
+</ul>
+
+<!-- BUILD / FAQ -->
+<h2 style="margin-top:9mm">08 构建、源码结构与常见问题</h2>
+<h3>8.1 从源码编译桌面端</h3>
+<pre style="background:#07101e;color:#d9ecff;padding:4mm 5mm;border-radius:2.5mm;font-size:8.8pt;line-height:1.55;white-space:pre-wrap"># 1. 生成图标与版本资源（需要 Lazarus 自带 windres）
+powershell -ExecutionPolicy Bypass -File desktop\tools\build_resources.ps1
+
+# 2. 由 pmmake.pms 生成工程并 Release 构建（产物 bin\ZAgentHub.Desktop.exe）
+pmmake pmmake.pms --build --mode=Release
+
+# 3. 启动桌面控制台
+.\bin\ZAgentHub.Desktop.exe</pre>
+<ul>
+  <li><code>desktop\ZAgentHub.Desktop.Main.lfm</code>：Lazarus Form Designer 保存的窗口、面板、按钮、输入框、定时器等控件布局。</li>
+  <li><code>desktop\ZAgentHub.Desktop.Main.pas</code>：运行时样式绘制、页面切换、部署启动、状态刷新、对话轮询与标题栏品牌标识。</li>
+  <li><code>desktop\ZAgentHub.Desktop.Core.pas</code>：配置读取/生成、HTTP 客户端、会话与任务 API、<code>--check</code> 调用等核心逻辑。</li>
+  <li><code>desktop\ZAgentHub.Desktop.lpr</code>：程序入口，包含 <code>{$R 'zagenthub.res'}</code> 图标资源指令。</li>
+  <li><code>desktop\ZAgentHub.Desktop.lpi</code>：由 <code>pmmake.pms</code> 生成，不要手工改写；<code>pmmake.pms</code> 需保持单一有效 project 块。</li>
+</ul>
+
+<h3>8.2 品牌资产重新生成</h3>
+<pre style="background:#07101e;color:#d9ecff;padding:4mm 5mm;border-radius:2.5mm;font-size:8.8pt;line-height:1.55;white-space:pre-wrap">python desktop\tools\make_brand_assets.py   # 多尺寸 ico / png / 图标展示图
+python desktop\tools\make_brand_promo.py    # 1600x900 主视觉与 1200x630 分享卡
+powershell -ExecutionPolicy Bypass -File desktop\tools\build_resources.ps1</pre>
+<p>图标与宣传图全部由 Python（Pillow + numpy）代码绘制，不依赖任何 AI 生图模型；宣传图中的界面部分来自真实桌面截图。</p>
+
+<h3>8.3 常见问题</h3>
+<table>
+  <tr><th style="width:46mm">问题</th><th>处理办法</th></tr>
+  <tr><td>桌面端找不到 Python 或仓库</td><td>确认从仓库目录运行，或设置 <code>Z_AGENTHUB_PYTHON</code> 指向 Python 3.10+；不要把 exe 单独拷到找不到 <code>src\hub_server.py</code> 的位置。</td></tr>
+  <tr><td>点击「一键部署并启动」失败</td><td>点「服务日志」查看 <code>--check</code> 输出与异常栈；检查端口是否被占用、<code>z_agenthub.json</code> 是否合法 JSON。</td></tr>
+  <tr><td>对话显示连接错误</td><td>检查本地模型后端（默认 <code>http://127.0.0.1:1234/v1</code>）是否已启动，或在配置中切换到可用的模型 Provider。</td></tr>
+  <tr><td>修改配置后不生效</td><td>host / port / tokens 需要停止服务再重新启动；其他设置按设置页提示保存并应用。</td></tr>
+  <tr><td>RAG 检索不到内容</td><td>确认文档已入库（<code>.z_agenthub\rag</code> 或 Web 控制台知识织机），必要时重建向量索引；先运行 <code>demo\rag</code> 离线样例验证环境。</td></tr>
+  <tr><td>如何验证安装完整</td><td>运行仓库测试或 <code>python -m pytest</code>；README 记录 199/199 测试通过，其中 33 项覆盖 RAG、45 项覆盖 llama.cpp 运行时。</td></tr>
+</table>
+
+<div class="footer-note">Z-AgentHub 使用手册 · 版本 1.1.1 · 2026-12-26 · github.com/PassByYou888/Z-AgentHub · MIT License</div>
+
+</body>
+</html>

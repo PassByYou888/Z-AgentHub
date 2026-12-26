@@ -1,5 +1,7 @@
 ![Z-AgentHub](assets/z-agenthub-banner-v111.svg)
 
+![Z-AgentHub 主视觉](assets/branding/z-agenthub-hero-1600x900.png)
+
 # Z-AgentHub
 
 > **Z 系开源项目导航**：本项目属于 Z 系开源生态。项目入口 [github.com/PassByYou888/Z-AgentHub](https://github.com/PassByYou888/Z-AgentHub) · 能力与下载总览 [zpascal.net](https://zpascal.net/) · 桌面工作台 [Z-Studio](https://zpascal.net/zstudio.html) · 开源主页 [GitHub @PassByYou888](https://github.com/PassByYou888) · 问题反馈 [Issues](https://github.com/PassByYou888/Z-AgentHub/issues)
@@ -309,6 +311,13 @@ flowchart TB
 - 支持顺序、并行、条件节点和子智能体会话隔离。
 - 支持触发器、任务持久化、取消、恢复与事件流。
 - 编排审计与运行追踪可独立落盘，便于回放与问题定位。
+
+## 品牌资产与使用手册
+
+- **使用手册**：中文 PDF [docs/USER_MANUAL_zh.pdf](docs/USER_MANUAL_zh.pdf) · 可编辑 HTML [docs/USER_MANUAL_zh.html](docs/USER_MANUAL_zh.html) · Markdown [docs/USER_MANUAL_zh.md](docs/USER_MANUAL_zh.md)。内容覆盖桌面控制台所有点击路径、快速上手、Web 控制台/HTTP/MCP、RAG 入库检索与引用问答、配置令牌与常见问题。
+- **独立品牌图标**：`assets/branding/z-agenthub.ico`（16/20/24/32/40/48/64/128/256）、`z-agenthub-512.png`、`z-agenthub-256.png`、`z-agenthub-icon-sheet.png`，由 `desktop/tools/make_brand_assets.py` 用 Pillow + numpy 纯代码绘制（不使用 AI 生图模型）。
+- **编译期嵌入**：`desktop/tools/build_resources.ps1` 生成 `desktop/zagenthub.res`（图标 + VERSIONINFO），`desktop/ZAgentHub.Desktop.lpr` 通过 `{$R 'zagenthub.res'}` 将品牌图标与版本信息编译进 `bin/ZAgentHub.Desktop.exe`；桌面标题栏左上角标识同步为深蓝底 + 青色节点 + 琥珀中心 Z，Web 控制台 `src/console_assets/favicon.svg` 使用同一图形。
+- **宣传图**：`assets/branding/z-agenthub-hero-1600x900.png`（主视觉）与 `assets/branding/z-agenthub-promo-1200x630.png`（分享卡），由 `desktop/tools/make_brand_promo.py` 生成，界面部分来自真实桌面截图。
 
 ## RAG 信息支持系统
 

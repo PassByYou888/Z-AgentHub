@@ -84,3 +84,11 @@ pmmake pmmake.pms --build --mode=Release
 - 点击“智能对话”发送消息：自动创建会话，任务轮询成功并在界面显示智能体回答（使用本地 OpenAI 兼容演示后端验证成功路径，也验证了后端未启动时的失败提示）。
 - 点击“设置”可编辑并保存 `z_agenthub.json`；点击“服务日志”可查看启动过程与实时输出。
 - 点击“停止 HTTP 服务”与“退出”：服务进程被终止，无残留服务进程。
+
+## 7. 品牌图标与使用手册
+
+- **编译期资源**：`desktop/tools/build_resources.ps1` 用 Lazarus 自带 `windres` 把 `assets/branding/z-agenthub.ico` 与 VERSIONINFO（ProductName=Z-AgentHub、FileDescription=Z-AgentHub Desktop Console）编译成 `desktop/zagenthub.res`；`desktop/ZAgentHub.Desktop.lpr` 增加 `{$R 'zagenthub.res'}`，编译后的 `bin\ZAgentHub.Desktop.exe` 在资源管理器、任务栏、Alt+Tab 与快捷方式中都显示自有图标。
+- **界面标识**：`DrawTitleBar` 左上角改为深蓝圆角底 + 青色节点 + 琥珀中心圆与深色 Z，与 `.ico`、`assets/branding/z-agenthub-512.png` 及 Web `src/console_assets/favicon.svg` 保持一致。
+- **品牌与宣传物料**：`assets/branding/` 提供多尺寸 `.ico`、512/256 PNG、尺寸展示图、`z-agenthub-hero-1600x900.png` 与 `z-agenthub-promo-1200x630.png`；生成脚本为 `desktop/tools/make_brand_assets.py` 与 `desktop/tools/make_brand_promo.py`（纯代码绘制，不使用 AI 生图模型，宣传图界面来自真实桌面截图）。
+- **使用手册**：`docs/USER_MANUAL_zh.pdf`、`docs/USER_MANUAL_zh.html`、`docs/USER_MANUAL_zh.md`，涵盖桌面控制台点击路径、快速上手、Web/HTTP/MCP、RAG、配置与构建。
+- **工程映射修复**：`pmmake.pms` 仅保留一个有效的 `ZAgentHubDesktop` project 块，避免重复残留内容导致解析错误。

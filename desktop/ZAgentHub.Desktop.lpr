@@ -2,6 +2,8 @@ program ZAgentHubDesktop;
 
 {$mode objfpc}{$H+}
 
+{$R 'zagenthub.res'}
+
 uses
   {$IFDEF UNIX}
   cthreads,
