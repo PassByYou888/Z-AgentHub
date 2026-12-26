@@ -24,6 +24,7 @@ try:
     from hub_config import HubConfig, HubConfigError
     from hub_gpu import GpuError
     from hub_llama import handle_llama_api, manager_from_hub_config
+    from hub_runtime_backends import RuntimeBackendService, handle_runtime_api
     from hub_rag import RagError
     from hub_eval import (
         EvalError,
@@ -43,6 +44,7 @@ except ImportError:  # pragma: no cover - package import fallback
     from .hub_config import HubConfig, HubConfigError  # type: ignore
     from .hub_gpu import GpuError  # type: ignore
     from .hub_llama import handle_llama_api, manager_from_hub_config  # type: ignore
+    from .hub_runtime_backends import RuntimeBackendService, handle_runtime_api  # type: ignore
     from .hub_rag import RagError  # type: ignore
     from .hub_eval import (  # type: ignore
         EvalError,
@@ -59,6 +61,7 @@ except ImportError:  # pragma: no cover - package import fallback
 
 
 MAX_BODY_BYTES = 2 * 1024 * 1024
+MAX_UPLOAD_BODY_BYTES = 24 * 1024 * 1024
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
 STREAM_TERMINAL_STATUSES = ("succeeded", "failed", "cancelled")
 
@@ -283,6 +286,42 @@ class HubServerApp:
                     pass
             payload = self._json_body(body) if method == "POST" else {}
             return handle_llama_api(llama_manager, method, parts[1:], query, payload)
+        # ------------------------------------------------------------ 推理运行时后端 (/api/runtime/*)
+        if parts and parts[0] == "runtime":
+            if method == "POST":
+                HubAuthManager.require(principal, "operator")
+            else:
+                HubAuthManager.require(principal, "viewer")
+            runtime_service = getattr(runtime, "runtime_backends", None)
+            if runtime_service is None:
+                runtime_service = RuntimeBackendService(runtime.config)
+                try:
+                    runtime.runtime_backends = runtime_service
+                except Exception:
+                    pass
+            runtime_payload = self._json_body(body) if method == "POST" else {}
+            sub = str(parts[1]).lower() if len(parts) > 1 else ""
+            code, data = handle_runtime_api(runtime_service, method, parts[1:], query, runtime_payload)
+            if code == 200 and method == "POST" and sub == "select":
+                # 选择后端会写回 z_agenthub.json：原地重载配置与组件，再重建运行时服务
+                try:
+                    runtime.reload()
+                except Exception as exc:
+                    return 200, {**data, "reload_error": str(exc)}
+                try:
+                    runtime_service = RuntimeBackendService(runtime.config)
+                    runtime.runtime_backends = runtime_service
+                    runtime.llama_manager = manager_from_hub_config(runtime.config)
+                except Exception:
+                    pass
+                try:
+                    fresh = runtime_service.status(probe=bool(runtime_payload.get("probe", True)))
+                    fresh["saved"] = True
+                    fresh["selection"] = data.get("selection", {})
+                    data = fresh
+                except Exception:
+                    pass
+            return code, data
         if method == "GET" and parts == ["gpu", "status"]:
             HubAuthManager.require(principal, "viewer")
             bridge = runtime.gpu_bridge
@@ -355,6 +394,86 @@ class HubServerApp:
                 return 200, {"ok": False, "enabled": False, "error": "RAG 能力未启用（配置段 rag）"}
             documents = rag.list_documents()
             return 200, {"ok": True, "enabled": True, "count": len(documents), "documents": documents}
+        if method == "GET" and len(parts) == 3 and parts[0] == "rag" and parts[1] == "documents":
+            HubAuthManager.require(principal, "viewer")
+            weaver = runtime.weaver
+            if weaver is None:
+                raise HubServerError("RAG 能力未启用（配置段 rag）")
+            raw_max = (query.get("max_chars") or ["4000"])[0]
+            try:
+                max_chars = int(raw_max)
+            except ValueError:
+                max_chars = 4000
+            return 200, weaver.document_detail(parts[2], max_chars=max_chars)
+        # ------------------------------------------------------------ Weaver (/api/weaver/*, /api/rag/upload)
+        if method == "GET" and parts == ["weaver", "status"]:
+            HubAuthManager.require(principal, "viewer")
+            weaver = runtime.weaver
+            if weaver is None:
+                return 200, {"ok": False, "enabled": False, "error": "RAG 能力未启用（配置段 rag）"}
+            raw_probe = (query.get("probe") or ["1"])[0].strip().lower()
+            return 200, weaver.status(probe=raw_probe not in ("0", "false", "off", "no"))
+        if method == "POST" and parts == ["rag", "upload"]:
+            HubAuthManager.require(principal, "operator")
+            weaver = runtime.weaver
+            if weaver is None:
+                raise HubServerError("RAG 能力未启用（配置段 rag）")
+            payload = self._json_body(body)
+            return 200, weaver.ingest_upload_base64(payload)
+        if method == "POST" and parts == ["weaver", "wiki", "sync"]:
+            HubAuthManager.require(principal, "operator")
+            weaver = runtime.weaver
+            if weaver is None:
+                raise HubServerError("RAG 能力未启用（配置段 rag）")
+            payload = self._json_body(body)
+            category = payload.get("category")
+            return 200, weaver.wiki_sync(
+                full=bool(payload.get("full")),
+                category=str(category).strip() if category else None,
+                max_pages=int(payload.get("max_pages") or 2000),
+            )
+        if method == "GET" and parts == ["weaver", "wiki", "search"]:
+            HubAuthManager.require(principal, "viewer")
+            weaver = runtime.weaver
+            if weaver is None:
+                raise HubServerError("RAG 能力未启用（配置段 rag）")
+            q = (query.get("q") or query.get("query") or [""])[0]
+            raw_limit = (query.get("limit") or ["10"])[0]
+            try:
+                limit = int(raw_limit)
+            except ValueError:
+                limit = 10
+            return 200, weaver.wiki_search(q, limit=limit)
+        if method == "GET" and parts == ["weaver", "wiki", "get"]:
+            HubAuthManager.require(principal, "viewer")
+            weaver = runtime.weaver
+            if weaver is None:
+                raise HubServerError("RAG 能力未启用（配置段 rag）")
+            slug = (query.get("slug") or [""])[0]
+            return 200, weaver.wiki_get(slug)
+        if method == "POST" and parts == ["weaver", "wiki", "submit"]:
+            HubAuthManager.require(principal, "operator")
+            weaver = runtime.weaver
+            if weaver is None:
+                raise HubServerError("RAG 能力未启用（配置段 rag）")
+            payload = self._json_body(body)
+            doc_id = str(payload.get("doc_id") or "").strip()
+            if doc_id:
+                return 200, weaver.wiki_submit_document(
+                    doc_id,
+                    category=payload.get("category"),
+                    tags=payload.get("tags"),
+                    summary=payload.get("summary"),
+                    target_slug=str(payload.get("target_slug") or ""),
+                )
+            return 200, weaver.wiki_submit_text(
+                str(payload.get("title") or ""),
+                str(payload.get("content") or ""),
+                category=payload.get("category"),
+                tags=payload.get("tags"),
+                summary=payload.get("summary"),
+                target_slug=str(payload.get("target_slug") or ""),
+            )
         if method == "POST" and parts == ["rag", "ingest"]:
             HubAuthManager.require(principal, "operator")
             rag = runtime.rag_index
@@ -828,7 +947,7 @@ class HubRequestHandler(BaseHTTPRequestHandler):
             headers,
         )
 
-    def _read_body(self) -> Tuple[Optional[bytes], Optional[Tuple[int, Dict[str, Any]]]]:
+    def _read_body(self, max_bytes: Optional[int] = None) -> Tuple[Optional[bytes], Optional[Tuple[int, Dict[str, Any]]]]:
         raw_length = self.headers.get("Content-Length")
         if not raw_length:
             return b"", None
@@ -838,8 +957,27 @@ class HubRequestHandler(BaseHTTPRequestHandler):
             return None, (400, {"ok": False, "error": "Content-Length 非法"})
         if length < 0:
             return None, (400, {"ok": False, "error": "Content-Length 非法"})
-        if length > MAX_BODY_BYTES:
-            return None, (413, {"ok": False, "error": "请求体过大"})
+        limit = int(max_bytes) if max_bytes is not None else MAX_BODY_BYTES
+        if length > limit:
+            # Drain a bounded amount so well-behaved clients can read the 413
+            # response instead of hitting a connection reset mid-upload.
+            self.close_connection = True
+            try:
+                remaining = min(length, 32 * 1024 * 1024)
+                while remaining > 0:
+                    chunk = self.rfile.read(min(65536, remaining))
+                    if not chunk:
+                        break
+                    remaining -= len(chunk)
+            except OSError:
+                pass
+            return None, (
+                413,
+                {
+                    "ok": False,
+                    "error": f"请求体过大（{length} > {limit} 字节）",
+                },
+            )
         return self.rfile.read(length) if length else b"", None
 
     def _bearer_token(self) -> Optional[str]:
@@ -1040,7 +1178,10 @@ class HubRequestHandler(BaseHTTPRequestHandler):
             return
         body: Any = None
         if method in ("POST", "PUT", "PATCH"):
-            raw_body, error = self._read_body()
+            is_upload = method == "POST" and path.rstrip("/") == "/api/rag/upload"
+            raw_body, error = self._read_body(
+                max_bytes=MAX_UPLOAD_BODY_BYTES if is_upload else MAX_BODY_BYTES
+            )
             if error is not None:
                 self._send_json(error[0], error[1])
                 return

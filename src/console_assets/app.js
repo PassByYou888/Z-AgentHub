@@ -25,6 +25,9 @@
     weaver: null,
     weaverDocuments: [],
     weaverFiles: [],
+    runtime: null,
+    runtimeDraft: "",
+    runtimeBusy: false,
     chatFollow: true,
     pendingTheme: "",
   };
@@ -225,7 +228,7 @@
 
   async function loadAll() {
     try {
-      const [health, manifest, tools, subagents, workflows, tasks, triggers, checkpoints, sessions] = await Promise.all([
+      const [health, manifest, tools, subagents, workflows, tasks, triggers, checkpoints, sessions, runtime] = await Promise.all([
         request("/api/health"),
         request("/api/manifest"),
         request("/api/tools"),
@@ -235,6 +238,7 @@
         request("/api/triggers"),
         request("/api/checkpoints"),
         request("/api/sessions?limit=100"),
+        request("/api/runtime/backends"),
       ]);
       state.health = health;
       state.manifest = manifest;
@@ -245,6 +249,13 @@
       state.triggers = (triggers && triggers.triggers) || [];
       state.checkpoints = (checkpoints && checkpoints.checkpoints) || [];
       state.sessions = (sessions && sessions.sessions) || [];
+      if (runtime) {
+        if (state.runtime && state.runtime.services) state.runtime = Object.assign({}, state.runtime, runtime);
+        else {
+          state.runtime = runtime;
+          state.runtimeDraft = runtime.selected || "auto";
+        }
+      }
       if (!state.currentSessionId || !state.sessions.some((s) => s.id === state.currentSessionId)) {
         state.currentSessionId = state.sessions.length ? state.sessions[0].id : null;
       }
@@ -961,6 +972,240 @@
     $("raw-json").textContent = JSON.stringify(data, null, 2);
   }
 
+  // ------------------------------------------------------------ Runtime backends
+  const RUNTIME_PHASE = {
+    running: "运行中",
+    starting: "启动中",
+    stopped: "未启动",
+    failed: "启动失败",
+    unresponsive: "无响应",
+  };
+
+  function runtimeBackendLabel(id) {
+    const list = (state.runtime && state.runtime.backends) || [];
+    const found = list.find((b) => b.id === id);
+    return found ? found.label : (id || "—");
+  }
+
+  function setRuntimeBusy(busy, message) {
+    state.runtimeBusy = Boolean(busy);
+    for (const id of ["runtime-apply-btn", "runtime-start-btn", "runtime-stop-btn", "runtime-restart-btn", "runtime-refresh-btn", "runtime-logs-btn"]) {
+      const node = $(id);
+      if (!node) continue;
+      node.disabled = Boolean(busy) || node.dataset.locked === "1";
+    }
+    const status = $("runtime-action-status");
+    if (status) status.textContent = message || "";
+  }
+
+  function fillRuntimeVllmForm(vllm) {
+    const cfg = vllm || {};
+    const set = (id, value) => {
+      const node = $(id);
+      if (node) node.value = value === undefined || value === null ? "" : String(value);
+    };
+    set("runtime-vllm-model", cfg.model || "");
+    set("runtime-vllm-port", cfg.port || 19210);
+    set("runtime-vllm-tp", cfg.tensor_parallel_size || 1);
+    set("runtime-vllm-mem", cfg.gpu_memory_utilization || 0);
+    set("runtime-vllm-len", cfg.max_model_len || 0);
+  }
+
+  function renderRuntime(options) {
+    const report = state.runtime || {};
+    const fillForm = Boolean(options && options.fillForm);
+    const backends = report.backends || [];
+    const selected = state.runtimeDraft || report.selected || "auto";
+    if (!state.runtimeDraft) state.runtimeDraft = selected;
+    const canOperate = !state.principal || ["admin", "operator"].includes(state.principal.role);
+
+    const summary = clear($("runtime-summary"));
+    const services = report.services || {};
+    const activeKey = selected === "vllm" ? "vllm" : "llama";
+    const activeStatus = services[activeKey] || (report.active && report.active.status) || {};
+    const phaseText = RUNTIME_PHASE[activeStatus.phase] || activeStatus.phase || "未启动";
+    summary.appendChild(statCard("当前选择", runtimeBackendLabel(report.selected || selected), "runtime.backend"));
+    summary.appendChild(statCard(
+      "生效后端",
+      report.effective ? runtimeBackendLabel(report.effective) : "无可用后端",
+      report.selected === "auto" ? "自动探测：CUDA → vLLM → CPU" : "手动选择"
+    ));
+    summary.appendChild(statCard("运行状态", phaseText, activeStatus.base_url || "尚未启动"));
+    summary.appendChild(statCard(
+      "对话模型",
+      (report.agent && report.agent.model) || "未设置",
+      (report.agent && report.agent.backend_url) || "—"
+    ));
+
+    const grid = clear($("runtime-backends"));
+    for (const b of backends) {
+      const available = Boolean(b.available);
+      const isSelected = b.id === selected;
+      const kind = available ? "ok" : ((b.status === "needs_model" || b.status === "unverified") ? "warn" : "bad");
+      const statusText = available ? "可用" : (b.status === "needs_model" ? "待配置模型" : (b.status === "unverified" ? "未探测" : "不可用"));
+      const head = el("span", { className: "runtime-card-head" },
+        el("span", { className: "runtime-card-tag", text: b.id === "auto" ? "AUTO" : String(b.id).toUpperCase() }),
+        el("span", { className: "runtime-card-title", text: b.label }),
+        el("span", { className: "runtime-card-badges" },
+          badge(statusText, kind),
+          b.selected ? badge("已保存", "info") : "",
+          (report.effective === b.id && b.id !== "auto") ? badge("生效中", "ok") : ""
+        )
+      );
+      const card = el("button", {
+        type: "button",
+        className: "runtime-card" + (isSelected ? " selected" : "") + (available ? "" : " unavailable"),
+        role: "radio",
+        "aria-checked": String(isSelected),
+        dataset: { backend: b.id },
+        onClick: () => {
+          if (state.runtimeBusy) return;
+          state.runtimeDraft = b.id;
+          renderRuntime();
+        },
+      }, head,
+        el("span", { className: "runtime-card-desc", text: b.desc || "" }),
+        el("span", { className: "runtime-card-detail", text: b.detail || (available ? "" : "未检测到可用运行时") })
+      );
+      grid.appendChild(card);
+    }
+
+    $("runtime-vllm-note").hidden = selected !== "vllm";
+    if (fillForm) fillRuntimeVllmForm(report.vllm || {});
+
+    const statusBox = clear($("runtime-status"));
+    const statusBackend = selected === "auto" ? (report.effective || "cpu") : selected;
+    const isVllm = statusBackend === "vllm";
+    const vllmCfg = report.vllm || {};
+    statusBox.appendChild(kv("后端类型", isVllm ? "vLLM · OpenAI 兼容服务" : ("llama.cpp · " + (statusBackend === "cuda" ? "CUDA" : "CPU"))));
+    statusBox.appendChild(kv("阶段", phaseText));
+    statusBox.appendChild(kv("进程 PID", activeStatus.pid || "—"));
+    statusBox.appendChild(kv("监听地址", activeStatus.host ? (activeStatus.host + ":" + (activeStatus.port || "—")) : "—"));
+    statusBox.appendChild(kv("OpenAI 地址", activeStatus.base_url || "—"));
+    statusBox.appendChild(kv("模型", activeStatus.model || (report.agent && report.agent.model) || "—"));
+    statusBox.appendChild(kv(
+      isVllm ? "别名 / 并行" : "预设",
+      isVllm
+        ? ((vllmCfg.served_model_name || activeStatus.alias || "默认") + " · TP" + (vllmCfg.tensor_parallel_size || 1) + "/PP" + (vllmCfg.pipeline_parallel_size || 1))
+        : (activeStatus.profile || (report.llama && report.llama.profile) || "—")
+    ));
+    statusBox.appendChild(kv("已加载模型", (activeStatus.served_models || []).join("、") || "—"));
+    statusBox.appendChild(kv("日志文件", activeStatus.log_file || "—"));
+    statusBox.appendChild(kv("最近错误", activeStatus.last_error || "无"));
+
+    for (const id of ["runtime-apply-btn", "runtime-start-btn", "runtime-stop-btn", "runtime-restart-btn"]) {
+      const node = $(id);
+      if (!node) continue;
+      node.dataset.locked = canOperate ? "0" : "1";
+      node.disabled = state.runtimeBusy || !canOperate;
+    }
+    if (!state.runtimeBusy) {
+      $("runtime-action-status").textContent = canOperate ? "" : "当前角色只读：切换与启停需要 operator 及以上权限";
+    }
+  }
+
+  async function loadRuntimeLogs() {
+    try {
+      const data = await request("/api/runtime/logs?lines=80");
+      $("runtime-logs").textContent = (data && data.lines)
+        ? data.lines
+        : "（暂无日志：后端尚未启动过，或日志文件为空）";
+    } catch (err) {
+      $("runtime-logs").textContent = "读取日志失败：" + (err.message || "未知错误");
+    }
+  }
+
+  async function loadRuntime(silent, refreshForm) {
+    try {
+      const data = await request("/api/runtime/status");
+      state.runtime = data;
+      if (refreshForm || !state.runtimeDraft) state.runtimeDraft = data.selected || "auto";
+      renderRuntime({ fillForm: Boolean(refreshForm) });
+      await loadRuntimeLogs();
+    } catch (err) {
+      if (!silent) toast(err.message || "读取运行时状态失败", true);
+    }
+  }
+
+  async function runtimeApply() {
+    if (state.runtimeBusy) return;
+    const draft = state.runtimeDraft || "auto";
+    const body = { backend: draft };
+    if (draft === "vllm") {
+      body.vllm = {
+        model: $("runtime-vllm-model").value.trim(),
+        port: Math.max(1, Number($("runtime-vllm-port").value || 19210) || 19210),
+        tensor_parallel_size: Math.max(1, Number($("runtime-vllm-tp").value || 1) || 1),
+        gpu_memory_utilization: Math.max(0, Math.min(1, Number($("runtime-vllm-mem").value || 0) || 0)),
+        max_model_len: Math.max(0, Number($("runtime-vllm-len").value || 0) || 0),
+      };
+    }
+    setRuntimeBusy(true, "正在保存并重载配置…");
+    try {
+      const data = await request("/api/runtime/select", { method: "POST", body });
+      state.runtime = data;
+      state.runtimeDraft = data.selected || draft;
+      renderRuntime({ fillForm: true });
+      await loadRuntimeLogs();
+      const entry = (data.backends || []).find((b) => b.id === state.runtimeDraft);
+      if (entry && !entry.available) {
+        toast("后端已保存，但当前不可用：" + (entry.detail || entry.status), true);
+      } else {
+        toast("已保存推理运行时后端：" + runtimeBackendLabel(state.runtimeDraft));
+      }
+      await loadAll();
+      if (state.view === "runtime") await loadRuntime(true, true);
+    } catch (err) {
+      toast(err.message || "保存运行时后端失败", true);
+    } finally {
+      setRuntimeBusy(false);
+    }
+  }
+
+  async function runtimeAction(action) {
+    if (state.runtimeBusy) return;
+    const labels = { start: "正在启动后端…", stop: "正在停止后端…", restart: "正在重启后端…" };
+    setRuntimeBusy(true, labels[action] || "正在处理…");
+    try {
+      const data = await request("/api/runtime/" + action, { method: "POST", body: {} });
+      if (data && data.ok === false) {
+        toast(data.error || (data.start && data.start.error) || "运行时操作失败", true);
+      } else {
+        toast(action === "start" ? "后端已启动" : (action === "stop" ? "后端已停止" : "后端已重启"));
+      }
+      await loadRuntime(true, false);
+      await loadRuntimeLogs();
+    } catch (err) {
+      toast(err.message || "运行时操作失败", true);
+    } finally {
+      setRuntimeBusy(false);
+    }
+  }
+
+  function initRuntimeEvents() {
+    $("runtime-refresh-btn").addEventListener("click", async () => {
+      if (state.runtimeBusy) return;
+      setRuntimeBusy(true, "正在重新探测后端…");
+      try {
+        const data = await request("/api/runtime/status");
+        state.runtime = data;
+        state.runtimeDraft = data.selected || "auto";
+        renderRuntime({ fillForm: true });
+        await loadRuntimeLogs();
+        toast("已重新探测运行时后端");
+      } catch (err) {
+        toast(err.message || "探测运行时后端失败", true);
+      } finally {
+        setRuntimeBusy(false);
+      }
+    });
+    $("runtime-apply-btn").addEventListener("click", runtimeApply);
+    $("runtime-start-btn").addEventListener("click", () => runtimeAction("start"));
+    $("runtime-stop-btn").addEventListener("click", () => runtimeAction("stop"));
+    $("runtime-restart-btn").addEventListener("click", () => runtimeAction("restart"));
+    $("runtime-logs-btn").addEventListener("click", () => loadRuntimeLogs());
+  }
+
   // ------------------------------------------------------------ Weaver (RAG)
   function parseTags(value) {
     return String(value || "").split(/[,，;；\s]+/).map((s) => s.trim()).filter(Boolean);
@@ -1491,12 +1736,17 @@
     else if (state.view === "tasks") { renderTaskList(); if (state.selectedTaskId) loadTaskDetail(state.selectedTaskId, true); }
     else if (state.view === "workflows") renderWorkflows();
     else if (state.view === "triggers") renderTriggers();
+    else if (state.view === "runtime") {
+      renderRuntime({ fillForm: true });
+      loadRuntime(true, true);
+    }
     else if (state.view === "system") renderSystem();
   }
 
   const VIEW_META = {
     dashboard: ["总览", "连接器、任务与能力清单摘要"],
     chat: ["对话", "持久化多轮会话，保留上下文并可由 Hub 任务编排执行"],
+    runtime: ["推理运行时", "选择 CPU / CUDA / vLLM 后端，查看进程状态与后端日志"],
     weaver: ["知识织机", "上传或摄取本地文档转 Markdown 入库；检索问答；与 zWiki-LF 双向互通"],
     tasks: ["任务", "后台任务、取消、恢复与工作流节点状态"],
     workflows: ["工作流", "配置好的 DAG 工作流与模板输入"],
@@ -1534,6 +1784,7 @@
     { id: "workflows", label: "工作流", hint: "运行 DAG 工作流", run: () => switchView("workflows") },
     { id: "triggers", label: "触发器", hint: "运行到期触发器、发送事件", run: () => switchView("triggers") },
     { id: "weaver", label: "知识织机", hint: "上传文档、RAG 检索与 Wiki 同步", run: () => switchView("weaver") },
+    { id: "runtime", label: "推理运行时", hint: "选择 CPU / CUDA / vLLM 后端并启停", run: () => switchView("runtime") },
     { id: "system", label: "系统与安全", hint: "部署配置、检查点、原始数据", run: () => switchView("system") },
     { id: "refresh", label: "刷新数据", hint: "重新读取健康、清单、任务与会话", run: () => loadAll().then(() => toast("已刷新")) },
     { id: "theme-light", label: "主题：浅色", hint: "切换到浅色界面", run: () => setThemeFromUi("light") },
@@ -1819,7 +2070,7 @@
     const token = (params.get("token") || "").trim();
     const view = (params.get("view") || "").trim();
     const theme = (params.get("theme") || "").trim();
-    const allowedViews = ["dashboard", "chat", "weaver", "tasks", "workflows", "triggers", "system"];
+    const allowedViews = ["dashboard", "chat", "runtime", "weaver", "tasks", "workflows", "triggers", "system"];
     if (token) {
       state.token = token;
       sessionStorage.setItem("z_agenthub_token", token);
@@ -1836,6 +2087,7 @@
     applyTheme(state.pendingTheme || readThemePreference(), Boolean(state.pendingTheme));
     initEvents();
     initWeaverEvents();
+    initRuntimeEvents();
     initPalette();
     initChatScrolling();
     $("chat-log").appendChild(el("div", { className: "chat-empty", text: "开始和 Z-AgentHub 对话。回答会作为任务记录落入编排存储；不清楚怎么开始，可以点上面的示例问题。" }));

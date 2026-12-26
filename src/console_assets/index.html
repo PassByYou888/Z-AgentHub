@@ -54,6 +54,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.2-4.9A8 8 0 1 1 21 12z"/></svg>
           <span>对话</span>
         </button>
+        <button type="button" class="nav-item" data-view="runtime">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
+          <span>推理运行时</span>
+        </button>
         <button type="button" class="nav-item" data-view="tasks">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>
           <span>任务</span>
@@ -447,6 +451,90 @@
             </div>
           </form>
         </article>
+      </section>
+
+      <section id="view-runtime" class="view" hidden>
+        <div id="runtime-summary" class="stat-grid" aria-label="运行时摘要"></div>
+
+        <article class="panel">
+          <header class="panel-head">
+            <div class="panel-title">
+              <span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span>
+              <div>
+                <h3>推理运行时后端</h3>
+                <p class="panel-desc">选择后台运行模型的引擎：CUDA / vLLM / CPU 或自动选择；保存后写回配置并重载 Hub</p>
+              </div>
+            </div>
+            <div class="panel-actions">
+              <button type="button" id="runtime-refresh-btn" class="secondary small-btn">重新探测</button>
+            </div>
+          </header>
+          <div id="runtime-backends" class="runtime-grid" role="radiogroup" aria-label="推理运行时后端"></div>
+
+          <div id="runtime-vllm-note" class="runtime-note" hidden>
+            <h4>vLLM 服务参数</h4>
+            <div class="runtime-form">
+              <div class="field">
+                <label for="runtime-vllm-model">模型（Hugging Face id 或本地路径）</label>
+                <input id="runtime-vllm-model" type="text" placeholder="例如 Qwen/Qwen2.5-7B-Instruct" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="runtime-vllm-port">服务端口</label>
+                <input id="runtime-vllm-port" type="number" min="1" max="65535" step="1" placeholder="19210">
+              </div>
+              <div class="field">
+                <label for="runtime-vllm-tp">张量并行卡数（TP）</label>
+                <input id="runtime-vllm-tp" type="number" min="1" max="64" step="1" placeholder="1">
+              </div>
+              <div class="field">
+                <label for="runtime-vllm-mem">显存占用比例（0–1）</label>
+                <input id="runtime-vllm-mem" type="number" min="0" max="1" step="0.05" placeholder="0.9">
+              </div>
+              <div class="field">
+                <label for="runtime-vllm-len">最大上下文长度（0 = 默认）</label>
+                <input id="runtime-vllm-len" type="number" min="0" step="256" placeholder="0">
+              </div>
+            </div>
+          </div>
+
+          <div class="runtime-actions">
+            <button type="button" id="runtime-apply-btn" class="primary small-btn">保存并应用</button>
+            <button type="button" id="runtime-start-btn" class="secondary small-btn">启动后端</button>
+            <button type="button" id="runtime-stop-btn" class="secondary small-btn">停止</button>
+            <button type="button" id="runtime-restart-btn" class="secondary small-btn">重启</button>
+            <span id="runtime-action-status" class="muted small" role="status"></span>
+          </div>
+        </article>
+
+        <div class="panel-grid">
+          <article class="panel">
+            <header class="panel-head">
+              <div class="panel-title">
+                <span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+                <div>
+                  <h3>当前运行时状态</h3>
+                  <p class="panel-desc">所选后端的进程、端口与 OpenAI 兼容服务地址</p>
+                </div>
+              </div>
+            </header>
+            <div id="runtime-status" class="kv-grid"></div>
+          </article>
+          <article class="panel">
+            <header class="panel-head">
+              <div class="panel-title">
+                <span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></span>
+                <div>
+                  <h3>后端日志</h3>
+                  <p class="panel-desc">最近 80 行启动与运行输出</p>
+                </div>
+              </div>
+              <div class="panel-actions">
+                <button type="button" id="runtime-logs-btn" class="secondary small-btn">刷新日志</button>
+              </div>
+            </header>
+            <pre id="runtime-logs" class="json-box runtime-log" tabindex="0"></pre>
+          </article>
+        </div>
       </section>
 
       <section id="view-system" class="view" hidden>

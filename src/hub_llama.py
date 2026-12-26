@@ -2636,22 +2636,40 @@ class LlamaServerManager:
 # ---------------------------------------------------------------------------
 
 def manager_from_hub_config(config: Any, *, workspace: Optional[str] = None) -> LlamaServerManager:
-    """从 HubConfig（或普通 dict）构造 Manager。只读取 ``llama`` 段，不修改 Hub 配置。"""
+    """从 HubConfig（或普通 dict）构造 Manager。读取 ``llama`` 段并遵循 ``runtime`` 选择。
+
+    ``runtime.backend`` 为 cpu/cuda/auto 时，会按其选择可执行文件与默认预设
+    （CPU -> ``cpu-only``，CUDA -> ``balanced``），保证 /api/llama/* 的 plan/start
+    与运行时后端选择一致。
+    """
     raw: Dict[str, Any] = {}
+    runtime_raw: Dict[str, Any] = {}
     base_dir = ""
     ws = workspace or ""
     if isinstance(config, dict):
         raw = dict(config.get("llama") or {})
+        if isinstance(config.get("runtime"), dict):
+            runtime_raw = dict(config.get("runtime") or {})
     else:
         try:
             all_raw = getattr(config, "raw", None) or {}
             raw = dict(all_raw.get("llama") or {})
+            if isinstance(all_raw.get("runtime"), dict):
+                runtime_raw = dict(all_raw.get("runtime") or {})
             base_dir = str(getattr(config, "base_dir", "") or "")
             if not ws:
                 ws = str(getattr(config, "workspace", "") or "")
         except Exception:
             raw = {}
     runtime_cfg = LlamaRuntimeConfig.from_dict(raw, base_dir=base_dir or None, workspace=ws or None)
+    if runtime_raw:
+        try:
+            from hub_runtime_backends import apply_runtime_to_llama_config
+            runtime_cfg = apply_runtime_to_llama_config(
+                runtime_cfg, raw, runtime_raw, base_dir=base_dir or None, workspace=ws or None
+            )
+        except Exception:
+            pass
     return LlamaServerManager(runtime_cfg)
 
 

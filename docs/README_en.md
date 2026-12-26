@@ -23,8 +23,10 @@ flowchart LR
 | [CLIENT_INTEGRATION](CLIENT_INTEGRATION_en.md) | Clients and 26-language MCP providers | Multilingual client authors |
 | [DEPLOYMENT](DEPLOYMENT_en.md) | Config, auth, network, ops, troubleshooting | Deployment and ops teams |
 | [DESKTOP_GUI](DESKTOP_GUI_en.md) | Desktop console, build, paths | Desktop users and developers |
+| [INSTALL_GUIDE](INSTALL_GUIDE.md) | Windows / Linux installers, first-run model and runtime setup, Weaver, zWiki-LF (Chinese) | Installers and operators |
 | [RAG_GUIDE](RAG_GUIDE_en.md) | MarkItDown, hybrid retrieval, APIs, demos | RAG users and integrators |
 | [LLAMA_CPP_RUNTIME](LLAMA_CPP_RUNTIME_en.md) | Catalog, presets, compat, hosting, /api/llama | llama.cpp users and integrators |
+| [RUNTIME_BACKENDS](RUNTIME_BACKENDS_en.md) | CPU / CUDA / vLLM backend selection, probing, console view, /api/runtime and CLI | Runtime users, deployment and API integrators |
 | [UI_DESIGN](UI_DESIGN_en.md) | Web console paths, states, screenshots | Console users, frontend maintainers |
 | [DESIGN](DESIGN.md) | Console tokens, components, rules (Chinese) | UI developers and reviewers |
 
@@ -36,6 +38,7 @@ flowchart LR
 - Connect the first multilingual client following the integration guide.
 - Run `python demo/rag/01_markitdown_convert.py` and read the [RAG guide](RAG_GUIDE_en.md) for the full pipeline.
 - Run `python src/llama_cli.py plan --model <model> --profile balanced` to build a llama.cpp launch plan, and read the [llama.cpp runtime guide](LLAMA_CPP_RUNTIME_en.md) for the parameter system.
+- Run `python src/hub_runtime_backends.py --config z_agenthub.json backends` to probe CPU / CUDA / vLLM backends, and read the [runtime backends guide](RUNTIME_BACKENDS_en.md).
 - Read the desktop console guide and build/run `bin\ZAgentHub.Desktop.exe` with `pmmake pmmake.pms --build --mode=Release`.
 
 ## Related Entries

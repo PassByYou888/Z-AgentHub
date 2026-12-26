@@ -12,8 +12,8 @@
 一个已经完成九阶段建设、可直接运行的成熟 Python 智能体运行时：内置完整智能体主循环、多模型 Provider 与中转站、图像多模态、多轮会话、任务编排、多智能体协作、MCP Server、鉴权与审计、评测与运营能力，同时原生提供 LingoFuse 服务端接口，供 Pascal、C++、C#、TypeScript、Go、Rust、Java、Python、Ruby、Dart、Nim、Elixir、Julia、Zig、Kotlin、R 等官方 Agent 客户端统一接入；并提供 Lazarus + FPC 原生桌面控制台，一键完成部署、启停、状态日志、实时对话与配置编辑。**工具接入语言侧，经 LingoFuse-Tools 的 `pascal_c_to_mcp` 已覆盖 26 种目标语言的 MCP 工具提供者生成**：Pascal、Python、C++、C#、Rust、Node.js、TypeScript、Go、Java、Kotlin、Ruby、Dart、Swift、Zig、Nim、VB.NET、Elixir、Erlang、Julia、R、Fortran、Lean 4、Gleam、MoonBit、V、Odin。内置 **RAG 信息支持子系统**：Word / PDF / HTML 等文档经微软开源 MarkItDown 转成 Markdown 后切块入库，以 BM25 + 向量混合检索为模型提供带编号出处的资料。
 
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
-![Version 1.1.1](https://img.shields.io/badge/version-1.1.1-0b6bcb)
-![Tests 199/199](https://img.shields.io/badge/tests-199%2F199-2e7d32)
+![Version 1.1.2](https://img.shields.io/badge/version-1.1.2-0b6bcb)
+![Tests 252/252](https://img.shields.io/badge/tests-252%2F252-2e7d32)
 ![License MIT](https://img.shields.io/badge/license-MIT-yellow)
 ![MCP Languages 26](https://img.shields.io/badge/MCP%20languages-26-0b6bcb)
 
@@ -339,6 +339,7 @@ flowchart LR
 - **混合检索**：`score = α·dense + (1-α)·bm25_norm`，默认 `α=0.65`；向量后端不可用时自动降级 BM25 并注明原因。
 - **多种出口**：Hub `/api/rag/*`、中转站 `/v1/rag/*`、MCP 工具 `rag_search` / `rag_ingest` / `rag_list_documents` / `rag_convert_document`，以及命令行 `src/rag_cli.py`。
 - **带引用问答**：`/api/rag/ask` 先检索再生成，回答中的 `[1]`、`[2]` 对应 `citations` 里的出处与标题路径。
+- **Weaver 知识织机**：浏览器控制台「知识织机」支持拖拽/点选上传文件、填本地路径摄取、在线检索问答与查看 Markdown 原文；命令行 `src/weaver_cli.py` 提供同一套能力。内置 zWiki-LF 桥：Wiki 页面可增量同步进 RAG，RAG 文档可提交到 Wiki 审核队列，并注册 `wiki_search` / `wiki_get` / `wiki_submit` 三个 Agent/MCP 工具。
 
 | 接口 | 权限 / 方式 | 用途 |
 | --- | --- | --- |
@@ -364,6 +365,15 @@ Demo 套件位于 `demo/rag/`（8 个脚本 + 样例文档 + 评测集），默�
 | 07 | `07_agent_uses_rag_demo.py` | Agent 自主调用 `rag_search` |
 | 08 | `08_rag_report_html.py` | 生成一页式 HTML 报告 |
 
+Weaver 场景 Demo 位于 `demo/weaver/`（4 个场景 + 样例文档 + 说明），演示真实可落地用法：
+
+| 编号 | Demo | 场景 |
+| --- | --- | --- |
+| 01 | `01_smart_customer_service.py` | 智能客服：退换货、物流、发票带引用问答 |
+| 02 | `02_enterprise_advisor.py` | 企业咨询：HTML/Word 制度文档转换，差旅与合同问答 |
+| 03 | `03_business_service.py` | 业务办理：企业开办、员工社保办事指南 |
+| 04 | `04_wiki_bridge_demo.py` | Wiki 互联：同步、搜索、问答与回写审核队列 |
+
 ## llama.cpp 运行时托管与参数体系
 
 Z-AgentHub 内置对 llama.cpp（`llama-server`）的托管：把 282 个启动选项整理成可查询、可校验的参数目录，支持规划先行、生态参数翻译与进程托管，并补齐 OpenAI 扩展参数的请求侧兼容层。
@@ -376,6 +386,19 @@ Z-AgentHub 内置对 llama.cpp（`llama-server`）的托管：把 282 个启动�
 - 验证：45 项专项单测覆盖参数目录、生态翻译、请求兼容、GGUF 解析、显存估算、规划校验、进程生命周期与 HTTP 路由；在 CPU 环境用真实 `llama-server` 完成规划、启动、健康检查、模型列表、非流式与流式对话、停止的全链路实测。
 
 配置段 `llama` 的完整字段、预设、合并优先级、兼容映射与接口细节见 [llama.cpp 运行时指南](docs/LLAMA_CPP_RUNTIME.md)。
+
+### 推理运行时后端（CPU / CUDA / vLLM）
+
+同一套 Hub、Agent 路由与控制台可在三种引擎间切换，配置在 `runtime` 段，保存即写回配置并原地重载：
+
+- **CPU / CUDA · llama.cpp**：复用 282 参数目录与 11 个预设，CPU 默认 `cpu-only`、CUDA 默认 `balanced`；支持 `runtime.cpu_binary` / `runtime.cuda_binary` 显式指定，也会自动识别 PATH 与常见内置运行时目录中的 CPU / CUDA / Vulkan 构建。
+- **vLLM**：`src/hub_runtime_backends.py` 托管 `vllm serve` 或 `python -m vllm.entrypoints.openai.api_server`，支持模型 id / 本地路径、端口、`served_model_name`、`dtype`、张量并行 `tensor_parallel_size`、流水线并行 `pipeline_parallel_size`、`gpu_memory_utilization`、`max_model_len`、`max_num_seqs`、`trust_remote_code`、`enforce_eager`、`quantization`、`extra_args`、`env` 与启动超时。
+- **自动选择**：`runtime.backend=auto` 按 `cuda → vllm → cpu` 取第一个可用后端；保存 CPU / CUDA / vLLM 时自动把 `agent.backend_url`、`agent.model`、`agent.api_key` 指向所选后端。
+- **控制台「推理运行时」视图**：四张后端卡片（AUTO / CPU / CUDA / VLLM）带可用性徽标与真实探测详情，vLLM 参数表单，保存并应用、启动 / 停止 / 重启、状态与日志面板，浅色与深色两套皮肤。
+- **接口与 CLI**：`/api/runtime/*`（backends / status / logs / config / select / start / stop / restart，写入类需 operator 权限）；`src/hub_runtime_backends.py` 与 `src/hub_setup.py backends|configure` 提供命令行入口；交互式配置向导与 `doctor` 均覆盖运行时后端。
+- **安装程序**：Windows（Inno Setup 7）与 Linux（自解压 `.run`）安装包均随 1.1.2 提供，安装后可在向导或控制台切换后端。
+
+完整字段、API、CLI、安装与排错见 [推理运行时后端指南](docs/RUNTIME_BACKENDS.md)。
 
 ## 快速开始
 
@@ -420,6 +443,26 @@ pmmake pmmake.pms --build --mode=Release
 
 详细按钮路径、配置策略与实跑截图见 [原生桌面控制台](docs/DESKTOP_GUI.md)。
 
+### Windows 一体化安装程序（RAG / Weaver + zWiki-LF）
+
+仓库提供 `installer/` 用于构建 **Z-AgentHub 一体化离线安装程序**（Inno Setup 7，按当前用户安装，无需管理员权限）：
+
+- 安装包自带内置 Python 运行时、桌面控制台、Hub、RAG / Weaver 知识织机、zWiki-LF Wiki 与示例文档；
+- **不预置模型**：首次启动可打开“模型与系统配置”向导，自行选择本地 OpenAI 兼容端点（LM Studio / Ollama / vLLM / llama.cpp）或 DeepSeek / OpenAI / 自定义云端 API，并选择是否配置 Embedding；
+- 桌面端自动拉起本地 Hub 与 zWiki-LF，退出时一并停止；Web 控制台自动完成本机令牌登录并可直接进入知识织机；
+- 配套独立图标：主控制台、知识织机、模型配置、系统诊断、Wiki、停止服务、使用说明、安装程序与卸载入口；
+- 安装、模型配置、日常使用、数据目录、诊断命令、卸载保留策略与构建步骤详见 [Windows 一体化安装与使用指南](docs/INSTALL_GUIDE.md)。
+
+```powershell
+# Windows 构建（需要已编译的 bin\ZAgentHub.Desktop.exe、内置 Python 运行时与 Inno Setup 7）
+powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1
+# 输出：dist\Z-AgentHub-Setup-1.1.2.exe
+
+# Linux 构建（在 Linux 主机执行，输出自解压安装脚本）
+bash installer/build_linux.sh
+# 输出：dist/Z-AgentHub-Setup-1.1.2-linux.run
+```
+
 ## 目录结构
 
 - `src/`：33 个 Python 核心模块，含智能体核心、Provider、中转站、应用中枢、RAG 子系统（`hub_rag.py`、`rag_cli.py`）与 LingoFuse 服务端。
@@ -444,12 +487,14 @@ pmmake pmmake.pms --build --mode=Release
 - [控制台设计系统](docs/DESIGN.md)
 - [本地 GPU 能力（绘画 / 图片判断）](docs/GPU_CAPABILITIES.md)
 - [RAG 信息支持系统指南](docs/RAG_GUIDE.md)
+- [推理运行时后端指南（CPU / CUDA / vLLM）](docs/RUNTIME_BACKENDS.md)
+- [一体化安装与使用指南（Windows / Linux）](docs/INSTALL_GUIDE.md)
 - [文档总目录](docs/README.md)
 - [English README](README_en.md)
 
 ## 验证与实测
 
-- 单元与集成测试：`python -X utf8 -m unittest discover -s tests`，共 199 项，其中 `tests/test_hub_llama.py` 45 项、`tests/test_hub_rag.py` 33 项覆盖切块、混合评分、降级、去重、工具、Hub API 鉴权、中转站与跨实例刷新。
+- 单元与集成测试：`python -X utf8 -m unittest discover -s tests`，共 252 项，其中 `tests/test_hub_llama.py` 45 项、`tests/test_hub_runtime_backends.py` 25 项、`tests/test_hub_rag.py` 33 项覆盖切块、混合评分、降级、去重、工具、Hub API 鉴权、中转站与跨实例刷新。
 - RAG 实测：本机 GPU embedding 模型（768 维）完成入库与混合检索，评测集 Hit@1 达 1.000；本地模型与 DeepSeek 均完成带引用问答，DeepSeek 经中转站自主调用 `rag_search` 工具后作答；详见 [RAG 指南](docs/RAG_GUIDE.md)。
 - LingoFuse 原生 IPC：`tests/test_hub_lf_server.py` 通过真实 LingoFuse IPC 验证服务信息、健康检查、能力清单、会话 CRUD、通用 call 与错误信封。
 - 配置与 manifest：`hub_contracts.py` 与 `hub_config.py` 已声明 `lingofuse_server` 段与 `lingofuse-server` 接口。
@@ -470,7 +515,7 @@ pmmake pmmake.pms --build --mode=Release
 
 - 许可证：本项目以 MIT 许可证发布，允许商用、修改、再分发，需保留版权与许可声明。
 - 第三方代码：`src/lingofuse/` 来自 LingoFuse 项目，`json_repair` 为 MIT 第三方实现，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 `LICENSES/`。
-- 可选第三方工具：RAG 的文档转换优先调用微软开源的 MarkItDown（MIT），它不随本仓库分发，需自行安装并遵守其许可。
+- 可选第三方工具：源码运行时 RAG 的文档转换优先调用微软开源的 MarkItDown（MIT），未安装时使用内置转换器；一体化安装程序会尝试离线内置 MarkItDown 常用格式依赖，需遵守其许可。
 - 模型合规：接入本地或远程模型前，请自行确认模型许可证、服务条款、数据出境和内容安全要求。
 - 数据与隐私：会话、记忆、审计、任务、追踪文件均保存在配置的工作区内；部署前请配置访问控制、备份与脱敏策略。
 - 生成内容：模型输出与工具执行结果需由使用方审核，重要决策不得未经人工复核直接使用。

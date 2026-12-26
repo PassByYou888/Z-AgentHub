@@ -1,4 +1,4 @@
-# Z-AgentHub 使用手册（1.1.1）
+# Z-AgentHub 使用手册（1.1.2）
 
 > 完整图文版：打开 `docs/USER_MANUAL_zh.pdf` 或 `docs/USER_MANUAL_zh.html`。
 >
@@ -131,5 +131,5 @@ python desktop\tools\make_brand_promo.py
 - **如何验证安装完整**：运行仓库测试；README 记录 199/199 测试通过，其中 33 项覆盖 RAG、45 项覆盖 llama.cpp 运行时。
 
 - 仓库：<https://github.com/PassByYou888/Z-AgentHub>
-- 版本：1.1.1
+- 版本：1.1.2
 - 许可证：MIT

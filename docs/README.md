@@ -25,9 +25,11 @@ flowchart LR
 | [DESKTOP_GUI](DESKTOP_GUI.md) | Lazarus + FPC 原生桌面控制台、点击路径与构建 | 桌面用户、界面开发者 |
 | [UI_DESIGN](UI_DESIGN.md) | Web 控制台结构、点击路径、状态与实机截图 | 控制台用户、前端维护者 |
 | [DESIGN](DESIGN.md) | 控制台语义 token、组件规范与禁止清单 | 界面开发者、评审者 |
+| [INSTALL_GUIDE](INSTALL_GUIDE.md) | Windows / Linux 一体化离线安装程序、首次模型与运行时配置、Weaver + zWiki-LF 使用与卸载 | 安装用户、运维人员 |
 | [GPU_CAPABILITIES](GPU_CAPABILITIES.md) | 本地 GPU 绘画 / 图片判断 / 状态探活与 curl 示例 | GPU 部署者、API 接入方 |
 | [RAG_GUIDE](RAG_GUIDE.md) | 文档转 Markdown、切块向量化、混合检索、接口与 Demo | RAG 使用者、API 接入方 |
 | [LLAMA_CPP_RUNTIME](LLAMA_CPP_RUNTIME.md) | 参数目录、预设、兼容翻译、进程托管与 /api/llama 接口 | llama.cpp 使用者、API 接入方 |
+| [RUNTIME_BACKENDS](RUNTIME_BACKENDS.md) | CPU / CUDA / vLLM 后端选择、探测、控制台视图、/api/runtime 与 CLI | 运行时使用者、部署与 API 接入方 |
 
 ## 最小验证路径
 
@@ -37,6 +39,7 @@ flowchart LR
 - 按客户端接入文档连接第一个多语言客户端。
 - 运行 `python demo/rag/01_markitdown_convert.py` 体验文档转 Markdown，阅读 [RAG 指南](RAG_GUIDE.md) 了解 RAG 全链路。
 - 运行 `python src/llama_cli.py plan --model <模型名> --profile balanced` 生成 llama.cpp 启动规划，阅读 [llama.cpp 运行时指南](LLAMA_CPP_RUNTIME.md) 了解参数体系。
+- 运行 `python src/hub_runtime_backends.py --config z_agenthub.json backends` 探测 CPU / CUDA / vLLM 后端，阅读 [推理运行时后端指南](RUNTIME_BACKENDS.md) 了解切换方式。
 - 阅读原生桌面控制台文档，使用 `pmmake pmmake.pms --build --mode=Release` 构建并运行 `bin\ZAgentHub.Desktop.exe`。
 
 ## 相关入口

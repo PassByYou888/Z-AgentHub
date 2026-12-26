@@ -215,7 +215,15 @@
     "hybrid": true,
     "max_context_chars": 6000,
     "allow_outside_workspace": false,
-    "use_markitdown": true
+    "use_markitdown": true,
+    "weaver": {
+      "upload_max_bytes": 16777216,
+      "wiki_enabled": false,
+      "wiki_base_url": "",
+      "wiki_token": "",
+      "wiki_timeout_s": 10,
+      "wiki_category": "z-agenthub"
+    }
   },
   "llama": {
     "enabled": false,
@@ -252,5 +260,37 @@
     "stop_timeout_s": 8,
     "auto_restart": false,
     "watch_interval_s": 5
+  },
+  "runtime": {
+    "backend": "auto",
+    "cpu_binary": "",
+    "cuda_binary": "",
+    "apply_agent": true,
+    "vllm": {
+      "enabled": false,
+      "python": "",
+      "binary": "",
+      "model": "",
+      "host": "127.0.0.1",
+      "port": 19210,
+      "api_key": "",
+      "served_model_name": "",
+      "dtype": "auto",
+      "tensor_parallel_size": 1,
+      "pipeline_parallel_size": 1,
+      "gpu_memory_utilization": 0.9,
+      "max_model_len": 0,
+      "max_num_seqs": 0,
+      "trust_remote_code": false,
+      "enforce_eager": false,
+      "quantization": "",
+      "download_dir": "",
+      "extra_args": [],
+      "env": {},
+      "log_dir": ".z_agenthub/vllm",
+      "startup_timeout_s": 900,
+      "stop_timeout_s": 40,
+      "auto_restart": false
+    }
   }
 }

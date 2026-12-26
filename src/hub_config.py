@@ -531,6 +531,26 @@ class HubConfig:
         rag_store_path = _resolve_path(self.workspace, rag_store)
         self.rag["store_dir"] = str(rag_store_path) if rag_store_path else ""
 
+        # runtime：推理运行时后端（auto / cpu / cuda / vllm）
+        runtime_raw = data.get("runtime")
+        if runtime_raw is None:
+            runtime_raw = {}
+        if not isinstance(runtime_raw, dict):
+            raise HubConfigError("runtime 必须是 JSON 对象")
+        self.runtime: Dict[str, Any] = dict(runtime_raw)
+        raw_backend = str(self.runtime.get("backend") or "auto").strip().lower()
+        if raw_backend in ("gpu", "cuda-llama"):
+            raw_backend = "cuda"
+        if raw_backend in ("llama", "llama.cpp", "llama_cpp"):
+            raw_backend = "cpu"
+        if raw_backend not in ("auto", "cpu", "cuda", "vllm"):
+            raise HubConfigError(
+                f"runtime.backend 不支持：{self.runtime.get('backend')}；可选 auto/cpu/cuda/vllm"
+            )
+        self.runtime["backend"] = raw_backend
+        if not isinstance(self.runtime.get("vllm"), dict):
+            self.runtime["vllm"] = {}
+
     @classmethod
     def load(cls, path: str | Path) -> "HubConfig":
         config_path = Path(path).expanduser()
