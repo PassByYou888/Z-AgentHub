@@ -8,6 +8,7 @@ Z-AgentHub is released under the MIT license. This file lists bundled and extern
 | --- | --- | --- | --- |
 | LingoFuse Python bindings | `src/lingofuse/` | MIT | LingoFuse project by PassByYou888 |
 | json_repair utility | `src/lingofuse/json_repair/` | MIT | https://github.com/mangiucugna/json_repair |
+| llama.cpp runtime binaries (b13723, optional) | `runtime/llama/<cpu|vulkan|cuda>/` | MIT | https://github.com/ggml-org/llama.cpp |
 
 The `src/lingofuse/json_repair/` directory provides tolerant JSON parsing and repair. Its upstream project is MIT licensed. Copyright remains with the upstream authors and contributors. See `LICENSES/MIT-json_repair.txt`.
 

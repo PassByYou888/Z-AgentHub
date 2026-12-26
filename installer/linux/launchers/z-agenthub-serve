@@ -6,4 +6,8 @@ BIN="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 . "$BIN/install.env"
 mkdir -p "$Z_AGENTHUB_DATA_ROOT/logs" "$Z_AGENTHUB_DATA_ROOT/run"
 export PYTHONDONTWRITEBYTECODE=1
+# 内置 llama.cpp 运行时（runtime/llama/<cpu|vulkan|cuda>）的 .so 与 llama-server 同目录。
+for _d in "$Z_AGENTHUB_PREFIX"/runtime/llama/*; do
+    [ -d "$_d" ] && export LD_LIBRARY_PATH="$_d${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+done
 exec "$Z_AGENTHUB_PYTHON" -X utf8 "$Z_AGENTHUB_PREFIX/src/hub_server.py" --config "$Z_AGENTHUB_CONFIG" "$@"

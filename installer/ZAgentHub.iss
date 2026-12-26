@@ -1,10 +1,17 @@
-﻿; Z-AgentHub unified Windows installer (Inno Setup 7)
-; Bundles the desktop console, Hub runtime, RAG/Weaver, zWiki-LF Wiki and an
-; embedded Python runtime. No model is baked in: the user chooses local or
-; cloud endpoints in the model configuration wizard after installation.
+﻿; Z-AgentHub unified Windows installer (Inno Setup)
+; Bundles the desktop console, Hub runtime, RAG/Weaver, zWiki-LF Wiki, an
+; embedded Python runtime and ONE bundled llama.cpp runtime variant
+; (cpu / vulkan / cuda, selected with /DMyVariant=<slug>). No model is baked in.
+
+#ifndef MyVariant
+#define MyVariant "cpu"
+#endif
+#ifndef MyVariantLabel
+#define MyVariantLabel "CPU"
+#endif
 
 #define MyAppName "Z-AgentHub"
-#define MyAppVersion "1.1.2"
+#define MyAppVersion "1.1.3"
 #define MyAppPublisher "Z-Studio / PassByYou888"
 #define MyAppURL "https://zpascal.net"
 #define MyAppExeName "ZAgentHub.Desktop.exe"
@@ -14,14 +21,14 @@
 AppId={{7A5C2D31-6F2E-4B8E-B3A7-9C8D4E1F6A20}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-AppVerName={#MyAppName} {#MyAppVersion}
+AppVerName={#MyAppName} {#MyAppVersion} Windows {#MyVariantLabel}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
 VersionInfoVersion={#MyAppVersion}.0
 VersionInfoCompany={#MyAppPublisher}
-VersionInfoDescription=Z-AgentHub 一体化安装程序（RAG/Weaver + zWiki-LF）
+VersionInfoDescription=Z-AgentHub 一体化安装程序（RAG/Weaver + zWiki-LF + {#MyVariantLabel} llama.cpp）
 VersionInfoProductName={#MyAppName}
 DefaultDirName={localappdata}\Programs\Z-AgentHub
 DefaultGroupName=Z-AgentHub
@@ -31,7 +38,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir=..\dist
-OutputBaseFilename=Z-AgentHub-Setup-{#MyAppVersion}
+OutputBaseFilename=Z-AgentHub-Setup-{#MyAppVersion}-win-{#MyVariant}
 SetupIconFile=..\assets\icons\installer.ico
 UninstallDisplayIcon={app}\bin\{#MyAppExeName}
 UninstallDisplayName=Z-AgentHub

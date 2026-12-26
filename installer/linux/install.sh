@@ -2,7 +2,7 @@
 # Z-AgentHub Linux installer (run from a self-extracting .run package or extracted tree).
 #
 # Usage:
-#   ./Z-AgentHub-Setup-1.1.2-linux.run [--prefix DIR] [--data-root DIR] [--no-desktop]
+#   ./Z-AgentHub-Setup-1.1.3-linux-<variant>.run [--prefix DIR] [--data-root DIR] [--no-desktop]
 #   bash install.sh --payload <payload-dir> [--prefix DIR] [--data-root DIR] [--no-desktop]
 #
 # Installs:
@@ -15,7 +15,7 @@
 #   <data-root>/data/{workspace,rag,wiki}, <data-root>/logs, <data-root>/run
 set -euo pipefail
 
-VERSION="1.1.2"
+VERSION="1.1.3"
 PREFIX="${HOME}/.local/share/Z-AgentHub"
 DATA_ROOT="${HOME}/.local/share/Z-AgentHub-data"
 PAYLOAD=""
@@ -75,7 +75,7 @@ echo "==> 安装 Z-AgentHub ${VERSION} 到 ${PREFIX}"
 REPLACED="$PREFIX/.replaced"
 rm -rf "$REPLACED"
 mkdir -p "$REPLACED"
-for item in src docs assets demo wiki z_agenthub.example.json README.md README_en.md LICENSE requirements.txt; do
+for item in src docs assets demo wiki runtime z_agenthub.example.json README.md README_en.md LICENSE requirements.txt; do
     if [ -e "$PREFIX/$item" ]; then
         mv "$PREFIX/$item" "$REPLACED/"
     fi

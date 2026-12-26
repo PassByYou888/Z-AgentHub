@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Interactive first-run configuration: model endpoint, Embedding, reasoning runtime (auto / CPU / CUDA / vLLM).
+# Interactive first-run configuration: model endpoint, Embedding, reasoning runtime (auto / CPU / CUDA / Vulkan / vLLM).
 set -euo pipefail
 BIN="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 # shellcheck source=/dev/null

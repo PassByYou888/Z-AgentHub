@@ -1,7 +1,7 @@
 # Post-install bootstrap: generate per-user data dirs, Hub config and zWiki config.
 param(
     [string]$AppRoot = '',
-    [string]$Version = '1.1.2',
+    [string]$Version = '1.1.3',
     [switch]$Quiet
 )
 
