@@ -1,6 +1,6 @@
 # Z-AgentHub 可用大模型（ModelScope PassByYou888）
 
-> 仓库：https://github.com/PassByYou888/Z-AgentHub ｜ 更新：2026-12-25 ｜ 适用模型：17 个
+> 仓库：https://github.com/PassByYou888/Z-AgentHub ｜ 更新：2026-12-26 ｜ 适用模型：17 个
 >
 > 本文件由 Z 系通用大模型库存档同一数据源（zmodels.json）生成。网站存档：https://zpascal.net/models.html ｜ ModelScope 总档案：https://www.modelscope.cn/datasets/PassByYou888/z-model-library-archive
 
@@ -58,7 +58,7 @@
 
 - ModelScope 仓库：[PassByYou888/qwen3-vl-4b-instruct-gguf](https://www.modelscope.cn/models/PassByYou888/qwen3-vl-4b-instruct-gguf)
 - 在本项目的作用：轻量视觉问答、截图理解、OCR 辅助（Apache-2.0 主力）
-- 模型作用（通用）：官方 Qwen3-VL 4B 指令版的 GGUF 量化仓库（Qwen 官方发布），轻量视觉语言模型，中文与 OCR 场景友好，适合 8–16 GB 级内存环境。
+- 模型作用（通用）：官方 Qwen3-VL 4B 指令版的 GGUF 量化仓库（Qwen 官方发布），轻量视觉语言模型，中文与 OCR 场景友好，适合 8-16 GiB 内存环境。
 - 任务类型 / 批次：视觉语言大模型（Vision-Language Model） · 第 1 批 · 3 个文件 · 7.09 GiB
 - 原始发源地（上游）：Qwen3-VL-4B-Instruct — https://www.modelscope.cn/models/Qwen/Qwen3-VL-4B-Instruct-GGUF
 - 许可：Apache-2.0（可商用）
@@ -69,7 +69,7 @@
 
 - ModelScope 仓库：[PassByYou888/qwen3-vl-8b-instruct-gguf](https://www.modelscope.cn/models/PassByYou888/qwen3-vl-8b-instruct-gguf)
 - 在本项目的作用：8B 质量档视觉理解、文档 / 截图问答
-- 模型作用（通用）：Qwen3-VL 8B 指令版 Q4_K_M 量化与 F16 视觉投影，8B 级视觉语言质量档，适合 12–16 GB 级内存或 GPU 环境。
+- 模型作用（通用）：Qwen3-VL 8B 指令版 Q4_K_M 量化与 F16 视觉投影，8B 级视觉语言质量档，适合 12-16 GiB 内存或 GPU 环境。
 - 任务类型 / 批次：视觉语言大模型（Vision-Language Model） · 第 1 批 · 2 个文件 · 5.76 GiB
 - 原始发源地（上游）：Qwen3-VL-8B-Instruct — https://www.modelscope.cn/models/unsloth/Qwen3-VL-8B-Instruct-GGUF
 - 许可：Apache-2.0（可商用）
