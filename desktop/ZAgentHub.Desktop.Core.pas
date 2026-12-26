@@ -108,11 +108,28 @@ end;
 
 function FindPythonExe: string;
 var
-  EnvValue, SysDrive, Candidate: string;
+  EnvValue, SysDrive, ExeDir, Candidate: string;
+  I: Integer;
 begin
   EnvValue := GetEnvironmentVariable('Z_AGENTHUB_PYTHON');
   if (EnvValue <> '') and FileExists(EnvValue) then
     Exit(EnvValue);
+  // Z-Studio installer layout: <app>\agenthub\bin\ZAgentHub.Desktop.exe with
+  // the bundled Python at <app>\tools\python\python.exe. Accept the exe being
+  // one or two levels deep so portable copies also work.
+  ExeDir := ExtractFileDir(ParamStr(0));
+  for I := 0 to 4 do
+  begin
+    case I of
+      0: Candidate := JoinPath(ExeDir, 'python.exe');
+      1: Candidate := JoinPath(JoinPath(ExeDir, '..'), 'python') + '\python.exe';
+      2: Candidate := JoinPath(JoinPath(JoinPath(ExeDir, '..'), '..'), 'tools\python\python.exe');
+      3: Candidate := JoinPath(JoinPath(ExeDir, '..'), 'tools\python\python.exe');
+      4: Candidate := JoinPath(JoinPath(JoinPath(JoinPath(ExeDir, '..'), '..'), '..'), 'tools\python\python.exe');
+    end;
+    if FileExists(ExpandFileName(Candidate)) then
+      Exit(ExpandFileName(Candidate));
+  end;
   SysDrive := GetEnvironmentVariable('SystemDrive');
   if SysDrive <> '' then
   begin
