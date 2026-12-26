@@ -579,7 +579,13 @@ class Orchestrator:
             except TypeError as exc:
                 if "cancel_event" not in str(exc) and "on_event" not in str(exc):
                     raise
-                result = run_turn(prompt)
+                # 老签名可能不支持 on_event，但 cancel_event 仍要保留，否则取消按钮失效。
+                try:
+                    result = run_turn(prompt, cancel_event=cancel_event)
+                except TypeError as exc2:
+                    if "cancel_event" not in str(exc2):
+                        raise
+                    result = run_turn(prompt)
             return _compact_agent_result(_agent_result_to_dict(result))
         finally:
             close = getattr(agent, "close", None)
