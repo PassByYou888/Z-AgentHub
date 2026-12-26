@@ -384,7 +384,7 @@ python -X utf8 -m unittest discover -s tests
 
 ### Native Desktop Console (Lazarus + FPC)
 
-`desktop/` provides a native LCL desktop console with the same dark visual language as the Web admin console (deep navy, layered cards, amber primary actions, status pills, and 26 language badges). It is built for daily use without typing commands: click “一键部署并启动” to check and start the local service, chat with the agent on “智能对话”, and inspect live logs or edit `z_agenthub.json` on “服务日志” / “设置”.
+`desktop/` provides a native LCL desktop console with its own dark visual language (deep navy, layered cards, amber primary actions, status pills, and 26 language badges); the Web console follows [DESIGN](docs/DESIGN.md) with light/dark themes and a blue accent. It is built for daily use without typing commands: click “一键部署并启动” to check and start the local service, chat with the agent on “智能对话”, and inspect live logs or edit `z_agenthub.json` on “服务日志” / “设置”.
 
 ![Z-AgentHub native desktop console](docs/images/desktop-gui-overview.png)
 
@@ -417,6 +417,8 @@ See [Native Desktop Console](docs/DESKTOP_GUI_en.md) for click paths, configurat
 - [Multilingual Client Integration](docs/CLIENT_INTEGRATION_en.md)
 - [Deployment and Security](docs/DEPLOYMENT_en.md)
 - [Native Desktop Console](docs/DESKTOP_GUI_en.md)
+- [Web Console UI Design](docs/UI_DESIGN_en.md)
+- [Console Design System (Chinese)](docs/DESIGN.md)
 - [RAG Information Support Guide](docs/RAG_GUIDE_en.md)
 - [Documentation Index](docs/README.md)
 - [Chinese README](README.md)

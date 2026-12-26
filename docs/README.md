@@ -23,6 +23,8 @@ flowchart LR
 | [CLIENT_INTEGRATION](CLIENT_INTEGRATION.md) | PasAgent、CppAgent、CsharpAgent 与 MCP provider 接入 | 多语言客户端作者 |
 | [DEPLOYMENT](DEPLOYMENT.md) | 配置、鉴权、网络、运维与排错 | 部署与运维人员 |
 | [DESKTOP_GUI](DESKTOP_GUI.md) | Lazarus + FPC 原生桌面控制台、点击路径与构建 | 桌面用户、界面开发者 |
+| [UI_DESIGN](UI_DESIGN.md) | Web 控制台结构、点击路径、状态与实机截图 | 控制台用户、前端维护者 |
+| [DESIGN](DESIGN.md) | 控制台语义 token、组件规范与禁止清单 | 界面开发者、评审者 |
 | [GPU_CAPABILITIES](GPU_CAPABILITIES.md) | 本地 GPU 绘画 / 图片判断 / 状态探活与 curl 示例 | GPU 部署者、API 接入方 |
 | [RAG_GUIDE](RAG_GUIDE.md) | 文档转 Markdown、切块向量化、混合检索、接口与 Demo | RAG 使用者、API 接入方 |
 | [LLAMA_CPP_RUNTIME](LLAMA_CPP_RUNTIME.md) | 参数目录、预设、兼容翻译、进程托管与 /api/llama 接口 | llama.cpp 使用者、API 接入方 |

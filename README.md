@@ -407,7 +407,7 @@ python -X utf8 -m unittest discover -s tests
 
 ### 原生桌面控制台（Lazarus + FPC）
 
-`desktop/` 提供原生 LCL 图形界面，采用与 Web 管理后台一致的深色视觉（深海军蓝、卡片、琥珀主操作、状态胶囊、26 语言徽章），适合不想敲命令的日常使用：启动后点“一键部署并启动”即可检查和启动本地服务，在“智能对话”中直接发送消息并查看智能体回答，在“服务日志”和“设置”中查看实时输出与编辑 `z_agenthub.json`。
+`desktop/` 提供原生 LCL 图形界面，采用自有的深色视觉（深海军蓝、卡片、琥珀主操作、状态胶囊、26 语言徽章；Web 控制台已按 [DESIGN](docs/DESIGN.md) 升级为浅/深双主题与蓝色主操作），适合不想敲命令的日常使用：启动后点“一键部署并启动”即可检查和启动本地服务，在“智能对话”中直接发送消息并查看智能体回答，在“服务日志”和“设置”中查看实时输出与编辑 `z_agenthub.json`。
 
 ![Z-AgentHub 原生桌面控制台](docs/images/desktop-gui-overview.png)
 
@@ -440,6 +440,8 @@ pmmake pmmake.pms --build --mode=Release
 - [多语言客户端接入](docs/CLIENT_INTEGRATION.md)
 - [部署与安全](docs/DEPLOYMENT.md)
 - [原生桌面控制台](docs/DESKTOP_GUI.md)
+- [Web 控制台界面说明](docs/UI_DESIGN.md)
+- [控制台设计系统](docs/DESIGN.md)
 - [本地 GPU 能力（绘画 / 图片判断）](docs/GPU_CAPABILITIES.md)
 - [RAG 信息支持系统指南](docs/RAG_GUIDE.md)
 - [文档总目录](docs/README.md)

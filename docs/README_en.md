@@ -25,7 +25,8 @@ flowchart LR
 | [DESKTOP_GUI](DESKTOP_GUI_en.md) | Desktop console, build, paths | Desktop users and developers |
 | [RAG_GUIDE](RAG_GUIDE_en.md) | MarkItDown, hybrid retrieval, APIs, demos | RAG users and integrators |
 | [LLAMA_CPP_RUNTIME](LLAMA_CPP_RUNTIME_en.md) | Catalog, presets, compat, hosting, /api/llama | llama.cpp users and integrators |
-| [UI_DESIGN](UI_DESIGN.md) | Forms, controls, themes and screenshot craft | UI developers and reviewers |
+| [UI_DESIGN](UI_DESIGN_en.md) | Web console paths, states, screenshots | Console users, frontend maintainers |
+| [DESIGN](DESIGN.md) | Console tokens, components, rules (Chinese) | UI developers and reviewers |
 
 ## Minimum Verification Path
 
