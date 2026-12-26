@@ -1,0 +1,115 @@
+/* ==========================================================================
+   Z-AgentHub RAG 实跑报告 · design tokens + components (v3, two-skin system)
+   Tokens are copied from docs/DESIGN.md (console v3): light and dark are the
+   only two skins; each is one value set of the same semantic role table.
+   Components below only reference semantic tokens — no raw colors outside
+   the two token blocks, no hard-coded pixel font sizes.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* surface roles (4 levels: bg -> surface -> surface-2 -> surface-3) */
+  --bg: #F3F5F9;
+  --surface: #FFFFFF;
+  --surface-2: #F7F9FC;
+  --surface-3: #EDF1F6;
+  --sidebar: #FBFCFE;
+  --border: #D8E0EA;
+  --border-control: #7C8CA3;
+
+  /* text roles */
+  --text: #16202E;
+  --text-2: #334155;
+  --muted: #52627A;
+  --placeholder: #64748B;
+  --disabled-bg: #EDF1F6;
+  --disabled-text: #5D6B7F;
+
+  /* accent + states */
+  --accent: #0F6CBD;
+  --accent-hover: #0C5A9E;
+  --accent-soft: #E3F0FB;
+  --on-accent: #FFFFFF;
+  --success: #15803D;
+  --success-soft: #E9F7EE;
+  --warning: #9A4A06;
+  --warning-soft: #FCF1DE;
+  --danger: #B42318;
+  --danger-soft: #FCE8E8;
+  --on-danger: #FFFFFF;
+  --info: #0F6CBD;
+  --info-soft: #E3F0FB;
+
+  /* interaction + overlay roles */
+  --focus: #0F6CBD;
+  --hover: #E9F0F8;
+  --selection: #D6E8F8;
+  --scrim: rgba(15, 23, 42, 0.45);
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.08);
+  --shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  --toast-bg: #16202E;
+  --toast-text: #F8FAFC;
+
+  /* type scale (6 steps) */
+  --font-sans: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", Consolas, "SF Mono", monospace;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-base: 14px;
+  --fs-title: 15px;
+  --fs-page: 20px;
+  --fs-metric: 24px;
+
+  /* spacing / radius / motion */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --radius-sm: 6px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+  --dur-fast: 120ms;
+  --dur-med: 180ms;
+  --sidebar-w: 236px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0B121D;
+  --surface: #131D2C;
+  --surface-2: #1A2638;
+  --surface-3: #23324A;
+  --sidebar: #0F1826;
+  --border: #27374C;
+  --border-control: #6B7F99;
+  --text: #F1F5FA;
+  --text-2: #CBD5E1;
+  --muted: #9EAEC2;
+  --placeholder: #8C9DB3;
+  --disabled-bg: #1A2434;
+  --disabled-text: #8494AA;
+  --accent: #5AB9F8;
+  --accent-hover: #86CDFB;
+  --accent-soft: #123A57;
+  --on-accent: #08131F;
+  --success: #4ADE80;
+  --success-soft: #0F3320;
+  --warning: #FBBF24;
+  --warning-soft: #3A2B0A;
+  --danger: #F87171;
+  --danger-soft: #3B1A1F;
+  --on-danger: #2A0E10;
+  --info: #5AB9F8;
+  --info-soft: #123A57;
+  --focus: #7DD3FC;
+  --hover: #1E2C42;
+  --selection: #1B4363;
+  --scrim: rgba(2, 6, 14, 0.62);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  --toast-bg: #E7EDF5;
+  --toast-text: #0F1622;
+}
