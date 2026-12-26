@@ -227,7 +227,7 @@ python src/hub_setup.py configure --config z_agenthub.json \
 ## 6. 安装向导与打包
 
 - **Windows**：`installer/build_installer.ps1 -Variant cpu|vulkan|cuda`（或 `-AllVariants`，Inno Setup 6/7）生成 `dist/Z-AgentHub-Setup-1.1.3-win-<variant>.exe`。每个包在 `runtime/llama/<variant>/` 内置对应的 `llama-server.exe` 与 DLL（CUDA 为 12.4 构建 + CUDA 运行时 DLL），默认 tag `b13723`，可用 `-LlamaTag` 覆盖；资产缓存在 `installer/cache/llama/<tag>/`。
-- **Linux**：`installer/build_linux.sh --variant cpu|vulkan|cuda`（或 `--all-variants`）生成自解压 `dist/Z-AgentHub-Setup-1.1.3-linux-<variant>.run`，在 `runtime/llama/<variant>/` 内置 `llama-server` 与 `.so`（CUDA 为 12.8 构建 + CUDA 运行时库）。安装后运行 `z-agenthub-configure` 交互向导选择后端，或直接在控制台「推理运行时」页切换。详见 [安装指南](INSTALL_GUIDE.md)。
+- **Linux**：`installer/build_linux.sh --variant cpu|vulkan|cuda`（或 `--all-variants`）生成自解压 `dist/Z-AgentHub-Setup-1.1.3-linux-<variant>.run`，在 `runtime/llama/<variant>/` 内置 `llama-server` 与 `.so`（CUDA 为 12.8 构建 + CUDA 运行时库）。CUDA 变体通过 `installer/linux/fetch_glibc_compat.sh` 获取独立的 glibc 2.39 加载器与 libstdc++，`llama-server` 为包装脚本，旧版 glibc 宿主机（如 Ubuntu 22.04）也能直接运行。安装后运行 `z-agenthub-configure` 交互向导选择后端，或直接在控制台「推理运行时」页切换。详见 [安装指南](INSTALL_GUIDE.md)。
 
 ---
 

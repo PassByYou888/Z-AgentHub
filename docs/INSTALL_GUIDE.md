@@ -40,7 +40,7 @@
 
 ### Linux 安装（自解压 `.run`）
 
-1. 按机器选择安装包之一：`Z-AgentHub-Setup-1.1.3-linux-cpu.run`、`Z-AgentHub-Setup-1.1.3-linux-vulkan.run`（内置 Vulkan 构建与 `.so`）、`Z-AgentHub-Setup-1.1.3-linux-cuda.run`（内置 CUDA 12.8 构建与 CUDA 运行时库）。执行 `chmod +x <安装包> && ./<安装包>`，默认安装到 `~/.local/share/Z-AgentHub`，数据在 `~/.local/share/Z-AgentHub-data`（可用 `--prefix` / `--data-root` 覆盖）。对应运行时位于 `runtime/llama/<cpu|vulkan|cuda>/`，无需系统安装 llama.cpp 或 CUDA Toolkit。
+1. 按机器选择安装包之一：`Z-AgentHub-Setup-1.1.3-linux-cpu.run`、`Z-AgentHub-Setup-1.1.3-linux-vulkan.run`（内置 Vulkan 构建与 `.so`）、`Z-AgentHub-Setup-1.1.3-linux-cuda.run`（内置 CUDA 12.8 构建与 CUDA 运行时库）。执行 `chmod +x <安装包> && ./<安装包>`，默认安装到 `~/.local/share/Z-AgentHub`，数据在 `~/.local/share/Z-AgentHub-data`（可用 `--prefix` / `--data-root` 覆盖）。对应运行时位于 `runtime/llama/<cpu|vulkan|cuda>/`，无需系统安装 llama.cpp 或 CUDA Toolkit。CUDA 包还附带独立的 glibc 2.39 加载器与 libstdc++（`runtime/llama/cuda/glibc-compat/`），由 `llama-server` 包装脚本调用，Ubuntu 22.04 等 glibc 2.35 宿主机也能直接运行，不会改动系统 glibc。
 2. 安装脚本检测 `python3`（3.10+），生成命令 `z-agenthub`、`z-agenthub-configure`、`z-agenthub-doctor`、`z-agenthub-stop` 与开始菜单项 `Z-AgentHub.desktop`（带品牌图标）。
 3. 运行 `z-agenthub-configure` 完成模型与推理运行时（CPU / CUDA / Vulkan / vLLM）选择，或运行 `z-agenthub` 启动并在浏览器打开控制台。
 4. 需要开机自启时可安装用户级 systemd 服务：`systemctl --user enable --now z-agenthub.service`（安装包内附 `z-agenthub.service` 模板）。
@@ -212,6 +212,7 @@ powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1 -AllVaria
 # 输出：dist\Z-AgentHub-Setup-1.1.3-win-cpu.exe / -win-vulkan.exe / -win-cuda.exe
 
 # 4. Linux 安装包（在 Linux 主机、仓库根目录执行；无需 Inno Setup）
+bash installer/linux/fetch_glibc_compat.sh             # CUDA 变体需要：获取 glibc 2.39 兼容运行时到 installer/cache/glibc-2.39-x64/
 bash installer/build_linux.sh --variant cpu        # 或 vulkan / cuda
 bash installer/build_linux.sh --all-variants
 # 输出：dist/Z-AgentHub-Setup-1.1.3-linux-cpu.run / -linux-vulkan.run / -linux-cuda.run

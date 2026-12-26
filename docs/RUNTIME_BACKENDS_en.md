@@ -148,7 +148,7 @@ python src/hub_setup.py configure --config z_agenthub.json --runtime-backend vll
 ## 6. Installers
 
 - **Windows**: `installer/build_installer.ps1 -Variant cpu|vulkan|cuda` (or `-AllVariants`, Inno Setup 6/7) → `dist/Z-AgentHub-Setup-1.1.3-win-<variant>.exe`. Each package bundles the matching `runtime/llama/<variant>/` (llama-server + DLLs; CUDA uses the 12.4 build + CUDA runtime DLLs), pinned by `-LlamaTag` (default `b13723`) and cached under `installer/cache/llama/<tag>/`.
-- **Linux**: `installer/build_linux.sh --variant cpu|vulkan|cuda` (or `--all-variants`) → self-extracting `dist/Z-AgentHub-Setup-1.1.3-linux-<variant>.run` with bundled `runtime/llama/<variant>/` (llama-server + `.so`; CUDA uses the 12.8 build + CUDA runtime libs). Run `z-agenthub-configure` after install or use the console Runtime view.
+- **Linux**: `installer/build_linux.sh --variant cpu|vulkan|cuda` (or `--all-variants`) → self-extracting `dist/Z-AgentHub-Setup-1.1.3-linux-<variant>.run` with bundled `runtime/llama/<variant>/` (llama-server + `.so`; CUDA uses the 12.8 build + CUDA runtime libs). The CUDA variant fetches a self-contained glibc 2.39 loader and libstdc++ via `installer/linux/fetch_glibc_compat.sh` and exposes a `llama-server` wrapper, so hosts with older glibc (e.g. Ubuntu 22.04) run it without touching system libraries. Run `z-agenthub-configure` after install or use the console Runtime view.
 
 See [INSTALL_GUIDE.md](INSTALL_GUIDE.md) for details.
 

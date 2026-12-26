@@ -142,6 +142,27 @@ assets=${LLAMA_ASSETS[*]}
 source=https://github.com/ggml-org/llama.cpp/releases/tag/${LLAMA_TAG}
 license=MIT (see LICENSE-llama.cpp.txt)
 EOF
+# CUDA 上游 Linux 构建基于 Ubuntu 24.04（要求 GLIBC 2.38 与 GLIBCXX 3.4.32）。
+# 包内附带独立 glibc 2.39 加载器与运行库，由 llama-server 包装脚本显式调用，
+# 让 Ubuntu 22.04 等较旧发行版也能直接运行，且不改动宿主系统的 glibc。
+GLIBC_COMPAT_DIR="$REPO/installer/cache/glibc-2.39-x64"
+if [ "$VARIANT" = "cuda" ] && [ -x "$GLIBC_COMPAT_DIR/ld-linux-x86-64.so.2" ]; then
+    mv "$RT_DIR/llama-server" "$RT_DIR/llama-server.bin"
+    mkdir -p "$RT_DIR/glibc-compat"
+    cp -a "$GLIBC_COMPAT_DIR"/. "$RT_DIR/glibc-compat/"
+    cat > "$RT_DIR/llama-server" <<'WRAP'
+#!/bin/sh
+# Z-AgentHub bundled CUDA llama-server wrapper:
+# run the upstream binary with its bundled glibc 2.39 loader so older distros work too.
+DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+exec "$DIR/glibc-compat/ld-linux-x86-64.so.2" \
+    --library-path "$DIR/glibc-compat:$DIR" \
+    "$DIR/llama-server.bin" "$@"
+WRAP
+    chmod +x "$RT_DIR/llama-server"
+    printf '%s\n' 'glibc_compat=2.39 bundled (ld-linux + libc + libstdc++); entry=llama-server wrapper' >> "$RT_DIR/BUILD.txt"
+    echo "==> 已附加 glibc 2.39 兼容运行时（CUDA）"
+fi
 rm -rf "$LLAMA_EXTRACT"
 echo "==> 内置运行时完成：${VARIANT} · $(du -sh "$RT_DIR" | awk '{print $1}')"
 
