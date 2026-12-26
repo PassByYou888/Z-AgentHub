@@ -1,0 +1,641 @@
+object MainForm: TSearchMainForm
+  Left = 100
+  Height = 880
+  Top = 60
+  Width = 1340
+  Caption = 'ZSearch Studio · AI 深度搜索工具'
+  ClientHeight = 880
+  ClientWidth = 1340
+  OnCloseQuery = FormCloseQuery
+  OnCreate = FormCreate
+  OnShow = FormShow
+  Color = clWhite
+  Constraints.MinHeight = 760
+  Constraints.MinWidth = 1180
+  Font.Height = -13
+  Font.Name = 'Microsoft YaHei UI'
+  Position = poScreenCenter
+  LCLVersion = '4.8.0.0'
+  object HeaderPanel: TPanel
+    Left = 0
+    Height = 64
+    Top = 0
+    Width = 1340
+    Align = alTop
+    BevelOuter = bvNone
+    Color = clWhite
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    Tag = 2
+    object LblBrand: TLabel
+      Left = 20
+      Height = 34
+      Top = 12
+      Width = 220
+      Caption = 'ZSearch Studio'
+      Font.Height = -23
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+    end
+    object LblTagline: TLabel
+      Left = 248
+      Height = 18
+      Top = 27
+      Width = 420
+      Caption = '多引擎 · 边搜边爬 · 反馈过滤 · AI 深度搜索'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 1
+    end
+    object BtnTheme: TButton
+      Left = 984
+      Height = 32
+      Top = 16
+      Width = 104
+      Anchors = [akTop, akRight]
+      Caption = '深色主题'
+      TabOrder = 0
+      OnClick = BtnThemeClick
+    end
+    object BtnSettings: TButton
+      Left = 1100
+      Height = 32
+      Top = 16
+      Width = 104
+      Anchors = [akTop, akRight]
+      Caption = '设置'
+      TabOrder = 1
+      OnClick = BtnSettingsClick
+    end
+    object BtnGuide: TButton
+      Left = 1216
+      Height = 32
+      Top = 16
+      Width = 104
+      Anchors = [akTop, akRight]
+      Caption = '使用说明'
+      TabOrder = 2
+      OnClick = BtnGuideClick
+    end
+  end
+  object SearchPanel: TPanel
+    Left = 0
+    Height = 100
+    Top = 64
+    Width = 1340
+    Align = alTop
+    BevelOuter = bvNone
+    Color = clWhite
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 1
+    object LblQuery: TLabel
+      Left = 20
+      Height = 18
+      Top = 8
+      Width = 60
+      Caption = '搜索需求'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 1
+    end
+    object EditQuery: TEdit
+      Left = 20
+      Height = 34
+      Top = 28
+      Width = 1040
+      Anchors = [akTop, akLeft, akRight]
+      Font.Height = -16
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      TabOrder = 0
+      TextHint = '例如：2026 开源 AI 搜索工具 / 某部电影 4K 磁力 / 某主题 PDF 文档'
+    end
+    object BtnSearch: TButton
+      Left = 1076
+      Height = 36
+      Top = 27
+      Width = 126
+      Anchors = [akTop, akRight]
+      Caption = '开始搜索'
+      Default = True
+      TabOrder = 1
+      OnClick = BtnSearchClick
+    end
+    object BtnStop: TButton
+      Left = 1214
+      Height = 36
+      Top = 27
+      Width = 106
+      Anchors = [akTop, akRight]
+      Caption = '停止'
+      Enabled = False
+      TabOrder = 2
+      OnClick = BtnStopClick
+    end
+    object LblIntent: TLabel
+      Left = 20
+      Height = 18
+      Top = 76
+      Width = 60
+      Caption = '结果类型'
+    end
+    object ComboIntent: TComboBox
+      Left = 84
+      Height = 28
+      Top = 70
+      Width = 138
+      ItemHeight = 20
+      Style = csDropDownList
+      TabOrder = 3
+      OnChange = ComboIntentChange
+    end
+    object LblSite: TLabel
+      Left = 238
+      Height = 18
+      Top = 76
+      Width = 60
+      Caption = '指定站点'
+    end
+    object EditSite: TEdit
+      Left = 302
+      Height = 28
+      Top = 70
+      Width = 190
+      TabOrder = 4
+      TextHint = '可选，如 example.com'
+    end
+    object LblProvider: TLabel
+      Left = 508
+      Height = 18
+      Top = 76
+      Width = 48
+      Caption = '计算源'
+    end
+    object ComboProvider: TComboBox
+      Left = 570
+      Height = 28
+      Top = 70
+      Width = 200
+      ItemHeight = 20
+      Style = csDropDownList
+      TabOrder = 5
+      OnChange = ComboProviderChange
+    end
+    object LblShortcut: TLabel
+      Left = 800
+      Height = 18
+      Top = 76
+      Width = 520
+      Alignment = taRightJustify
+      Anchors = [akTop, akRight]
+      Caption = '回车开始搜索 · 双击结果打开链接 · 结果可勾选有用 / 不相关来训练过滤'
+      Font.Height = -12
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 1
+    end
+  end
+  object EngineBar: TPanel
+    Left = 0
+    Height = 88
+    Top = 164
+    Width = 1340
+    Align = alTop
+    BevelOuter = bvNone
+    Color = clBtnFace
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 2
+    Tag = 1
+    object LblEngines: TLabel
+      Left = 20
+      Height = 18
+      Top = 6
+      Width = 320
+      Caption = '搜索引擎插件（11 个自研插件，可多选；全部走本机 HTTP，不依赖外部程序）'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+    end
+    object ChkListEngines: TCheckListBox
+      Left = 20
+      Height = 52
+      Top = 28
+      Width = 1110
+      Anchors = [akTop, akLeft, akRight]
+      Columns = 6
+      ItemHeight = 22
+      TabOrder = 0
+    end
+    object BtnAllEngines: TButton
+      Left = 1146
+      Height = 28
+      Top = 40
+      Width = 80
+      Anchors = [akTop, akRight]
+      Caption = '全选'
+      TabOrder = 1
+      OnClick = BtnAllEnginesClick
+    end
+    object BtnNoEngines: TButton
+      Left = 1238
+      Height = 28
+      Top = 40
+      Width = 82
+      Anchors = [akTop, akRight]
+      Caption = '清空'
+      TabOrder = 2
+      OnClick = BtnNoEnginesClick
+    end
+  end
+  object FilterBar: TPanel
+    Left = 0
+    Height = 78
+    Top = 252
+    Width = 1340
+    Align = alTop
+    BevelOuter = bvNone
+    Color = clWhite
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 3
+    object LblInclude: TLabel
+      Left = 20
+      Height = 18
+      Top = 14
+      Width = 60
+      Caption = '必须包含'
+    end
+    object EditInclude: TEdit
+      Left = 84
+      Height = 26
+      Top = 8
+      Width = 170
+      TabOrder = 0
+      TextHint = '空格分隔，任一命中'
+    end
+    object LblExclude: TLabel
+      Left = 268
+      Height = 18
+      Top = 14
+      Width = 48
+      Caption = '排除词'
+    end
+    object EditExclude: TEdit
+      Left = 322
+      Height = 26
+      Top = 8
+      Width = 180
+      TabOrder = 1
+      TextHint = '空格分隔，命中即剔除'
+    end
+    object LblMinScore: TLabel
+      Left = 516
+      Height = 18
+      Top = 14
+      Width = 48
+      Caption = '最低分'
+    end
+    object ComboMinScore: TComboBox
+      Left = 570
+      Height = 26
+      Top = 8
+      Width = 72
+      ItemHeight = 18
+      Style = csDropDownList
+      TabOrder = 2
+      OnChange = FilterControlChange
+    end
+    object LblFetchTopN: TLabel
+      Left = 656
+      Height = 18
+      Top = 14
+      Width = 60
+      Caption = '抓取页数'
+    end
+    object ComboFetchTopN: TComboBox
+      Left = 722
+      Height = 26
+      Top = 8
+      Width = 60
+      ItemHeight = 18
+      Style = csDropDownList
+      TabOrder = 3
+      OnChange = FilterControlChange
+    end
+    object ChkAiFilter: TCheckBox
+      Left = 800
+      Height = 22
+      Top = 10
+      Width = 112
+      Caption = 'AI 二次判定'
+      Checked = True
+      State = cbChecked
+      TabOrder = 4
+      OnChange = FilterControlChange
+    end
+    object ChkFeedback: TCheckBox
+      Left = 922
+      Height = 22
+      Top = 10
+      Width = 110
+      Caption = '反馈学习'
+      Checked = True
+      State = cbChecked
+      TabOrder = 5
+      OnChange = FilterControlChange
+    end
+    object BtnRefilter: TButton
+      Left = 1200
+      Height = 28
+      Top = 8
+      Width = 120
+      Anchors = [akTop, akRight]
+      Caption = '重新过滤'
+      TabOrder = 6
+      OnClick = BtnRefilterClick
+    end
+    object LblFilterStatus: TLabel
+      Left = 20
+      Height = 18
+      Top = 48
+      Width = 880
+      Caption = '过滤：等待搜索'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 1
+    end
+    object LblFilterHint: TLabel
+      Left = 916
+      Height = 18
+      Top = 48
+      Width = 404
+      Alignment = taRightJustify
+      Anchors = [akTop, akRight]
+      Caption = '重新过滤 = 规则 + 反馈（不重新联网，AI 判定在搜索时运行）'
+      Font.Height = -12
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 1
+    end
+  end
+  object GridResults: TStringGrid
+    Left = 20
+    Height = 264
+    Top = 338
+    Width = 1300
+    Anchors = [akTop, akLeft, akRight]
+    ColCount = 7
+    DefaultRowHeight = 30
+    FixedCols = 0
+    FixedRows = 1
+    Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goColSizing]
+    RowCount = 2
+    TabOrder = 0
+    OnClick = GridResultsClick
+    OnDblClick = GridResultsDblClick
+    OnKeyUp = GridResultsKeyUp
+    OnDrawCell = GridResultsDrawCell
+  end
+  object TabBar: TPanel
+    Left = 20
+    Height = 28
+    Top = 608
+    Width = 1300
+    Anchors = [akLeft, akTop, akRight]
+    BevelOuter = bvNone
+    Color = clBtnFace
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 5
+    Tag = 1
+    object LblTabAnswer: TLabel
+      Left = 14
+      Height = 18
+      Top = 5
+      Width = 52
+      Cursor = crHandPoint
+      Caption = 'AI 回答'
+      Font.Height = -14
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+      OnClick = TabLabelClick
+    end
+    object LblTabDetail: TLabel
+      Left = 108
+      Height = 18
+      Top = 5
+      Width = 64
+      Cursor = crHandPoint
+      Caption = '结果详情'
+      Font.Height = -14
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 1
+      OnClick = TabLabelClick
+    end
+    object LblTabLog: TLabel
+      Left = 214
+      Height = 18
+      Top = 5
+      Width = 64
+      Cursor = crHandPoint
+      Caption = '运行日志'
+      Font.Height = -14
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 1
+      OnClick = TabLabelClick
+    end
+  end
+  object MainPages: TPageControl
+    Left = 20
+    Height = 156
+    Top = 638
+    Width = 1300
+    ActivePage = TabAnswer
+    Anchors = [akTop, akLeft, akRight, akBottom]
+    ShowTabs = False
+    TabOrder = 1
+    OnChange = MainPagesChange
+    object TabAnswer: TTabSheet
+      Caption = 'AI 回答'
+      ClientHeight = 152
+      ClientWidth = 1294
+      object MemoAnswer: TMemo
+        Left = 0
+        Height = 152
+        Top = 0
+        Width = 1294
+        Align = alClient
+        BorderStyle = bsNone
+        Font.Height = -14
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        ReadOnly = True
+        ScrollBars = ssAutoBoth
+        TabOrder = 0
+        WordWrap = True
+      end
+    end
+    object TabDetail: TTabSheet
+      Caption = '结果详情'
+      ClientHeight = 152
+      ClientWidth = 1294
+      object MemoDetail: TMemo
+        Left = 0
+        Height = 152
+        Top = 0
+        Width = 1294
+        Align = alClient
+        BorderStyle = bsNone
+        Font.Height = -13
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        ReadOnly = True
+        ScrollBars = ssAutoBoth
+        TabOrder = 0
+        WordWrap = True
+      end
+    end
+    object TabLog: TTabSheet
+      Caption = '运行日志'
+      ClientHeight = 152
+      ClientWidth = 1294
+      object MemoLog: TMemo
+        Left = 0
+        Height = 152
+        Top = 0
+        Width = 1294
+        Align = alClient
+        BorderStyle = bsNone
+        Font.Height = -13
+        Font.Name = 'Microsoft YaHei UI'
+        ParentFont = False
+        ReadOnly = True
+        ScrollBars = ssAutoBoth
+        TabOrder = 0
+        WordWrap = True
+      end
+    end
+  end
+  object BottomPanel: TPanel
+    Left = 0
+    Height = 54
+    Top = 798
+    Width = 1340
+    Anchors = [akLeft, akTop, akRight, akBottom]
+    BevelOuter = bvNone
+    Color = clBtnFace
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 4
+    Tag = 1
+    object BtnOpenUrl: TButton
+      Left = 20
+      Height = 34
+      Top = 10
+      Width = 112
+      Caption = '打开链接'
+      TabOrder = 0
+      OnClick = BtnOpenUrlClick
+    end
+    object BtnCopyUrl: TButton
+      Left = 144
+      Height = 34
+      Top = 10
+      Width = 112
+      Caption = '复制链接'
+      TabOrder = 1
+      OnClick = BtnCopyUrlClick
+    end
+    object BtnCopyMagnet: TButton
+      Left = 268
+      Height = 34
+      Top = 10
+      Width = 112
+      Caption = '复制磁力'
+      TabOrder = 2
+      OnClick = BtnCopyMagnetClick
+    end
+    object BtnUp: TButton
+      Left = 392
+      Height = 34
+      Top = 10
+      Width = 112
+      Caption = '有用 +'
+      TabOrder = 3
+      OnClick = BtnUpClick
+    end
+    object BtnDown: TButton
+      Left = 516
+      Height = 34
+      Top = 10
+      Width = 112
+      Caption = '不相关 −'
+      TabOrder = 4
+      OnClick = BtnDownClick
+    end
+    object BtnExport: TButton
+      Left = 640
+      Height = 34
+      Top = 10
+      Width = 112
+      Caption = '导出报告'
+      TabOrder = 5
+      OnClick = BtnExportClick
+    end
+    object LblPhase: TLabel
+      Left = 840
+      Height = 20
+      Top = 16
+      Width = 230
+      Alignment = taRightJustify
+      Anchors = [akTop, akRight]
+      Caption = '就绪'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 1
+    end
+    object ProgressSearch: TProgressBar
+      Left = 1084
+      Height = 14
+      Top = 20
+      Width = 236
+      Anchors = [akTop, akRight]
+      Max = 100
+      TabOrder = 6
+    end
+  end
+  object StatusMain: TPanel
+    Left = 0
+    Height = 28
+    Top = 852
+    Width = 1340
+    Align = alBottom
+    Alignment = taLeftJustify
+    BevelOuter = bvNone
+    Caption = '就绪：输入需求，选择结果类型与引擎后开始搜索'
+    Color = clBtnFace
+    Font.Height = -13
+    Font.Name = 'Microsoft YaHei UI'
+    ParentBackground = False
+    ParentColor = False
+    ParentFont = False
+    TabOrder = 3
+    Tag = 1
+  end
+  object ExportDialog: TSaveDialog
+    DefaultExt = 'md'
+    Filter = 'Markdown 报告 (*.md)|*.md|纯文本 (*.txt)|*.txt'
+    Title = '导出搜索结果报告'
+  end
+end

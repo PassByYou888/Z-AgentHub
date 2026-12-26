@@ -1,0 +1,393 @@
+object SettingsForm: TSettingsForm
+  Left = 420
+  Height = 700
+  Top = 150
+  Width = 820
+  BorderStyle = bsDialog
+  Caption = '搜索设置 · ZSearch Studio'
+  ClientHeight = 700
+  ClientWidth = 820
+  OnCreate = FormCreate
+  Color = clWhite
+  Font.Height = -13
+  Font.Name = 'Microsoft YaHei UI'
+  Position = poOwnerFormCenter
+  LCLVersion = '4.8.0.0'
+  Tag = 0
+  object HeaderPanel: TPanel
+    Left = 0
+    Height = 72
+    Top = 0
+    Width = 820
+    Align = alTop
+    BevelOuter = bvNone
+    Color = clWhite
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    Tag = 2
+    object LblSettingsTitle: TLabel
+      Left = 24
+      Height = 30
+      Top = 10
+      Width = 200
+      Caption = '搜索设置'
+      Font.Height = -19
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+    end
+    object LblSettingsSub: TLabel
+      Left = 24
+      Height = 18
+      Top = 44
+      Width = 560
+      Caption = '计算源、搜索规模、引擎凭证与过滤默认值，保存到程序同目录 zsearch.config.json'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 1
+    end
+  end
+  object PnlProvider: TPanel
+    Left = 24
+    Height = 246
+    Top = 84
+    Width = 772
+    BevelOuter = bvNone
+    Color = clWhite
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 1
+    object LblGrpProvider: TLabel
+      Left = 16
+      Height = 20
+      Top = 10
+      Width = 120
+      Caption = '计算源（模型）'
+      Font.Height = -14
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+    end
+    object LblProvider: TLabel
+      Left = 16
+      Height = 18
+      Top = 47
+      Width = 84
+      Caption = '计算源类型'
+    end
+    object ComboProvider: TComboBox
+      Left = 130
+      Height = 28
+      Top = 40
+      Width = 240
+      ItemHeight = 20
+      Style = csDropDownList
+      TabOrder = 0
+      OnChange = ComboProviderChange
+    end
+    object LblLocalUrl: TLabel
+      Left = 16
+      Height = 18
+      Top = 85
+      Width = 90
+      Caption = '本地模型地址'
+    end
+    object EditLocalUrl: TEdit
+      Left = 130
+      Height = 26
+      Top = 78
+      Width = 470
+      TabOrder = 1
+    end
+    object LblLocalHint: TLabel
+      Left = 130
+      Height = 18
+      Top = 108
+      Width = 470
+      Caption = 'LM Studio / llama-server / Ollama 的 OpenAI 兼容地址，例如 http://127.0.0.1:1234/v1'
+      Font.Height = -12
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 1
+    end
+    object LblLocalModel: TLabel
+      Left = 16
+      Height = 18
+      Top = 133
+      Width = 72
+      Caption = '本地模型名'
+    end
+    object EditLocalModel: TEdit
+      Left = 130
+      Height = 26
+      Top = 126
+      Width = 470
+      TabOrder = 2
+    end
+    object LblDsKey: TLabel
+      Left = 16
+      Height = 18
+      Top = 169
+      Width = 96
+      Caption = 'DeepSeek Key'
+    end
+    object EditDsKey: TEdit
+      Left = 130
+      Height = 26
+      Top = 162
+      Width = 470
+      PasswordChar = '*'
+      TabOrder = 3
+    end
+    object LblDsModel: TLabel
+      Left = 16
+      Height = 18
+      Top = 199
+      Width = 96
+      Caption = 'DeepSeek 模型'
+    end
+    object EditDsModel: TEdit
+      Left = 130
+      Height = 26
+      Top = 192
+      Width = 170
+      TabOrder = 4
+    end
+    object LblDsBase: TLabel
+      Left = 320
+      Height = 18
+      Top = 199
+      Width = 100
+      Caption = 'DeepSeek 地址'
+    end
+    object EditDsBase: TEdit
+      Left = 430
+      Height = 26
+      Top = 192
+      Width = 290
+      TabOrder = 5
+    end
+    object LblDsHint: TLabel
+      Left = 130
+      Height = 18
+      Top = 222
+      Width = 590
+      Caption = 'Key 只保存在本机配置文件；“不使用模型”时全部流程仅走规则与反馈，不联网调用 AI。'
+      Font.Height = -12
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 1
+    end
+  end
+  object PnlRuntime: TPanel
+    Left = 24
+    Height = 128
+    Top = 340
+    Width = 772
+    BevelOuter = bvNone
+    Color = clWhite
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 2
+    object LblGrpRuntime: TLabel
+      Left = 16
+      Height = 20
+      Top = 8
+      Width = 120
+      Caption = '搜索与抓取'
+      Font.Height = -14
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+    end
+    object LblTimeout: TLabel
+      Left = 16
+      Height = 18
+      Top = 44
+      Width = 96
+      Caption = '请求超时（秒）'
+    end
+    object EditTimeout: TEdit
+      Left = 126
+      Height = 26
+      Top = 38
+      Width = 60
+      TabOrder = 0
+    end
+    object LblFetchTimeout: TLabel
+      Left = 212
+      Height = 18
+      Top = 44
+      Width = 96
+      Caption = '抓取超时（秒）'
+    end
+    object EditFetchTimeout: TEdit
+      Left = 322
+      Height = 26
+      Top = 38
+      Width = 60
+      TabOrder = 1
+    end
+    object LblPerEngine: TLabel
+      Left = 408
+      Height = 18
+      Top = 44
+      Width = 96
+      Caption = '每引擎上限（条）'
+    end
+    object EditMaxPerEngine: TEdit
+      Left = 520
+      Height = 26
+      Top = 38
+      Width = 56
+      TabOrder = 2
+    end
+    object LblFetchTopN: TLabel
+      Left = 16
+      Height = 18
+      Top = 86
+      Width = 110
+      Caption = '抓取正文页数（页）'
+    end
+    object EditFetchTopN: TEdit
+      Left = 136
+      Height = 26
+      Top = 80
+      Width = 56
+      TabOrder = 3
+    end
+    object LblMaxVariants: TLabel
+      Left = 220
+      Height = 18
+      Top = 86
+      Width = 96
+      Caption = '改写变体数（条）'
+    end
+    object EditMaxVariants: TEdit
+      Left = 328
+      Height = 26
+      Top = 80
+      Width = 56
+      TabOrder = 4
+    end
+    object LblRuntimeHint: TLabel
+      Left = 404
+      Height = 18
+      Top = 86
+      Width = 350
+      Caption = '超时 3–120；每引擎 1–30；抓取页数 0–10；变体 1–5'
+      Font.Height = -12
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      Tag = 1
+    end
+  end
+  object PnlCred: TPanel
+    Left = 24
+    Height = 118
+    Top = 478
+    Width = 772
+    BevelOuter = bvNone
+    Color = clWhite
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 3
+    object LblGrpCred: TLabel
+      Left = 16
+      Height = 20
+      Top = 8
+      Width = 180
+      Caption = '引擎凭证（可选，留空即匿名）'
+      Font.Height = -14
+      Font.Name = 'Microsoft YaHei UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+    end
+    object LblBaidu: TLabel
+      Left = 16
+      Height = 18
+      Top = 45
+      Width = 88
+      Caption = '百度 Cookie'
+    end
+    object EditBaiduCookie: TEdit
+      Left = 130
+      Height = 26
+      Top = 38
+      Width = 620
+      TabOrder = 0
+    end
+    object LblGithub: TLabel
+      Left = 16
+      Height = 18
+      Top = 81
+      Width = 96
+      Caption = 'GitHub Token'
+    end
+    object EditGithubToken: TEdit
+      Left = 130
+      Height = 26
+      Top = 74
+      Width = 620
+      TabOrder = 1
+    end
+  end
+  object FooterPanel: TPanel
+    Left = 0
+    Height = 90
+    Top = 610
+    Width = 820
+    Align = alBottom
+    BevelOuter = bvNone
+    Color = clWhite
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 4
+    Tag = 1
+    object LblTestResult: TLabel
+      Left = 24
+      Height = 40
+      Top = 12
+      Width = 470
+      AutoSize = False
+      Caption = '尚未测试连接'
+      Font.Height = -13
+      Font.Name = 'Microsoft YaHei UI'
+      ParentFont = False
+      WordWrap = True
+    end
+    object BtnTestProvider: TButton
+      Left = 24
+      Height = 32
+      Top = 46
+      Width = 130
+      Caption = '测试连接'
+      TabOrder = 0
+      OnClick = BtnTestProviderClick
+    end
+    object BtnSave: TButton
+      Left = 536
+      Height = 34
+      Top = 45
+      Width = 124
+      Anchors = [akRight, akBottom]
+      Caption = '保存'
+      Default = True
+      TabOrder = 1
+      OnClick = BtnSaveClick
+    end
+    object BtnCancel: TButton
+      Left = 672
+      Height = 34
+      Top = 45
+      Width = 124
+      Anchors = [akRight, akBottom]
+      Caption = '取消'
+      Cancel = True
+      TabOrder = 2
+      OnClick = BtnCancelClick
+    end
+  end
+end

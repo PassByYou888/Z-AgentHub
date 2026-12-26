@@ -20,3 +20,18 @@ project ZAgentHubDesktop begin
   intdir      = 'build\zAgentHubDesktop';
   requires    = 'FCL';
 end
+
+project ZSearchStudio begin
+  kind        = lcl;
+  apptype     = gui;
+  source      = 'searchtool\src\zsearch.lpr';
+  unit        = 'searchtool\src\zsearch.main.pas', 'searchtool\src\zsearch.settingsform.pas',
+                'searchtool\src\zsearch.pipeline.pas', 'searchtool\src\zsearch.engines.pas',
+                'searchtool\src\zsearch.llm.pas', 'searchtool\src\zsearch.filter.pas',
+                'searchtool\src\zsearch.http.pas', 'searchtool\src\zsearch.text.pas',
+                'searchtool\src\zsearch.types.pas', 'searchtool\src\zsearch.theme.pas';
+  unitpath    = 'searchtool\src';
+  output      = 'bin';
+  intdir      = 'build\zSearchStudio';
+  requires    = 'FCL';
+end
