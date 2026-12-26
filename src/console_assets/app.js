@@ -1028,7 +1028,7 @@
     summary.appendChild(statCard(
       "生效后端",
       report.effective ? runtimeBackendLabel(report.effective) : "无可用后端",
-      report.selected === "auto" ? "自动探测：CUDA → vLLM → CPU" : "手动选择"
+      report.selected === "auto" ? "自动探测：CUDA → Vulkan → vLLM → CPU" : "手动选择"
     ));
     summary.appendChild(statCard("运行状态", phaseText, activeStatus.base_url || "尚未启动"));
     summary.appendChild(statCard(
@@ -1746,7 +1746,7 @@
   const VIEW_META = {
     dashboard: ["总览", "连接器、任务与能力清单摘要"],
     chat: ["对话", "持久化多轮会话，保留上下文并可由 Hub 任务编排执行"],
-    runtime: ["推理运行时", "选择 CPU / CUDA / vLLM 后端，查看进程状态与后端日志"],
+    runtime: ["推理运行时", "选择 CPU / CUDA / Vulkan / vLLM 后端，查看进程状态与后端日志"],
     weaver: ["知识织机", "上传或摄取本地文档转 Markdown 入库；检索问答；与 zWiki-LF 双向互通"],
     tasks: ["任务", "后台任务、取消、恢复与工作流节点状态"],
     workflows: ["工作流", "配置好的 DAG 工作流与模板输入"],
@@ -1784,7 +1784,7 @@
     { id: "workflows", label: "工作流", hint: "运行 DAG 工作流", run: () => switchView("workflows") },
     { id: "triggers", label: "触发器", hint: "运行到期触发器、发送事件", run: () => switchView("triggers") },
     { id: "weaver", label: "知识织机", hint: "上传文档、RAG 检索与 Wiki 同步", run: () => switchView("weaver") },
-    { id: "runtime", label: "推理运行时", hint: "选择 CPU / CUDA / vLLM 后端并启停", run: () => switchView("runtime") },
+    { id: "runtime", label: "推理运行时", hint: "选择 CPU / CUDA / Vulkan / vLLM 后端并启停", run: () => switchView("runtime") },
     { id: "system", label: "系统与安全", hint: "部署配置、检查点、原始数据", run: () => switchView("system") },
     { id: "refresh", label: "刷新数据", hint: "重新读取健康、清单、任务与会话", run: () => loadAll().then(() => toast("已刷新")) },
     { id: "theme-light", label: "主题：浅色", hint: "切换到浅色界面", run: () => setThemeFromUi("light") },

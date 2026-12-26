@@ -245,7 +245,7 @@ def init_install(
     *,
     hub_template: Optional[Path] = None,
     wiki_template: Optional[Path] = None,
-    version: str = "1.1.2",
+    version: str = "1.1.3",
 ) -> Dict[str, Any]:
     """Create first-run Hub + Wiki configs under app_root and data dirs under data_root."""
     app_root = app_root.expanduser().resolve()
@@ -349,7 +349,7 @@ def init_install(
         from hub_runtime_backends import default_runtime_settings  # type: ignore
         runtime_defaults = default_runtime_settings()
     except Exception:  # noqa: BLE001
-        runtime_defaults = {"backend": "auto", "cpu_binary": "", "cuda_binary": "", "apply_agent": True, "vllm": {}}
+        runtime_defaults = {"backend": "auto", "cpu_binary": "", "cuda_binary": "", "vulkan_binary": "", "apply_agent": True, "vllm": {}}
     for key, value in runtime_defaults.items():
         if key == "vllm":
             continue
@@ -428,6 +428,7 @@ def configure_config(
     runtime_backend: Optional[str] = None,
     cpu_binary: Optional[str] = None,
     cuda_binary: Optional[str] = None,
+    vulkan_binary: Optional[str] = None,
     vllm_model: Optional[str] = None,
     vllm_python: Optional[str] = None,
     vllm_binary: Optional[str] = None,
@@ -511,6 +512,8 @@ def configure_config(
             runtime_raw["cpu_binary"] = str(cpu_binary).strip()
         if cuda_binary is not None:
             runtime_raw["cuda_binary"] = str(cuda_binary).strip()
+        if vulkan_binary is not None:
+            runtime_raw["vulkan_binary"] = str(vulkan_binary).strip()
         data["runtime"] = runtime_raw
 
     rag = data.get("rag") if isinstance(data.get("rag"), dict) else {}
@@ -674,9 +677,10 @@ def _interactive_configure(config_path: Path) -> None:
     if rt_report:
         by_id = {b.get("id"): b for b in (rt_report.get("backends") or [])}
         rt_options = [
-            ("auto", "自动选择（按 CUDA → vLLM → CPU 探测）"),
+            ("auto", "自动选择（按 CUDA → Vulkan → vLLM → CPU 探测）"),
             ("cpu", "CPU · llama.cpp（cpu-only 预设，无需显卡）"),
             ("cuda", "CUDA · llama.cpp（balanced 预设，NVIDIA 显卡）"),
+            ("vulkan", "Vulkan · llama.cpp（balanced 预设，各家显卡 / 核显）"),
             ("vllm", "vLLM（OpenAI 兼容服务，可多卡并行）"),
             ("skip", "不改动运行时选择"),
         ]
@@ -715,10 +719,10 @@ def _interactive_configure(config_path: Path) -> None:
                     rt_kwargs["vllm_tensor_parallel_size"] = max(1, int(tp_text))
                 except ValueError:
                     pass
-            if chosen in ("cpu", "cuda"):
+            if chosen in ("cpu", "cuda", "vulkan"):
                 current_bin = str(rt_cfg.get(f"{chosen}_binary") or "")
-                label = "CPU 版 llama-server 路径" if chosen == "cpu" else "CUDA 版 llama-server 路径"
-                rt_kwargs[f"{chosen}_binary"] = _prompt(label + "（留空自动探测）", current_bin)
+                label = {"cpu": "CPU 版 llama-server 路径", "cuda": "CUDA 版 llama-server 路径", "vulkan": "Vulkan 版 llama-server 路径"}[chosen]
+                rt_kwargs[f"{chosen}_binary"] = _prompt(label + "（留空自动探测内置运行时）", current_bin)
             configure_config(config_path, **rt_kwargs)
             data = _load_json(config_path)
             print(f"已保存推理运行时后端：{chosen}")
@@ -1000,6 +1004,7 @@ def cmd_configure(args: argparse.Namespace) -> int:
         runtime_backend=args.runtime_backend,
         cpu_binary=args.cpu_binary,
         cuda_binary=args.cuda_binary,
+        vulkan_binary=args.vulkan_binary,
         vllm_model=args.vllm_model,
         vllm_python=args.vllm_python,
         vllm_binary=args.vllm_binary,
@@ -1104,7 +1109,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_init.add_argument("--data-root", default="")
     p_init.add_argument("--hub-template", default="")
     p_init.add_argument("--wiki-template", default="")
-    p_init.add_argument("--version", default="1.1.2")
+    p_init.add_argument("--version", default="1.1.3")
     p_init.set_defaults(func=cmd_init_install)
 
     p_conf = sub.add_parser("configure", help="配置模型 / Embedding / Wiki / 推理运行时后端")
@@ -1122,9 +1127,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_conf.add_argument("--wiki-enabled", dest="wiki_enabled", action="store_true", default=None)
     p_conf.add_argument("--no-wiki", dest="wiki_enabled", action="store_false")
     # 推理运行时后端（auto / cpu / cuda / vllm）
-    p_conf.add_argument("--runtime-backend", default=None, help="auto / cpu / cuda / vllm")
+    p_conf.add_argument("--runtime-backend", default=None, help="auto / cpu / cuda / vulkan / vllm")
     p_conf.add_argument("--cpu-binary", default=None, help="CPU 版 llama-server 路径")
     p_conf.add_argument("--cuda-binary", default=None, help="CUDA 版 llama-server 路径")
+    p_conf.add_argument("--vulkan-binary", default=None, help="Vulkan 版 llama-server 路径")
     p_conf.add_argument("--vllm-model", default=None, help="vLLM 模型 id 或本地路径")
     p_conf.add_argument("--vllm-python", default=None, help="已安装 vLLM 的 Python 路径")
     p_conf.add_argument("--vllm-binary", default=None, help="vllm 可执行文件路径")
@@ -1142,7 +1148,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_conf.add_argument("--vllm-extra-args", nargs="*", default=None, help="追加给 vLLM 的原始参数")
     p_conf.set_defaults(func=cmd_configure)
 
-    p_backends = sub.add_parser("backends", help="探测推理运行时后端（CPU / CUDA / vLLM）可用性")
+    p_backends = sub.add_parser("backends", help="探测推理运行时后端（CPU / CUDA / Vulkan / vLLM）可用性")
     p_backends.add_argument("--config", default="")
     p_backends.add_argument("--json", action="store_true")
     p_backends.add_argument("--no-probe", action="store_true")

@@ -481,12 +481,12 @@ class HubSetupRuntimeTests(_Tmp):
     def test_init_install_writes_runtime_defaults(self):
         import hub_setup
 
-        hub_setup.init_install(self.app, self.data, version="1.1.2")
+        hub_setup.init_install(self.app, self.data, version="1.1.3")
         hub = json.loads((self.app / "z_agenthub.json").read_text(encoding="utf-8"))
         self.assertIn("runtime", hub)
         self.assertEqual(hub["runtime"]["backend"], "auto")
         self.assertEqual(hub["runtime"]["vllm"]["port"], 19210)
-        self.assertEqual(hub["install_version"], "1.1.2")
+        self.assertEqual(hub["install_version"], "1.1.3")
 
     def test_configure_runtime_backend_cli(self):
         import hub_setup
@@ -537,6 +537,45 @@ class HubSetupRuntimeTests(_Tmp):
         self.assertIn("runtime_backend", checks)
         self.assertEqual(checks["runtime_backend"]["status"], "ok")
         self.assertIn("cpu", checks["runtime_backend"]["detail"])
+
+
+    def test_vulkan_backend_and_bundled_runtime(self):
+        self.assertIn("vulkan", rb.BACKEND_IDS)
+        self.assertIn("vulkan", rb.AUTO_ORDER)
+        self.assertEqual(rb.RuntimeConfig.from_dict({"backend": "vulkan"}).backend, "vulkan")
+        self.assertEqual(rb.RuntimeConfig.from_dict({"backend": "vulkan-llama"}).backend, "vulkan")
+        exe_name = "llama-server.exe" if rb.os.name == "nt" else "llama-server"
+        root = self.root / "bundled-app"
+        vk = root / "runtime" / "llama" / "vulkan" / exe_name
+        vk.parent.mkdir(parents=True, exist_ok=True)
+        vk.write_bytes(b"MZ" if rb.os.name == "nt" else b"#!/bin/sh\n")
+        found = rb.find_bundled_llama_binary("vulkan", base_dir=str(root))
+        self.assertEqual(Path(found), vk.resolve())
+        self.assertEqual(rb.find_bundled_llama_binary("cpu", base_dir=str(root)), "")
+        with mock.patch.object(hl, "probe_hardware", return_value={"gpus": [], "cpu_count": 4}), \
+             mock.patch.object(hl, "probe_binary", return_value={"version": "b13723", "build": "built with Vulkan", "devices": []}), \
+             mock.patch.object(rb, "probe_vllm_runtime", return_value={"installed": False, "error": "未安装"}):
+            report = rb.detect_backends({"runtime": {"backend": "auto"}}, probe=False, base_dir=str(root))
+        self.assertEqual(report["selected"], "auto")
+        self.assertEqual(report["effective"], "vulkan")
+        self.assertTrue(report["usable"])
+        entry = next(b for b in report["backends"] if b["id"] == "vulkan")
+        self.assertTrue(entry["available"])
+        self.assertEqual(entry["source"], "bundled:runtime/llama/vulkan")
+        with mock.patch.object(hl, "probe_hardware", return_value={"gpus": [], "cpu_count": 4}), \
+             mock.patch.object(hl, "probe_binary", return_value={"version": "b13723", "build": "built with Vulkan", "devices": []}), \
+             mock.patch.object(rb, "probe_vllm_runtime", return_value={"installed": False, "error": "未安装"}):
+            probed = rb.detect_backends({"runtime": {"backend": "vulkan", "vulkan_binary": str(vk)}}, probe=True, base_dir=str(root))
+        vk_entry = next(b for b in probed["backends"] if b["id"] == "vulkan")
+        self.assertEqual(vk_entry["status"], "no_gpu")
+        self.assertFalse(vk_entry["available"])
+        with mock.patch.object(hl, "probe_hardware", return_value={"gpus": [], "cpu_count": 4}), \
+             mock.patch.object(hl, "probe_binary", return_value={"version": "b13723", "build": "built with Vulkan", "devices": ["Vulkan0: Test iGPU"]}), \
+             mock.patch.object(rb, "probe_vllm_runtime", return_value={"installed": False, "error": "未安装"}):
+            ok_report = rb.detect_backends({"runtime": {"backend": "vulkan", "vulkan_binary": str(vk)}}, probe=True, base_dir=str(root))
+        vk_ok = next(b for b in ok_report["backends"] if b["id"] == "vulkan")
+        self.assertTrue(vk_ok["available"])
+        self.assertIn("1 GPU", vk_ok["detail"])
 
 
 if __name__ == "__main__":

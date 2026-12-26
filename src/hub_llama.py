@@ -504,6 +504,10 @@ def probe_binary(binary: str, *, config: Optional[LlamaRuntimeConfig] = None) ->
     extra_path = _binary_path_env(binary, config) if config is not None else [str(p.parent)]
     if extra_path:
         env["PATH"] = os.pathsep.join(extra_path + [env.get("PATH", "")])
+        if os.name != "nt":
+            # Linux 上内置 CUDA / Vulkan 运行时把 .so 与 llama-server 放在同一目录。
+            old_ld = env.get("LD_LIBRARY_PATH", "")
+            env["LD_LIBRARY_PATH"] = os.pathsep.join(extra_path + ([old_ld] if old_ld else []))
 
     code, version_out = _run_capture([binary, "--version"], env=env, timeout=15)
     version = ""
@@ -2393,6 +2397,9 @@ class LlamaServerManager:
         path_parts = _binary_path_env(binary, self.config)
         if path_parts:
             env["PATH"] = os.pathsep.join(path_parts + [env.get("PATH", "")])
+            if os.name != "nt":
+                old_ld = env.get("LD_LIBRARY_PATH", "")
+                env["LD_LIBRARY_PATH"] = os.pathsep.join(path_parts + ([old_ld] if old_ld else []))
         return env
 
     def start(

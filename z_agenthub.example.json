@@ -265,6 +265,7 @@
     "backend": "auto",
     "cpu_binary": "",
     "cuda_binary": "",
+    "vulkan_binary": "",
     "apply_agent": true,
     "vllm": {
       "enabled": false,

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Z-AgentHub 推理运行时后端：CPU / CUDA (llama.cpp) / vLLM 选择、探测与托管。
+"""Z-AgentHub 推理运行时后端：CPU / CUDA / Vulkan (llama.cpp) / vLLM 选择、探测与托管。
 
 设计要点
 --------
-* ``runtime.backend`` 取值 ``auto`` / ``cpu`` / ``cuda`` / ``vllm``，默认 ``auto``，
-  自动顺序为 ``cuda -> vllm -> cpu``（可用性探测结果决定）。
+* ``runtime.backend`` 取值 ``auto`` / ``cpu`` / ``cuda`` / ``vulkan`` / ``vllm``，默认 ``auto``，
+  自动顺序为 ``cuda -> vulkan -> vllm -> cpu``（可用性探测结果决定）。
+* 安装包内置的 llama.cpp 运行时放在 ``<app>/runtime/llama/<cpu|vulkan|cuda>/``，
+  解析器优先使用用户显式二进制与环境变量，其次自动发现内置运行时。
 * CPU 与 CUDA 后端复用 :mod:`hub_llama` 的 llama.cpp 参数体系（282 个参数目录、
   11 个预设、生态翻译与兼容性检测），本模块只负责按后端挑选可执行文件与默认
   预设（CPU -> ``cpu-only``，CUDA -> ``balanced``）。
@@ -36,8 +38,9 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import hub_llama as hl
 
-BACKEND_IDS: Tuple[str, ...] = ("auto", "cpu", "cuda", "vllm")
-AUTO_ORDER: Tuple[str, ...] = ("cuda", "vllm", "cpu")
+BACKEND_IDS: Tuple[str, ...] = ("auto", "cpu", "cuda", "vulkan", "vllm")
+AUTO_ORDER: Tuple[str, ...] = ("cuda", "vulkan", "vllm", "cpu")
+BUNDLED_LLAMA_VARIANTS: Tuple[str, ...] = ("cpu", "vulkan", "cuda")
 
 DEFAULT_VLLM_HOST = "127.0.0.1"
 DEFAULT_VLLM_PORT = 19210
@@ -48,8 +51,8 @@ BACKEND_INFO: Dict[str, Dict[str, Any]] = {
     "auto": {
         "label": "自动选择",
         "label_en": "Auto",
-        "desc": "按 CUDA → vLLM → CPU 顺序挑选第一个可用后端，不用手动判断当前机器适合哪种构建。",
-        "desc_en": "Pick the first usable backend in CUDA -> vLLM -> CPU order.",
+        "desc": "按 CUDA → Vulkan → vLLM → CPU 顺序挑选第一个可用后端，不用手动判断当前机器适合哪种构建。",
+        "desc_en": "Pick the first usable backend in CUDA -> Vulkan -> vLLM -> CPU order.",
         "family": "auto",
     },
     "cpu": {
@@ -64,6 +67,13 @@ BACKEND_INFO: Dict[str, Dict[str, Any]] = {
         "label_en": "CUDA · llama.cpp",
         "desc": "使用 CUDA 版 llama-server（balanced 预设），把模型全部层卸载到 NVIDIA 显卡，可配合多卡与显存拆分参数。",
         "desc_en": "Use the CUDA llama-server build (balanced preset) with full GPU offload, multi-GPU aware.",
+        "family": "llama",
+    },
+    "vulkan": {
+        "label": "Vulkan · llama.cpp",
+        "label_en": "Vulkan · llama.cpp",
+        "desc": "使用 Vulkan 版 llama-server（balanced 预设），兼容各家显卡与核显，Windows / Linux 通用。",
+        "desc_en": "Use the Vulkan llama-server build (balanced preset); works across GPUs and integrated graphics on Windows and Linux.",
         "family": "llama",
     },
     "vllm": {
@@ -332,6 +342,7 @@ class RuntimeConfig:
     backend: str = "auto"
     cpu_binary: str = ""
     cuda_binary: str = ""
+    vulkan_binary: str = ""
     apply_agent: bool = True
     vllm: VllmConfig = field(default_factory=VllmConfig)
 
@@ -357,6 +368,8 @@ class RuntimeConfig:
             backend = "cuda"
         if backend in ("llama", "llama.cpp", "llama_cpp"):
             backend = "cpu"
+        if backend in ("vk", "vulkan-llama", "vulkan_llama"):
+            backend = "vulkan"
         if backend not in BACKEND_IDS:
             backend = "auto"
         vllm_raw = data.get("vllm")
@@ -366,6 +379,7 @@ class RuntimeConfig:
             backend=backend,
             cpu_binary=_resolve(str(data.get("cpu_binary") or "")),
             cuda_binary=_resolve(str(data.get("cuda_binary") or "")),
+            vulkan_binary=_resolve(str(data.get("vulkan_binary") or "")),
             apply_agent=_as_bool(data.get("apply_agent"), True),
             vllm=VllmConfig.from_dict(vllm_raw, base_dir=base_dir, workspace=workspace),
         )
@@ -375,6 +389,7 @@ class RuntimeConfig:
             "backend": self.backend,
             "cpu_binary": self.cpu_binary,
             "cuda_binary": self.cuda_binary,
+            "vulkan_binary": self.vulkan_binary,
             "apply_agent": self.apply_agent,
             "vllm": self.vllm.to_public(),
         }
@@ -386,6 +401,7 @@ def default_runtime_settings() -> Dict[str, Any]:
         "backend": "auto",
         "cpu_binary": "",
         "cuda_binary": "",
+        "vulkan_binary": "",
         "apply_agent": True,
         "vllm": {
             "enabled": False,
@@ -431,6 +447,53 @@ def _looks_cuda(path: str) -> bool:
     return "cuda" in low or "nvidia" in low
 
 
+def _looks_vulkan(path: str) -> bool:
+    low = str(path).lower()
+    return "vulkan" in low
+
+
+def _llama_exe_name() -> str:
+    return "llama-server.exe" if os.name == "nt" else "llama-server"
+
+
+def _bundled_runtime_roots(base_dir: Optional[str] = None, workspace: Optional[str] = None) -> List[Path]:
+    """安装包内置运行时可能所在的根目录（配置目录、工作区、源码所在应用根目录）。"""
+    roots: List[Path] = []
+    for raw in (base_dir, workspace):
+        if raw:
+            try:
+                roots.append(Path(str(raw)).expanduser().resolve())
+            except OSError:
+                pass
+    try:
+        roots.append(Path(__file__).resolve().parent.parent)
+    except OSError:
+        pass
+    seen: List[Path] = []
+    for root in roots:
+        if root not in seen:
+            seen.append(root)
+    return seen
+
+
+def find_bundled_llama_binary(
+    variant: str,
+    *,
+    base_dir: Optional[str] = None,
+    workspace: Optional[str] = None,
+) -> str:
+    """返回安装包内置的 ``runtime/llama/<variant>/llama-server[.exe]``，不存在时返回空串。"""
+    variant = str(variant or "").strip().lower()
+    if variant not in BUNDLED_LLAMA_VARIANTS:
+        return ""
+    exe = _llama_exe_name()
+    for root in _bundled_runtime_roots(base_dir, workspace):
+        cand = root / "runtime" / "llama" / variant / exe
+        if cand.is_file():
+            return str(cand.resolve())
+    return ""
+
+
 def collect_llama_binaries(llama_raw: Dict[str, Any], *, base_dir: Optional[str] = None, workspace: Optional[str] = None) -> List[str]:
     """列出全部候选 llama-server 可执行文件（已存在者），保持优先级顺序。"""
     try:
@@ -462,6 +525,9 @@ def resolve_cpu_binary(runtime_cfg: RuntimeConfig, llama_raw: Dict[str, Any], *,
         p = Path(env_bin).expanduser()
         if p.is_file():
             return str(p), "env:Z_AGENTHUB_CPU_LLAMA_BINARY"
+    bundled = find_bundled_llama_binary("cpu", base_dir=base_dir, workspace=workspace)
+    if bundled:
+        return bundled, "bundled:runtime/llama/cpu"
     binaries = collect_llama_binaries(llama_raw, base_dir=base_dir, workspace=workspace)
     for cand in binaries:
         if not _looks_accelerated(cand):
@@ -491,6 +557,9 @@ def resolve_cuda_binary(
         p = Path(env_bin).expanduser()
         if p.is_file():
             return str(p), "env:Z_AGENTHUB_CUDA_LLAMA_BINARY"
+    bundled = find_bundled_llama_binary("cuda", base_dir=base_dir, workspace=workspace)
+    if bundled:
+        return bundled, "bundled:runtime/llama/cuda"
     binaries = collect_llama_binaries(llama_raw, base_dir=base_dir, workspace=workspace)
     cuda_candidates = sorted([b for b in binaries if _looks_cuda(b)], reverse=True)
     if cuda_candidates:
@@ -507,6 +576,60 @@ def resolve_cuda_binary(
     return "", ""
 
 
+def resolve_vulkan_binary(
+    runtime_cfg: RuntimeConfig,
+    llama_raw: Dict[str, Any],
+    *,
+    base_dir: Optional[str] = None,
+    workspace: Optional[str] = None,
+    probe: bool = False,
+) -> Tuple[str, str]:
+    """返回 Vulkan 版 llama-server 的 (路径, 来源)。"""
+    if runtime_cfg.vulkan_binary:
+        p = Path(runtime_cfg.vulkan_binary).expanduser()
+        if p.is_file():
+            return str(p), "runtime.vulkan_binary"
+    env_bin = os.environ.get("Z_AGENTHUB_VULKAN_LLAMA_BINARY", "").strip()
+    if env_bin:
+        p = Path(env_bin).expanduser()
+        if p.is_file():
+            return str(p), "env:Z_AGENTHUB_VULKAN_LLAMA_BINARY"
+    bundled = find_bundled_llama_binary("vulkan", base_dir=base_dir, workspace=workspace)
+    if bundled:
+        return bundled, "bundled:runtime/llama/vulkan"
+    binaries = collect_llama_binaries(llama_raw, base_dir=base_dir, workspace=workspace)
+    vk_candidates = sorted([b for b in binaries if _looks_vulkan(b)], reverse=True)
+    if vk_candidates:
+        return vk_candidates[0], "auto:vulkan-build"
+    if probe:
+        for cand in binaries:
+            if _looks_accelerated(cand):
+                continue
+            info = hl.probe_binary(cand)
+            devices = " ".join(str(d) for d in (info.get("devices") or [])).lower()
+            build = str(info.get("build") or "").lower()
+            if "vulkan" in devices or "vulkan" in build:
+                return cand, "auto:probe"
+    return "", ""
+
+
+def _pick_llama_backend_for_auto(
+    runtime_cfg: RuntimeConfig,
+    llama_raw: Dict[str, Any],
+    *,
+    base_dir: Optional[str] = None,
+    workspace: Optional[str] = None,
+    probe: bool = False,
+) -> str:
+    cuda_bin, _ = resolve_cuda_binary(runtime_cfg, llama_raw, base_dir=base_dir, workspace=workspace, probe=probe)
+    if cuda_bin:
+        return "cuda"
+    vk_bin, _ = resolve_vulkan_binary(runtime_cfg, llama_raw, base_dir=base_dir, workspace=workspace, probe=probe)
+    if vk_bin:
+        return "vulkan"
+    return "cpu"
+
+
 def apply_runtime_to_llama_config(
     llama_cfg: hl.LlamaRuntimeConfig,
     llama_raw: Dict[str, Any],
@@ -519,12 +642,12 @@ def apply_runtime_to_llama_config(
     runtime_cfg = RuntimeConfig.from_dict(runtime_raw, base_dir=base_dir, workspace=workspace)
     backend = runtime_cfg.backend
     if backend == "auto":
-        cuda_bin, _ = resolve_cuda_binary(runtime_cfg, llama_raw, base_dir=base_dir, workspace=workspace, probe=False)
-        cpu_bin, _ = resolve_cpu_binary(runtime_cfg, llama_raw, base_dir=base_dir, workspace=workspace)
-        pick = cuda_bin or cpu_bin
-        if pick:
-            llama_cfg.binary = pick
-        if cuda_bin and (llama_cfg.profile in ("", "cpu-only")):
+        backend = _pick_llama_backend_for_auto(runtime_cfg, llama_raw, base_dir=base_dir, workspace=workspace, probe=False)
+    if backend == "vulkan":
+        vk_bin, _ = resolve_vulkan_binary(runtime_cfg, llama_raw, base_dir=base_dir, workspace=workspace, probe=False)
+        if vk_bin:
+            llama_cfg.binary = vk_bin
+        if llama_cfg.profile in ("", "cpu-only"):
             llama_cfg.profile = "balanced"
         return llama_cfg
     if backend == "cpu":
@@ -540,6 +663,13 @@ def apply_runtime_to_llama_config(
             llama_cfg.binary = cuda_bin
         if llama_cfg.profile in ("", "cpu-only"):
             llama_cfg.profile = "balanced"
+        return llama_cfg
+    if backend == "auto":
+        cpu_bin, _ = resolve_cpu_binary(runtime_cfg, llama_raw, base_dir=base_dir, workspace=workspace)
+        if cpu_bin:
+            llama_cfg.binary = cpu_bin
+        if llama_cfg.profile not in llama_cfg.profiles:
+            llama_cfg.profile = "cpu-only"
         return llama_cfg
     return llama_cfg
 
@@ -867,6 +997,57 @@ def detect_backends(
                 **cuda_info,
             }
 
+    # ---- Vulkan ----
+    vk_bin, vk_source = resolve_vulkan_binary(rt, llama_raw, base_dir=bdir or None, workspace=ws or None, probe=probe)
+    vk_info: Dict[str, Any] = {"binary": vk_bin, "source": vk_source, "profile": "balanced"}
+    if not vk_bin:
+        statuses["vulkan"] = {
+            "id": "vulkan", "available": False, "status": "missing",
+            "detail": "未找到 Vulkan 版 llama-server：请配置 runtime.vulkan_binary 或安装带 Vulkan 的 llama.cpp",
+            "detail_en": "Vulkan llama-server not found: set runtime.vulkan_binary or install a Vulkan llama.cpp build",
+            **vk_info,
+        }
+    else:
+        pb = hl.probe_binary(vk_bin, config=None) if probe else {"version": "", "build": "", "devices": []}
+        devices = list(pb.get("devices") or [])
+        vk_devices = [d for d in devices if "vulkan" in str(d).lower()]
+        has_vk_build = "vulkan" in str(pb.get("build") or "").lower() or _looks_vulkan(vk_bin)
+        vk_info.update({
+            "version": pb.get("version", ""),
+            "build": pb.get("build", ""),
+            "devices": devices,
+            "vulkan_devices": vk_devices,
+        })
+        if not probe:
+            statuses["vulkan"] = {
+                "id": "vulkan", "available": True, "status": "available",
+                "detail": f"Vulkan llama-server · {Path(vk_bin).name}",
+                "detail_en": f"Vulkan llama-server · {Path(vk_bin).name}",
+                **vk_info,
+            }
+        elif not has_vk_build:
+            statuses["vulkan"] = {
+                "id": "vulkan", "available": False, "status": "not_vulkan_build",
+                "detail": "所选 llama-server 不是 Vulkan 构建，也没有探测到 Vulkan 设备",
+                "detail_en": "The selected llama-server is not a Vulkan build and no Vulkan device was detected",
+                **vk_info,
+            }
+        elif not vk_devices:
+            statuses["vulkan"] = {
+                "id": "vulkan", "available": False, "status": "no_gpu",
+                "detail": "Vulkan 构建已就绪，但未探测到可用 Vulkan 显卡或驱动（可先安装显卡驱动）",
+                "detail_en": "Vulkan build found, but no usable Vulkan GPU/driver was detected",
+                **vk_info,
+            }
+        else:
+            vk_label = f"{len(vk_devices)} GPU"
+            statuses["vulkan"] = {
+                "id": "vulkan", "available": True, "status": "available",
+                "detail": "Vulkan llama-server" + (f" · {vk_info.get('version')}" if vk_info.get("version") else "") + f" · {vk_label}",
+                "detail_en": "Vulkan llama-server" + (f" · {vk_info.get('version')}" if vk_info.get("version") else ""),
+                **vk_info,
+            }
+
     # ---- vLLM ----
     vinfo = probe_vllm_runtime(rt.vllm, probe=probe)
     vllm_status: Dict[str, Any] = {
@@ -950,7 +1131,7 @@ def detect_backends(
             "selected": bid == selected,
             "active": bid == effective,
         }
-        for extra in ("binary", "version", "build", "devices", "cuda_devices", "model", "served_model_name", "python", "installed", "port", "base_url", "resolved"):
+        for extra in ("binary", "source", "version", "build", "devices", "cuda_devices", "vulkan_devices", "model", "served_model_name", "python", "installed", "port", "base_url", "resolved"):
             if extra in st:
                 entry[extra] = st[extra]
         backends.append(entry)
@@ -1025,7 +1206,7 @@ def _apply_agent_for_backend(
         model = runtime_cfg.vllm.public_model_name()
         api_key = runtime_cfg.vllm.api_key or "local"
         service = "vllm"
-    elif backend in ("cpu", "cuda"):
+    elif backend in ("cpu", "cuda", "vulkan"):
         base_url = f"http://{hl._probe_host(llama_cfg.host) or llama_cfg.host}:{llama_cfg.port}/v1"
         model = _pick_default_llama_model(llama_cfg, backend)
         api_key = llama_cfg.api_key or "local"
@@ -1086,7 +1267,7 @@ def apply_backend_selection(
     if backend_norm == "cpu":
         llama_raw["profile"] = "cpu-only"
         llama_raw["enabled"] = True
-    elif backend_norm == "cuda":
+    elif backend_norm in ("cuda", "vulkan"):
         if str(llama_raw.get("profile") or "") in ("", "cpu-only"):
             llama_raw["profile"] = "balanced"
         llama_raw["enabled"] = True
@@ -1470,8 +1651,9 @@ class RuntimeBackendService:
     def llama_manager(self, backend: Optional[str] = None) -> hl.LlamaServerManager:
         backend = str(backend or self.runtime.backend or "auto")
         if backend == "auto":
-            cuda_bin, _ = resolve_cuda_binary(self.runtime, self._llama_raw(), base_dir=self.base_dir, workspace=self.workspace, probe=False)
-            backend = "cuda" if cuda_bin else "cpu"
+            backend = _pick_llama_backend_for_auto(
+                self.runtime, self._llama_raw(), base_dir=self.base_dir, workspace=self.workspace, probe=False
+            )
         key = f"llama:{backend}"
         mgr = self._managers.get(key)
         if mgr is not None:
@@ -1487,6 +1669,12 @@ class RuntimeBackendService:
             cuda_bin, _ = resolve_cuda_binary(self.runtime, self._llama_raw(), base_dir=self.base_dir, workspace=self.workspace, probe=False)
             if cuda_bin:
                 llama_cfg.binary = cuda_bin
+            if llama_cfg.profile in ("", "cpu-only"):
+                llama_cfg.profile = "balanced"
+        elif backend == "vulkan":
+            vk_bin, _ = resolve_vulkan_binary(self.runtime, self._llama_raw(), base_dir=self.base_dir, workspace=self.workspace, probe=False)
+            if vk_bin:
+                llama_cfg.binary = vk_bin
             if llama_cfg.profile in ("", "cpu-only"):
                 llama_cfg.profile = "balanced"
         mgr = hl.LlamaServerManager(llama_cfg)
@@ -1518,7 +1706,7 @@ class RuntimeBackendService:
         report = self.backends(probe=probe)
         selected = report.get("selected") or "auto"
         effective = report.get("effective") or ""
-        llama_backend = "cuda" if effective == "cuda" else "cpu"
+        llama_backend = effective if effective in ("cpu", "cuda", "vulkan") else "cpu"
         llama_status = self.llama_manager(llama_backend).status(probe=probe)
         llama_status["backend"] = llama_backend
         vllm_status = self.vllm_manager().status(probe=probe)
@@ -1591,7 +1779,7 @@ class RuntimeBackendService:
     ) -> Dict[str, Any]:
         report = self.backends(probe=True)
         effective = str(backend or "").strip().lower() or report.get("effective") or ""
-        if effective not in ("cpu", "cuda", "vllm"):
+        if effective not in ("cpu", "cuda", "vulkan", "vllm"):
             raise VllmError("没有可用的运行时后端：请先安装 llama.cpp 或 vLLM，或检查 runtime 配置")
         entry = next((b for b in report.get("backends") or [] if b.get("id") == effective), None)
         if entry is not None and not entry.get("available"):
@@ -1621,8 +1809,8 @@ class RuntimeBackendService:
     def stop(self, *, backend: Optional[str] = None, timeout: Optional[float] = None) -> Dict[str, Any]:
         selected = str(backend or "").strip().lower() or self.runtime.backend
         stopped: Dict[str, Any] = {}
-        # llama.cpp 的 CPU / CUDA 共用同一状态文件，停一次即可；vLLM 单独停。
-        llama_mgr = self.llama_manager("cuda" if selected == "cuda" else "cpu")
+        # llama.cpp 的 CPU / CUDA / Vulkan 共用同一状态文件，停一次即可；vLLM 单独停。
+        llama_mgr = self.llama_manager(selected if selected in ("cuda", "vulkan") else "cpu")
         stopped["llama"] = llama_mgr.stop(timeout=timeout)
         stopped["vllm"] = self.vllm_manager().stop(timeout=timeout)
         ok = True
@@ -1739,7 +1927,7 @@ def _load_hub_config(config_path: str):
 def _cli_main(argv: Optional[Sequence[str]] = None) -> int:
     import argparse
 
-    parser = argparse.ArgumentParser(description="Z-AgentHub 推理运行时后端（auto / cpu / cuda / vllm）")
+    parser = argparse.ArgumentParser(description="Z-AgentHub 推理运行时后端（auto / cpu / cuda / vulkan / vllm）")
     parser.add_argument("--config", default="z_agenthub.json", help="Hub 配置文件路径")
     parser.add_argument("--json", action="store_true", help="输出 JSON")
     # 允许 --config / --json 放在子命令之后（default=SUPPRESS 避免覆盖子命令之前的值）
@@ -1758,6 +1946,7 @@ def _cli_main(argv: Optional[Sequence[str]] = None) -> int:
     p_select.add_argument("--vllm-port", type=int, default=0)
     p_select.add_argument("--cuda-binary", default="")
     p_select.add_argument("--cpu-binary", default="")
+    p_select.add_argument("--vulkan-binary", default="")
     p_select.add_argument("--no-probe", action="store_true")
 
     p_status = sub.add_parser("status", parents=[common], help="查看运行时状态")
@@ -1794,13 +1983,15 @@ def _cli_main(argv: Optional[Sequence[str]] = None) -> int:
             if args.vllm_port:
                 vllm_updates["port"] = args.vllm_port
             result = service.select(args.backend, vllm=vllm_updates or None, probe=not args.no_probe)
-            if args.cuda_binary or args.cpu_binary:
+            if args.cuda_binary or args.cpu_binary or args.vulkan_binary:
                 disk = json.loads(Path(args.config).read_text(encoding="utf-8"))
                 rt = disk.setdefault("runtime", {})
                 if args.cuda_binary:
                     rt["cuda_binary"] = args.cuda_binary
                 if args.cpu_binary:
                     rt["cpu_binary"] = args.cpu_binary
+                if args.vulkan_binary:
+                    rt["vulkan_binary"] = args.vulkan_binary
                 _write_config_file(Path(args.config), disk)
                 service.reload_from_config(_load_hub_config(args.config), config_path=Path(args.config))
                 result = service.status(probe=not args.no_probe)
