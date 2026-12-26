@@ -7,7 +7,7 @@ Z-AgentHub 在智能体中枢之上内置了 **RAG（Retrieval-Augmented Generat
 - 默认检索是 **BM25 关键词 + 向量余弦的混合评分**；向量后端不可用时自动降级为 BM25 并在返回结果里注明 `degraded` 原因。
 - 同一套知识库同时服务于 HTTP API、OpenAI 兼容中转站、MCP Server、Agent 工具与命令行。
 
-![RAG 报告页总览](images/rag-overview.jpg)
+![RAG 报告页总览（v3 双皮肤）](images/rag-ui/ragui-01-overview-light.png)
 
 ## 架构与数据流
 
@@ -220,7 +220,7 @@ curl -s -X POST http://127.0.0.1:8765/api/rag/ingest \
 | 05 | `05_rag_eval_demo.py` | 检索评测：Hit@1 / Hit@3 / MRR |
 | 06 | `06_mcp_rag_tool_demo.py` | MCP JSON-RPC 调用 4 个 RAG 工具 |
 | 07 | `07_agent_uses_rag_demo.py` | Agent 自主调用 `rag_search` 后回答 |
-| 08 | `08_rag_report_html.py` | 生成一页式 HTML 报告 |
+| 08 | `08_rag_report_html.py` | 生成 v3 双皮肤 HTML 实跑报告（五视图 + 筛选 / 复制） |
 
 ![DeepSeek 带引用回答](images/rag-deepseek-qa.jpg)
 
@@ -371,10 +371,40 @@ Wiki 侧的审核接口、页面 API 与权限说明见 zWiki-LF 仓库文档；
 - `tests/test_hub_weaver.py` 共 21 项：安全文件名与配置解析、上传/替换/Word 转换/Base64/参数校验/本地路径、Wiki 状态/同步增量与更新/全量/分类/搜索/读取/提交与令牌错误、HTTP API 角色与 404、24 MB 上传路由放宽与其他路由 2 MB 限制、reload 后 Weaver 存活、CLI 子进程端到端。
 - 实机验证：4 个 Demo 均通过运行中的 Hub 实跑；`weaver_cli.py` 的 `status / docs / search / show / wiki status / wiki sync / wiki search / wiki get` 已实测；MCP `tools/list` 与 `tools/call wiki_search` 已实测；控制台静态资源可访问并通过 DOM id 一致性校验。
 
+## 实跑报告页（v3 双皮肤）
+
+`demo/rag/08_rag_report_html.py` 把一次真实 RAG 调用渲染成单文件 HTML 报告：样式与脚本在生成时内联，无外部请求，可直接用浏览器打开或归档。页面按控制台 v3 设计系统重构，与 [DESIGN](DESIGN.md) 共用同一套语义令牌：
+
+- **设计文件独立存放**：`demo/rag/report_assets/` 下的 `report.html`（页面骨架）、`report.tokens.css`（浅 / 深两套语义令牌）、`report.css`（组件层，令牌块之外零裸色值、零像素字号）、`report.js`（主题、视图、筛选、复制）。生成器只做数据采集与转义渲染，数据占位符单趟替换，文档内容不会被二次替换。
+- **五个视图**：总览（指标条 + 检索配置 + 本次实跑记录 + 六步链路瓦片）、检索命中（逐问前 3 条、dense / bm25 分值拆解与相对相关度条）、引用问答（回答卡 + 引用列表 + 一键复制回答）、知识库文档（标题 / 来源 / 转换器 / 分块元数据 + 实时筛选与空态）、链路与口径（接口清单、评分公式、数据来源与脱敏约定）。
+- **交互**：侧栏切换视图并同步 `#search` / `#answer` / `#docs` / `#pipeline` 等 hash；页面内 `data-goto` 快捷按钮从总览直达检索、问答、文档；浅 / 深皮肤切换写入 `localStorage`（`zah-rag-report-theme`），不提供跟随系统，`?theme=dark#docs` 可深链到指定皮肤与视图；文档筛选即时过滤并显示「匹配 x / 共 n 篇」，无结果给出清空入口；复制回答优先用 Clipboard API，失败自动回退并在按钮旁提示。
+- **响应式**：≤1100px 面板与链路瓦片降列（6 → 3 列），≤900px 侧栏变为顶部导航、指标条表格化，≤640px 文档卡纵向排列、链路瓦片 2 列；390×844 实测无横向溢出。
+- **脱敏**：报告不渲染令牌、本机绝对路径、内网地址与向量存储目录，文档来源仅保留仓库相对路径；接口地址只写路径（如 `POST /api/rag/search`），不写主机与端口。
+- **验收**：`ui_audit.py scan` 对 `report_assets/` 违规裸值 0 处；`ui_audit.py contrast --strict` 54 组关键配色（27 对 × 双皮肤）全部达标；Edge DevTools 交互走查 14 项全过（皮肤切换与持久化、方向键切换、视图与 hash 同步、总览快捷跳转、文档筛选与空态、复制回答、4 档宽度 × 5 视图无横向溢出、深链）；14 张真实截图位于 `docs/images/rag-ui/`。
+
+![RAG 实跑报告总览（浅色）](images/rag-ui/ragui-01-overview-light.png)
+
+![RAG 实跑报告总览（深色）](images/rag-ui/ragui-02-overview-dark.png)
+
+![RAG 实跑报告检索命中（浅色）](images/rag-ui/ragui-03-search-light.png)
+
+![RAG 实跑报告检索命中（深色）](images/rag-ui/ragui-04-search-dark.png)
+
+![RAG 实跑报告引用问答（浅色）](images/rag-ui/ragui-05-answer-light.png)
+
+![RAG 实跑报告知识库文档（浅色）](images/rag-ui/ragui-07-docs-light.png)
+
+![RAG 实跑报告链路与口径（浅色）](images/rag-ui/ragui-09-pipeline-light.png)
+
+![手机窄屏总览（浅色）](images/rag-ui/ragui-11-mobile-overview-light.png)
+
+![手机窄屏引用问答（深色）](images/rag-ui/ragui-13-mobile-answer-dark.png)
+
 ## 测试与验证
 
-- 单元与集成测试：`python -X utf8 -m unittest discover -s tests`，共 154 项通过，其中 `tests/test_hub_rag.py` 33 项覆盖切块、混合评分、降级、去重、工具、Hub API 鉴权、中转站与跨实例刷新。
-- 实测环境：本机 GPU 提供的 embedding 模型（768 维）+ 本地视觉语言模型生成 RAG 回答；DeepSeek 通过兼容中转站完成带引用问答与自主工具调用。
+- 单元与集成测试：`python -X utf8 -m unittest discover -s tests`，全量 268 项；其中 `tests/test_hub_rag.py` 33 项覆盖切块、混合评分、降级、去重、工具、Hub API 鉴权、中转站与跨实例刷新，`tests/test_rag_report_ui.py` 15 项覆盖报告设计文件、双皮肤令牌、五视图结构、Markdown 转义与脱敏口径。
+- 备注：全量套件在本机（同时具备 CUDA 的 GPU 环境）有 1 项 `test_vulkan_backend_and_bundled_runtime` 因运行时探测返回 `cuda` 而失败，属于运行时后端子系统的环境差异，与 RAG 模块无关。
+- 实测环境：本机 GPU 提供的 embedding 模型（768 维）+ 本地视觉语言模型生成 RAG 回答；DeepSeek 通过兼容中转站完成带引用问答与自主工具调用。报告页实跑使用隔离工作区与独立 RAG 索引的临时 Hub（4 篇样例文档：4 文档 / 13 分块 / 768 维 / 13 向量），3 个问题各 3 条命中、1 次带 3 条引用的问答。
 
 ## 安全与边界
 

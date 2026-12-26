@@ -2,7 +2,7 @@
 
 本页是 Web 控制台（`src/console_assets/`）的设计基线，遵循知识库 `92_TOOL_PRODUCT_DESIGN` 的「先设计文件、后代码」要求：`index.html` 是可读的文档结构，`styles.css` 顶部是语义 token 表，组件只引用语义 token。
 
-- 适用范围：`http://127.0.0.1:<port>/` 的浏览器控制台（总览 / 对话 / 任务 / 工作流 / 触发器 / 知识织机 / 系统与安全 / 登录页）。
+- 适用界面：`http://127.0.0.1:<port>/` 的浏览器控制台（总览 / 对话 / 任务 / 工作流 / 触发器 / 知识织机 / 系统与安全 / 登录页），以及复用同一套令牌的离线交付界面「RAG 实跑报告页」（见 §8）。
 - 不在范围：`desktop/` 的原生 Lazarus 桌面控制台，见 [DESKTOP_GUI](DESKTOP_GUI.md)。
 - 页面级点击路径与实机截图见 [UI_DESIGN](UI_DESIGN.md)。
 
@@ -141,8 +141,26 @@
 
 ## 7. 变更记录
 
+- 2026-12-27（v6）：新增 §8「RAG 实跑报告页」——`demo/rag/report_assets/` 四件套设计文件（`report.html` / `report.tokens.css` / `report.css` / `report.js`）把 Demo 08 的单文件 HTML 报告迁到同一套 v3 双皮肤设计系统；令牌与本文 §3 同值、组件只引用语义令牌（`ui_audit scan` 0 违规），新增 `.flow` 编号链路瓦片、命中卡 `progress` 相关度条、侧栏视图切换与文档筛选空态；54 组对比度 `--strict` 全过。
+
 - 2026-12-27（v4 / 1.1.2）：新增「推理运行时」视图（CPU / CUDA / vLLM / 自动四张后端卡片、vLLM 参数表单、启停动作条、状态与日志区），全部复用既有语义 token，无裸色值与新增字号；对比度配对 34 → 47 项全过；知识织机、双皮肤与其余 7 个视图保持不变。
 - 2026-12-27（v5 / 1.1.3）：推理运行时新增第 5 张 `Vulkan · llama.cpp` 后端卡片（沿用既有 `.runtime-card` 组件与语义 token，无新增颜色 / 字号），自动探测顺序文案更新为 CUDA → Vulkan → vLLM → CPU；配套三变体内置运行时安装包。
 
 - 2026-12-27（v3）：取消「跟随系统」三态，收敛为浅色 / 深色两套皮肤；重算两套 token 并全量过 `ui_audit.py contrast --strict`；面板头统一为图标 + 标题 + 副说明；对话区改为单容器 composer；知识织机重排为工作台布局（检索问答 / 文档库主列 + 上传 / 路径 / Wiki 侧列），新增命中卡、回答卡、文档卡、文件队列与文档预览样式。
 - 2026-12-27（v2）：首版设计系统落地（重构 Web 控制台，对齐知识库 `92_TOOL_PRODUCT_DESIGN` 升级后的 token、状态、主题、可用性要求）。
+
+## 8. 衍生界面：RAG 实跑报告页（同一套设计系统）
+
+`demo/rag/08_rag_report_html.py` 生成的单文件 HTML 实跑报告不是另一套皮肤，而是本设计系统在离线交付场景的延展：设计文件独立在 `demo/rag/report_assets/`，令牌逐值复制自 §3，组件只引用语义 token。
+
+- `report.html`：页面骨架。侧栏导航（五个视图 + 文档计数）、顶栏（标题 / 副说明 / 状态胶囊 / 生成时间）、`role="radiogroup"` 双皮肤切换；无外链样式与脚本，占位符 `__…__` 单趟替换。
+- `report.tokens.css`：`:root` 与 `:root[data-theme="dark"]` 两套语义令牌 + 共用字阶、间距、圆角、动效；唯一允许出现 hex 的文件，`ui_audit scan` 按令牌文件豁免。
+- `report.css`：组件层，复用 `.panel` / `.panel-head` / `.stat-grid` / `.kv` / `.empty-state` / `.hit-card` / `.answer-card` / `.doc-card` / `.badge` / `.status-pill` 词汇，新增 `.flow` 编号链路瓦片、`.score-meter`、`.q-block`、`.cite-row`、`.method`；令牌块之外 0 裸色值、0 像素字号，不出现 `prefers-color-scheme`。
+- `report.js`：双皮肤切换（写 `localStorage`、方向键可切）、侧栏视图与 `location.hash` 双向同步、`[data-goto]` 快捷跳转、文档即时筛选与空态、复制回答（Clipboard API + 离屏回退）；原生 JS、无依赖、`file://` 可用，只切 `hidden` / class / aria，不改写正文。
+
+- **信息架构**：总览（一屏一个主结论：指标条 6 格 → 检索配置 + 本次实跑记录 → 六步链路瓦片）→ 检索命中（逐问一组：问题、模式 / top_k / 命中数 / 耗时 / 模型徽标、命中卡）→ 引用问答（回答卡 + 复制 + 引用列表）→ 知识库文档（计数徽标 + 筛选输入 + 文档卡 + 空态「没有匹配的文档 / 清空筛选」）→ 链路与口径（接口清单 + 公式 + 脱敏口径）。
+- **状态覆盖**：RAG 开启 / 关闭状态胶囊；问答成功 / 未执行（空态给重跑命令）；检索无命中（空态给调参建议）；知识库为空（空态给入库命令）；文档筛选无结果（空态给清空按钮）；复制成功 / 失败（按钮旁 `role="status"` 原地反馈）。
+- **响应式**：≤1100px 双列面板与六步瓦片降为单列 / 三列；≤900px 侧栏转顶部导航、指标条变表格；≤640px 文档卡纵向、链路瓦片两列；≤560px 顶栏操作换行。
+- **深链**：`?theme=dark|light` 预选皮肤（截图与预览），`#search` / `#answer` / `#docs` / `#pipeline` 直达视图；无 hash 时默认总览并保持浅色。
+- **对比度**：27 对角色 × 双皮肤 = 54 组，`ui_audit.py contrast --strict` 全部达标（正文 / 辅助文字 ≥ 4.5:1，控件边框与焦点环 ≥ 3:1）。
+- **截图与实机验证**：`docs/images/rag-ui/` 共 14 张（桌面 1440 宽 × 5 视图 × 浅深 + 手机 390×844 4 张），每张 `over=0`、主题与视图与深链参数一致；交互走查 14 项全过。详见 [UI_DESIGN](UI_DESIGN.md)。

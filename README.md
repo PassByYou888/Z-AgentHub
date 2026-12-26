@@ -352,7 +352,7 @@ flowchart LR
 
 Demo 套件位于 `demo/rag/`（8 个脚本 + 样例文档 + 评测集），默认离线可跑，接入本机 GPU embedding 与 DeepSeek 后完成语义检索与带引用问答：
 
-![Z-AgentHub RAG 报告页总览](docs/images/rag-overview.jpg)
+![Z-AgentHub RAG 报告页总览（v3 双皮肤）](docs/images/rag-ui/ragui-01-overview-light.png)
 
 | 编号 | Demo | 展示内容 |
 | --- | --- | --- |
@@ -363,7 +363,7 @@ Demo 套件位于 `demo/rag/`（8 个脚本 + 样例文档 + 评测集），默�
 | 05 | `05_rag_eval_demo.py` | Hit@1 / Hit@3 / MRR 检索评测 |
 | 06 | `06_mcp_rag_tool_demo.py` | MCP JSON-RPC 调用 4 个 RAG 工具 |
 | 07 | `07_agent_uses_rag_demo.py` | Agent 自主调用 `rag_search` |
-| 08 | `08_rag_report_html.py` | 生成一页式 HTML 报告 |
+| 08 | `08_rag_report_html.py` | 生成 v3 双皮肤 HTML 实跑报告（五视图、筛选、复制） |
 
 Weaver 场景 Demo 位于 `demo/weaver/`（4 个场景 + 样例文档 + 说明），演示真实可落地用法：
 

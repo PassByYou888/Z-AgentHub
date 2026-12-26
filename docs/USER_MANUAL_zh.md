@@ -67,7 +67,7 @@ curl http://127.0.0.1:19200/healthz
 
 ## 6. RAG 知识库
 
-![RAG 概览](images/rag-overview.jpg)
+![RAG 概览](images/rag-ui/ragui-01-overview-light.png)
 
 1. 文档（PDF / Word / HTML 等）经 MarkItDown 转为 Markdown，切块保留标题路径与重叠上下文，按 sha 指纹去重后写入本地 `.z_agenthub/rag`。
 2. 检索：BM25 + 向量混合检索；问答接口先检索再生成，回答中的 `[1]`、`[2]` 对应 `citations` 出处与标题路径。

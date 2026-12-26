@@ -7,7 +7,7 @@ Z-AgentHub ships a built-in **RAG (Retrieval-Augmented Generation) information s
 - Retrieval is a hybrid of BM25 keyword scoring and dense cosine similarity; when the embedding backend is unavailable the query degrades to BM25 only and reports the reason in `degraded`.
 - One knowledge base serves the HTTP API, the OpenAI-compatible relay, the MCP server, agent tools, and the CLI.
 
-![RAG report overview](images/rag-overview.jpg)
+![RAG report overview (v3 two-skin UI)](images/rag-ui/ragui-01-overview-light.png)
 
 ## Data Flow
 
@@ -192,13 +192,34 @@ All demos live in `demo/rag/`; see [demo/rag/README](../demo/rag/README.md) for 
 | 05 | `05_rag_eval_demo.py` | Hit@1, Hit@3, MRR evaluation |
 | 06 | `06_mcp_rag_tool_demo.py` | four `rag_*` tools over MCP JSON-RPC |
 | 07 | `07_agent_uses_rag_demo.py` | agent decides to call `rag_search` first |
-| 08 | `08_rag_report_html.py` | one-page HTML report generator |
+| 08 | `08_rag_report_html.py` | two-skin v3 HTML report |
 
 ![DeepSeek answer with citations](images/rag-deepseek-qa.jpg)
 
+## Live Report Page (v3 Two-Skin UI)
+
+`demo/rag/08_rag_report_html.py` turns one real RAG run into a single-file HTML report: styles and script are inlined at render time, no external requests, ready to open offline or archive. The page was rebuilt on the console v3 design system and shares the same semantic tokens as [DESIGN](DESIGN.md):
+
+- **Design files live in `demo/rag/report_assets/`**: `report.html` (shell and `__…__` placeholders), `report.tokens.css` (light / dark semantic tokens), `report.css` (components, zero raw colors or pixel font sizes outside the token file), `report.js` (theme, views, filter, copy). The generator only collects data and renders escaped HTML with single-pass placeholder substitution.
+- **Five views**: overview (metric strip, retrieval config, run log, six-step pipeline tiles), search hits (top 3 per question with dense / bm25 breakdown and relative relevance bar), cited answer (answer card, citations, one-click copy), documents (title / source / converter / chunk metadata with live filter and empty state), and pipeline & conventions (endpoints, scoring formula, data-source and sanitization notes).
+- **Interaction**: sidebar switches views and mirrors the hash (`#search`, `#answer`, `#docs`, `#pipeline`); quick buttons jump from overview; light / dark skins persist in `localStorage` (`zah-rag-report-theme`), no system-follow mode, and `?theme=dark#docs` deep-links a skin plus a view; the document filter shows “matched x / total n” and offers a clear action; copy-answer uses the Clipboard API and falls back with inline feedback.
+- **Responsive**: ≤1100px panels and pipeline tiles collapse (6 → 3 columns), ≤900px the sidebar becomes a top navigation bar, ≤640px document cards stack vertically and tiles go to 2 columns; verified no horizontal overflow at 390×844.
+- **Sanitization**: the report never renders tokens, absolute local paths, internal hosts or the vector store directory; sources keep repository-relative paths only, and endpoints are shown as paths without host or port.
+- **Verification**: `ui_audit.py scan` reports 0 raw values; `ui_audit.py contrast --strict` passes 54 pairs (27 × two skins); Edge DevTools interaction QA passes 14 checks; 14 real screenshots live under `docs/images/rag-ui/`; `tests/test_rag_report_ui.py` adds 15 unit tests.
+
+![RAG report overview (dark)](images/rag-ui/ragui-02-overview-dark.png)
+
+![RAG report search hits (light)](images/rag-ui/ragui-03-search-light.png)
+
+![RAG report cited answer (light)](images/rag-ui/ragui-05-answer-light.png)
+
+![RAG report documents (light)](images/rag-ui/ragui-07-docs-light.png)
+
+![Mobile overview (light)](images/rag-ui/ragui-11-mobile-overview-light.png)
+
 ## Tests and Boundaries
 
-- `python -X utf8 -m unittest discover -s tests`: 154 tests pass, including 33 RAG tests in `tests/test_hub_rag.py`.
+- `python -X utf8 -m unittest discover -s tests`: 268 tests in total, including 33 RAG tests in `tests/test_hub_rag.py` and 15 report-UI tests in `tests/test_rag_report_ui.py` (one unrelated runtime-backend test, `test_vulkan_backend_and_bundled_runtime`, expects `vulkan` while this CUDA-capable host reports `cuda`).
 - Verified with a local GPU embedding model (768 dimensions), a local vision-language model for `/api/rag/ask`, and DeepSeek through the relay for cited answers and autonomous tool calls.
 - Vectors and documents stay in the local `store_dir`; remote embedding or chat services receive the retrieved chunk text, so choose backends by data sensitivity.
 - No API keys, tokens, or model weights are bundled. Ingest paths outside the workspace need `allow_outside_workspace: true`.

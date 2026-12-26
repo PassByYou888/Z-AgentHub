@@ -220,6 +220,70 @@
 - 对比度：`contrast_v4.json` 覆盖 47 组关键配色，`--strict` 0 项不达标；`ui_audit.py scan` 新样式无裸色值（仅既有 token 块）。
 - 回归测试：全量 `unittest` 252 项通过（含 `tests/test_hub_runtime_backends.py` 25 项）。
 
+### RAG 实跑报告页（v6，2026-12-27）
+
+`demo/rag/08_rag_report_html.py` 的离线报告页按 v3 设计系统重构，设计文件在 `demo/rag/report_assets/`，与 Web 控制台共用同一套语义令牌（见 [DESIGN](DESIGN.md) §8）。
+
+**信息架构**
+
+```text
+RAG 实跑报告（单文件 HTML）
+├─ 侧栏
+│  ├─ 品牌：Z · Z-AgentHub / RAG 实跑报告
+│  ├─ 报告：总览 · 检索命中 · 引用问答 · 知识库文档（计数）
+│  ├─ 说明：链路与口径
+│  └─ 页脚：数据来源说明 + 主题分段（浅色 | 深色）
+└─ 主区：顶栏（视图标题 / 副说明 / RAG 状态胶囊 / 生成时间）
+   ├─ #view-overview   指标条 6 格 → 检索配置 + 本次实跑记录 → 六步链路瓦片
+   ├─ #view-search     逐问 Q1..Q3：模式 / top_k / 命中数 / 耗时 / 模型 + 命中卡 ×3
+   ├─ #view-answer     回答卡（问题、正文、模型 / 引用 / tokens）+ 引用来源 + 复制回答
+   ├─ #view-docs       共 N 篇徽标 + 筛选输入 + 文档卡（来源 / 块 / 字 / 时间 / 标签 / 转换器）
+   └─ #view-pipeline   端到端数据流 + 接口与工具 + 评分与口径
+```
+
+**点击路径（人工验收）**
+
+1. 打开报告 → 默认浅色总览；点右下「深色」→ 整页切深色，刷新后保持；方向键可在两段间切换。
+2. 点侧栏「检索命中」→ 顶部标题 / 副说明 / 文档标题与 `#search` 同步，展示 3 问 × 3 条命中与分值拆解；切「引用问答」→ 点「复制回答」→ 按钮旁显示「已复制」。
+3. 点侧栏「知识库文档」→ 在筛选框输入 `docx` → 仅剩 Word 文档且徽标显示「匹配 1 / 共 4 篇」；输入 `zzz` → 出现空态「没有匹配的文档」与「清空筛选」按钮，点击后恢复 4 篇。
+4. 总览「本次实跑记录」底部三个快捷按钮（`data-goto`）分别跳到检索命中 / 引用问答 / 知识库文档。
+5. 深链：`?theme=dark#docs` 同时命中深色皮肤与文档视图。
+
+**截图（`docs/images/rag-ui/`，14 张）**
+
+| 文件 | 内容 |
+| --- | --- |
+| `ragui-01` / `ragui-02` | 总览 · 浅色 / 深色（1440×1030） |
+| `ragui-03` / `ragui-04` | 检索命中 · 浅色 / 深色（1440×1790） |
+| `ragui-05` / `ragui-06` | 引用问答 · 浅色 / 深色（1440×760） |
+| `ragui-07` / `ragui-08` | 知识库文档 · 浅色 / 深色（1440×760） |
+| `ragui-09` / `ragui-10` | 链路与口径 · 浅色 / 深色（1440×920） |
+| `ragui-11` ~ `ragui-14` | 手机 390×844：总览浅色、文档浅色、问答深色、检索深色 |
+
+![RAG 报告总览（浅色）](images/rag-ui/ragui-01-overview-light.png)
+
+![RAG 报告总览（深色）](images/rag-ui/ragui-02-overview-dark.png)
+
+![RAG 报告检索命中（浅色）](images/rag-ui/ragui-03-search-light.png)
+
+![RAG 报告引用问答（深色）](images/rag-ui/ragui-06-answer-dark.png)
+
+![RAG 报告知识库文档（深色）](images/rag-ui/ragui-08-docs-dark.png)
+
+![RAG 报告链路与口径（深色）](images/rag-ui/ragui-10-pipeline-dark.png)
+
+![手机窄屏总览（浅色）](images/rag-ui/ragui-11-mobile-overview-light.png)
+
+![手机窄屏检索命中（深色）](images/rag-ui/ragui-14-mobile-search-dark.png)
+
+**实机验证记录**
+
+- 数据链路：隔离工作区 + 独立 RAG 索引的临时 Hub（`--no-auth`，127.0.0.1:19261），本机 GPU embedding 模型（768 维）与本地模型完成真实入库（4 文档 / 13 分块 / 13 向量）、3 次混合检索（每次 3 条命中）与 1 次引用问答（3 条引用、tokens 331 + 83 = 414）；报告由 `08_rag_report_html.py` 现场生成，未手工改数。
+- 交互走查（Edge CDP，1440×1000 起）：14 项全部通过——初始浅色总览、点击深色与 `localStorage` 持久化、方向键切换、导航切换与 `#hash` / 标题同步、3 问题块 9 命中卡、总览快捷跳转、文档筛选（docx→1 / PDF→1 / zzz→空态 / 清空恢复）、真实鼠标点击复制回答（已复制）、`hashchange`、4 档宽度（1440 / 1100 / 900 / 390）× 5 视图横向溢出为 0、深链 `?theme=dark#docs`、运行期 0 JS 异常与 0 `console.error`。
+- 静态门禁：`ui_audit.py scan report.tokens.css report.css report.js` → 违规裸值 0 处（令牌文件 1 个豁免）；`ui_audit.py contrast --file contrast.json --strict` → 54 组（27 对 × 双皮肤）全部达标。
+- 截图：14 张全部通过视口仿真截取，每张校验 `over=0`、皮肤与视图同 URL 参数一致、`jsErrors=0`。
+- 回归测试：新增 `tests/test_rag_report_ui.py` 15 项通过；全量 `unittest` 268 项中 267 项通过，唯一失败为既有的 `test_vulkan_backend_and_bundled_runtime`（本机同时具备 CUDA，探测返回 `cuda` 而用例预期 `vulkan`），与本改动无关。
+
 ## 7. 已知边界
 
 - 只在 Windows Edge（Chromium）上实测；Chrome、Firefox、Safari 未逐一手测，但未使用 Chromium 专有 CSS。

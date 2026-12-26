@@ -44,7 +44,7 @@ python src/relay_server.py --hub-config z_agenthub.json --port 19100
 | 05 | `python demo/rag/05_rag_eval_demo.py` | 4 组配置的 Hit@1 / Hit@3 / MRR 评测 | 本地 + embedding |
 | 06 | `python demo/rag/06_mcp_rag_tool_demo.py` | 经 MCP 端点调用 4 个 `rag_*` 工具 | Hub 服务在运行 |
 | 07 | `python demo/rag/07_agent_uses_rag_demo.py` | Agent 自主调用 `rag_search` 再作答 | Relay + 工具调用模型 |
-| 08 | `python demo/rag/08_rag_report_html.py` | 生成一页式 HTML 检索/问答报告 | Hub 服务在运行 |
+| 08 | `python demo/rag/08_rag_report_html.py` | 生成 v3 双皮肤 HTML 实跑报告（五视图、筛选、复制、深链） | Hub 服务在运行 |
 
 ### Demo 01 · MarkItDown 文档转 Markdown
 
@@ -89,9 +89,21 @@ python src/relay_server.py --hub-config z_agenthub.json --port 19100
 - 返回的 `tool_trace` 记录了工具调用参数、耗时与观察结果，随后模型基于检索资料作答。
 - 参数：`--relay`、`--model`、`--token`、`--question`。需要支持工具调用的模型。
 
-### Demo 08 · 一页式 HTML 报告
+### Demo 08 · HTML 实跑报告（v3 双皮肤）
 
-- 汇总知识库状态、样例文档清单、3 个检索问题、1 个 RAG 问答与端到端链路，生成可直接用浏览器打开的报告 `.z_agenthub/rag-demo-report.html`。
+- 汇总知识库状态、样例文档清单、3 个检索问题、1 个 RAG 问答与端到端链路，生成可直接用浏览器打开的单文件报告 `.z_agenthub/rag-demo-report.html`；样式与脚本生成时内联，无外部请求。
+- 页面按控制台 v3 设计系统重构，设计文件在 `demo/rag/report_assets/`：
+
+| 文件 | 作用 |
+| --- | --- |
+| `report.html` | 页面骨架：侧栏、顶栏、主题切换、占位符 |
+| `report.tokens.css` | 浅 / 深两套语义令牌，与 `DESIGN.md` 同值 |
+| `report.css` | 组件层：面板、指标条、命中卡、文档卡、链路瓦片 |
+| `report.js` | 主题持久化、视图与 hash、文档筛选、复制回答 |
+
+- 五个视图：总览 / 检索命中 / 引用问答 / 知识库文档 / 链路与口径；侧栏点击或 URL hash（`#search`、`#answer`、`#docs`、`#pipeline`）直达，`?theme=dark` 预选深色皮肤（截图与深链预览用）。
+- 契约：`render(payload)` 只读白名单字段，不渲染令牌、本机绝对路径、内网地址与向量存储目录；模型回答经 `md_lite()` 先转义再渲染 **粗体**、`代码`、列表与代码块。
+- 视觉与交互验收：`ui_audit.py scan` 违规 0 处；`ui_audit.py contrast --strict` 54 组配色通过；Edge DevTools 走查 14 项通过（含 390×844 无横向溢出）；截图见 `docs/images/rag-ui/`；单测 `tests/test_rag_report_ui.py` 15 项。
 - 参数：`--hub`、`--token`、`--out`、`--no-ask`（跳过问答，只展示检索）、`--ask-timeout`。
 
 ## 样例文档

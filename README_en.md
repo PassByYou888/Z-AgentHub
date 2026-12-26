@@ -328,7 +328,7 @@ flowchart LR
 
 The demo suite in `demo/rag/` ships 8 scripts, sample documents, and an evaluation set; it runs fully offline by default and reaches semantic retrieval plus cited answers once a local GPU embedding model and DeepSeek are connected:
 
-![Z-AgentHub RAG report overview](docs/images/rag-overview.jpg)
+![Z-AgentHub RAG report overview (v3 two-skin UI)](docs/images/rag-ui/ragui-01-overview-light.png)
 
 | No. | Demo | What it shows |
 | --- | --- | --- |
@@ -339,7 +339,7 @@ The demo suite in `demo/rag/` ships 8 scripts, sample documents, and an evaluati
 | 05 | `05_rag_eval_demo.py` | Hit@1, Hit@3, MRR evaluation |
 | 06 | `06_mcp_rag_tool_demo.py` | four `rag_*` tools over MCP JSON-RPC |
 | 07 | `07_agent_uses_rag_demo.py` | agent decides to call `rag_search` |
-| 08 | `08_rag_report_html.py` | one-page HTML report generator |
+| 08 | `08_rag_report_html.py` | two-skin v3 HTML report |
 
 ## llama.cpp Runtime Hosting and Parameter System
 

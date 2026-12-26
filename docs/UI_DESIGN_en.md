@@ -92,3 +92,10 @@ Knowledge Weaver search result (light) and the same workbench in dark:
 - Data: tasks, chat, stop, task detail, weaver search and document preview all exercised real `/api/*` endpoints; no fake data or placeholder art.
 - Regression: all 227 `unittest` cases pass.
 - Known limits: only Edge (Chromium) on Windows was tested; no print stylesheet; UI copy is Chinese only.
+
+### RAG live report page (v6, 2026-12-27)
+
+- The offline single-file report from `demo/rag/08_rag_report_html.py` was rebuilt on the v3 design system; design files live in `demo/rag/report_assets/` (`report.html`, `report.tokens.css`, `report.css`, `report.js`) and reuse the same semantic tokens as the console.
+- Five sidebar views: overview (metric strip, retrieval config, run log, six-step pipeline tiles), search hits (top 3 per question with dense / bm25 breakdown and relative relevance bar), cited answer (answer card, citations, copy-answer), knowledge-base documents (metadata cards, live filter, empty state), pipeline and conventions (endpoints, scoring formula, sanitization notes).
+- Flows: sidebar / `data-goto` buttons switch views and sync `#search` / `#answer` / `#docs` / `#pipeline`; light and dark skins persist in `localStorage` (`zah-rag-report-theme`), arrow keys switch the radiogroup; `?theme=dark#docs` deep-links a skin and a view; the document filter shows matched / total counts; copy-answer uses the Clipboard API with an off-screen fallback and inline status feedback.
+- Verification: 14 screenshots under `docs/images/rag-ui/` (desktop 1440 × 5 views × two skins + four 390×844 mobile shots), each `over=0`; 14 CDP interaction checks passed (theme persistence, view/hash sync, filter and empty state, copy answer, 4 widths × 5 views overflow scan, deep link, 0 JS errors); `ui_audit.py scan` reports 0 raw values, `contrast --strict` passes 54 pairs; `tests/test_rag_report_ui.py` adds 15 passing tests (full suite 267 / 268; the unrelated `test_vulkan_backend_and_bundled_runtime` expects `vulkan` on a host that reports `cuda`).
