@@ -1,7 +1,17 @@
 #!/usr/bin/env bash
 # Uninstall Z-AgentHub program files. User data (<data-root>) is kept unless --purge is given.
 set -euo pipefail
-BIN="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+# Re-exec from a temp copy so the install tree can be removed even if the filesystem
+# refuses to delete a directory that holds the running script.
+if [ "${Z_AGENTHUB_UNINSTALL_TMP:-}" != "1" ]; then
+    TMP_SELF="$(mktemp /tmp/z-agenthub-uninstall.XXXXXX)" || exit 1
+    cp -f "${BASH_SOURCE[0]}" "$TMP_SELF" && chmod +x "$TMP_SELF"
+    Z_AGENTHUB_UNINSTALL_BIN="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+    export Z_AGENTHUB_UNINSTALL_BIN
+    Z_AGENTHUB_UNINSTALL_TMP=1 exec bash "$TMP_SELF" "$@"
+fi
+trap 'rm -f "${BASH_SOURCE[0]}" 2>/dev/null || true' EXIT
+BIN="${Z_AGENTHUB_UNINSTALL_BIN:-$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)}""$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 # shellcheck source=/dev/null
 . "$BIN/install.env"
 PURGE=0
@@ -14,7 +24,17 @@ rm -f "${HOME}/.local/share/applications/z-agenthub.desktop" 2>/dev/null || true
 rm -f "${HOME}/Desktop/z-agenthub.desktop" 2>/dev/null || true
 rm -f "${HOME}/.config/systemd/user/z-agenthub.service" 2>/dev/null || true
 command -v systemctl >/dev/null 2>&1 && systemctl --user daemon-reload >/dev/null 2>&1 || true
-rm -rf "$Z_AGENTHUB_PREFIX"
+# Leave the install tree first and retry: a just-stopped Hub can briefly hold files open.
+cd /
+for _ in 1 2 3 4 5; do
+    rm -rf "$Z_AGENTHUB_PREFIX" 2>/dev/null || true
+    [ ! -e "$Z_AGENTHUB_PREFIX" ] && break
+    sleep 1
+done
+if [ -e "$Z_AGENTHUB_PREFIX" ]; then
+    echo "卸载未完全清理：$Z_AGENTHUB_PREFIX（请手动删除）" >&2
+    exit 1
+fi
 echo "已卸载程序文件：$Z_AGENTHUB_PREFIX"
 if [ "$PURGE" -eq 1 ]; then
     rm -rf "$Z_AGENTHUB_DATA_ROOT"

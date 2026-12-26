@@ -56,7 +56,7 @@ copy_tree docs "$PAYLOAD/docs"
 copy_tree assets/branding "$PAYLOAD/assets/branding"
 copy_tree assets/icons "$PAYLOAD/assets/icons"
 copy_tree demo "$PAYLOAD/demo"
-copy_tree installer/linux "$PAYLOAD/installer/linux"
+copy_tree installer/linux "$PAYLOAD/installer"
 cp -f "$REPO/installer/linux/install.sh" "$PAYLOAD/install.sh"
 chmod +x "$PAYLOAD/install.sh"
 for f in "$PAYLOAD/installer/linux/launchers/"*; do chmod +x "$f"; done

@@ -59,11 +59,18 @@ PY
 PIDFILE="$DATA/run/hub.pid"
 
 healthy() {
+    # Auth-enabled installs answer 401 on /api/health: any HTTP status below 500 means the Hub is up.
     "$PY" - "$HOST" "$PORT" <<'PY' >/dev/null 2>&1
-import sys, urllib.request
+import sys, urllib.error, urllib.request
 host, port = sys.argv[1], sys.argv[2]
-with urllib.request.urlopen(f"http://{host}:{port}/api/health", timeout=3) as resp:
-    raise SystemExit(0 if resp.status == 200 else 1)
+url = f"http://{host}:{port}/api/health"
+try:
+    with urllib.request.urlopen(url, timeout=3) as resp:
+        raise SystemExit(0 if resp.status < 500 else 1)
+except urllib.error.HTTPError as exc:
+    raise SystemExit(0 if exc.code < 500 else 1)
+except Exception:
+    raise SystemExit(1)
 PY
 }
 
