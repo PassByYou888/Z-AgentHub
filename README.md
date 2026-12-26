@@ -11,7 +11,7 @@
 
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![Version 1.1.1](https://img.shields.io/badge/version-1.1.1-0b6bcb)
-![Tests 239/239](https://img.shields.io/badge/tests-239%2F239-2e7d32)
+![Tests 199/199](https://img.shields.io/badge/tests-199%2F199-2e7d32)
 ![License MIT](https://img.shields.io/badge/license-MIT-yellow)
 ![MCP Languages 26](https://img.shields.io/badge/MCP%20languages-26-0b6bcb)
 
@@ -28,7 +28,7 @@
 - **统一模型接入**：本地 LM Studio、DeepSeek、OpenAI 以及任意 OpenAI 兼容服务走同一套 Provider 层。
 - **完整应用中枢**：会话持久化、任务编排、子智能体、工作流 DAG、触发器、评测、审计、指标与 HTTP/TUI 控制台齐备。
 - **双协议出口**：对外同时提供 HTTP/OpenAI 兼容 API 与 MCP Server，并新增原生 LingoFuse IPC 服务端。
-- **可验证工程**：239 项测试全部通过，其中 33 项覆盖 RAG 子系统、45 项覆盖 llama.cpp 运行时、40 项覆盖 AI 搜索子系统，包含真实 LingoFuse 原生 IPC 往返测试，不依赖演示型假数据。
+- **可验证工程**：199 项测试全部通过，其中 33 项覆盖 RAG 子系统、45 项覆盖 llama.cpp 运行时，包含真实 LingoFuse 原生 IPC 往返测试，不依赖演示型假数据。
 
 ![Z-AgentHub 成熟度总览](assets/z-agenthub-maturity-v111.svg)
 
@@ -41,7 +41,6 @@
 | 中转站 | 统一入口、路由、重试、统计 | `relay_server.py` | 已落地 |
 | 多模态 | 文本、图片 URL、Base64 图片 | `providers.py` | 已落地 |
 | RAG 信息支持 | MarkItDown 转 MD、切块、混合检索、带引用问答 | `hub_rag.py`、`rag_cli.py` | 已落地 |
-| AI 搜索 | 自研聚合插件、AI 改写、边搜边爬、带引用回答 | `hub_search.py`、`search_cli.py` | 已落地 |
 | 本地 GPU 能力 | 绘画 `/v1/images/generations`、图片判断、状态探活 | `hub_gpu.py`、`relay_server.py` | 已落地 |
 | 应用中枢 | 工具注册、权限、审计、热重载 | `hub_*.py` | 已落地 |
 | 任务编排 | DAG 工作流、子智能体、触发器 | `hub_orchestrator.py` | 已落地 |
@@ -65,7 +64,7 @@
 | 8 | 多轮会话持久化 | 会话 API | 完成 |
 | 9 | 实时事件流、MCP 资源与提示 | SSE/RPC | 完成 |
 
-在九阶段之上，后续增量交付了本地 GPU 能力（绘画 / 图片判断）、RAG 信息支持子系统与 AI 搜索子系统，并配套可独立运行的 Demo 套件。
+在九阶段之上，后续增量交付了本地 GPU 能力（绘画 / 图片判断）与 RAG 信息支持子系统，并配套可独立运行的 Demo 套件。
 
 ## 架构总览
 
@@ -356,55 +355,6 @@ Demo 套件位于 `demo/rag/`（8 个脚本 + 样例文档 + 评测集），默�
 | 07 | `07_agent_uses_rag_demo.py` | Agent 自主调用 `rag_search` |
 | 08 | `08_rag_report_html.py` | 生成一页式 HTML 报告 |
 
-## AI 搜索子系统
-
-在智能体中枢之上内置全自研的 AI 搜索子系统：把必应、360、夸克、百度、DuckDuckGo、GitHub、arXiv、Hacker News、Stack Overflow 与磁力搜索共 11 个自研插件集中到一个引擎，用 AI 改写检索式做多路召回，一边搜一边爬，最后生成带引用的回答。完整设计与接口见 [AI 搜索指南](docs/SEARCH_GUIDE.md)。
-
-```mermaid
-flowchart LR
-    Q["用户需求"] --> RW["AI 改写：规则 / 本地 LLM"]
-    RW --> AGG["多引擎并发召回 + RRF 融合"]
-    AGG --> FETCH["抓取 Top-N 网页并抽取正文"]
-    FETCH --> RANK["分块 · BM25 · 可选向量重排"]
-    RANK --> ANS["带 [n] 引用回答"]
-    SITE["指定站点"] --> DISC["site: + sitemap + 站内链接"]
-    DISC --> FETCH
-```
-
-- **自研插件**：`src/search_plugins/` 只用标准库 `urllib` 与正则解析，按 `web` / `api` / `magnet` 三类注册；单引擎失败只进 `errors`，不影响其他引擎。
-- **查询改写**：规则改写（关键词拆分、同义词、`filetype:`、中英互译）与本地 LLM 改写（同义替换、中性表述、多路互补检索式）双模式，模型不可用时自动退回规则。
-- **一边搜一边爬**：内置抓取器（gzip、编码识别、TLS 回退、SSRF 防护）、正文抽取、段落感知分块与中文 bigram BM25，可选叠加本地 embedding 余弦相似度。
-- **指定站点深搜**：`site:` 运算符 + `sitemap.xml` / `robots.txt` + 首页同域链接三路候选发现，按页预算抓取排序作答。
-- **磁力搜索**：`limetorrents` 结果页加详情页提取 magnet 链接与 infohash，`magnet_meta` 可在可配置镜像里扫描磁力链接。
-- **用户反馈**：记录想找的是信息 / 文档 / 文件与其他、评分与评语，提供按意图、评分、引擎的统计。
-- **多种出口**：Hub `/api/search/*`、中转站 `/v1/search*`、7 个 Agent / MCP 工具（`web_search`、`fetch_page`、`ai_search`、`site_search`、`search_plugins`、`search_history`、`search_feedback`）与命令行 `src/search_cli.py`。
-
-| 接口 | 权限 / 方式 | 用途 |
-| --- | --- | --- |
-| `/api/search/status`、`/api/search/plugins` | viewer · GET | 状态、配置、插件目录、LLM 探活 |
-| `/api/search/run` | viewer · POST | 多引擎聚合搜索 |
-| `/api/search/fetch` | viewer · POST | 抓取单个网页并抽取正文 |
-| `/api/search/feedback` | viewer · GET/POST | 提交反馈与查看统计 |
-| `/api/search/history` | viewer · GET | 最近搜索会话 |
-| `/api/search/ai` | operator · POST | 改写、抓取、排序、带引用回答 |
-| `/api/search/site` | operator · POST | 指定站点深搜 |
-| `/v1/search/status`、`/v1/search` | Relay · GET/POST | 统一搜索出口，`mode=raw/ai/site` |
-
-Demo 套件位于 `demo/search/`（8 个脚本 + 共用助手 + 说明），全部实跑通过：
-
-![Z-AgentHub AI 搜索带引用回答](docs/images/search-ai-answer.jpg)
-
-| 编号 | Demo | 展示内容 |
-| --- | --- | --- |
-| 01 | `01_plugins_catalog.py` | 11 个插件按类型分组与 LLM 探活 |
-| 02 | `02_multi_engine_search.py` | 多引擎并发、去重、RRF、错误隔离 |
-| 03 | `03_query_rewrite.py` | 规则改写 vs 本地 LLM 改写 |
-| 04 | `04_fetch_chunk_rank.py` | 抓取、正文抽取、分块、BM25 排序 |
-| 05 | `05_ai_search_answer.py` | 全链路 AI 搜索与带引用回答 |
-| 06 | `06_site_deep_search.py` | 指定站点深搜 |
-| 07 | `07_magnet_search.py` | 磁力搜索插件 |
-| 08 | `08_hub_search_api_demo.py` | Hub 接口、403 鉴权与 Relay 网关 |
-
 ## llama.cpp 运行时托管与参数体系
 
 Z-AgentHub 内置对 llama.cpp（`llama-server`）的托管：把 282 个启动选项整理成可查询、可校验的参数目录，支持规划先行、生态参数翻译与进程托管，并补齐 OpenAI 扩展参数的请求侧兼容层。
@@ -463,15 +413,14 @@ pmmake pmmake.pms --build --mode=Release
 
 ## 目录结构
 
-- `src/`：35 个 Python 核心模块，含智能体核心、Provider、中转站、应用中枢、RAG 子系统（`hub_rag.py`、`rag_cli.py`）、AI 搜索子系统（`hub_search.py`、`search_cli.py`、`search_plugins/`）与 LingoFuse 服务端。
+- `src/`：33 个 Python 核心模块，含智能体核心、Provider、中转站、应用中枢、RAG 子系统（`hub_rag.py`、`rag_cli.py`）与 LingoFuse 服务端。
 - `src/lingofuse/`：随仓库提供的 LingoFuse Python 运行时绑定与 JSON 修复工具。
 - `src/console_assets/`：Web 控制台静态资源。
 - `desktop/`：Lazarus + FPC 原生桌面控制台源码（Form Designer `.lfm` 与业务 `.pas`）及 `pmmake.pms` 生成的工程文件。
 - `demo/rag/`：8 个 RAG 可复现 Demo、样例文档、评测集与说明文档。
-- `demo/search/`：8 个 AI 搜索可复现 Demo、共用助手 `_common.py` 与说明文档。
-- `tests/`：16 个测试模块，覆盖核心、网关、编排、会话、安全、MCP、RAG、AI 搜索与 LingoFuse IPC。
+- `tests/`：15 个测试模块，覆盖核心、网关、编排、会话、安全、MCP、RAG 与 LingoFuse IPC。
 - `benchmarks/`：可重复的烟雾测试基准输入。
-- `docs/`：架构、LingoFuse 服务端、客户端接入、部署、GPU 能力、RAG 指南、AI 搜索指南与导航文档。
+- `docs/`：架构、LingoFuse 服务端、客户端接入、部署、GPU 能力、RAG 指南与导航文档。
 - `assets/`：项目 Banner、成熟度总览图与 26 语言 MCP 工具提供者覆盖图。
 - `LICENSES/`：许可正文与第三方许可说明。
 
@@ -484,15 +433,13 @@ pmmake pmmake.pms --build --mode=Release
 - [原生桌面控制台](docs/DESKTOP_GUI.md)
 - [本地 GPU 能力（绘画 / 图片判断）](docs/GPU_CAPABILITIES.md)
 - [RAG 信息支持系统指南](docs/RAG_GUIDE.md)
-- [AI 搜索子系统指南](docs/SEARCH_GUIDE.md)
 - [文档总目录](docs/README.md)
 - [English README](README_en.md)
 
 ## 验证与实测
 
-- 单元与集成测试：`python -X utf8 -m unittest discover -s tests`，共 239 项，其中 `tests/test_hub_llama.py` 45 项、`tests/test_hub_rag.py` 33 项覆盖切块、混合评分、降级、去重、工具、Hub API 鉴权、中转站与跨实例刷新；`tests/test_hub_search.py` 40 项离线覆盖插件解析、多引擎去重与 RRF、改写、抓取排序、SSRF 防护、站点深搜与接口鉴权。
+- 单元与集成测试：`python -X utf8 -m unittest discover -s tests`，共 199 项，其中 `tests/test_hub_llama.py` 45 项、`tests/test_hub_rag.py` 33 项覆盖切块、混合评分、降级、去重、工具、Hub API 鉴权、中转站与跨实例刷新。
 - RAG 实测：本机 GPU embedding 模型（768 维）完成入库与混合检索，评测集 Hit@1 达 1.000；本地模型与 DeepSeek 均完成带引用问答，DeepSeek 经中转站自主调用 `rag_search` 工具后作答；详见 [RAG 指南](docs/RAG_GUIDE.md)。
-- AI 搜索实测：必应、360、夸克、LimeTorrents 与 4 个 API 源直接可达；本地模型完成 AI 改写、向量重排与带引用回答；站点深搜在 Python 官方文档抓到 6 页出 5 条命中；Hub `/api/search/*` 与 Relay `/v1/search*` 全部实跑通过；详见 [AI 搜索指南](docs/SEARCH_GUIDE.md)。
 - LingoFuse 原生 IPC：`tests/test_hub_lf_server.py` 通过真实 LingoFuse IPC 验证服务信息、健康检查、能力清单、会话 CRUD、通用 call 与错误信封。
 - 配置与 manifest：`hub_contracts.py` 与 `hub_config.py` 已声明 `lingofuse_server` 段与 `lingofuse-server` 接口。
 - 模型说明：仓库不携带模型权重与 API Key；真实模型效果取决于所接入的本地或远程 Provider。
@@ -507,7 +454,6 @@ pmmake pmmake.pms --build --mode=Release
 - 生产环境必须启用鉴权、令牌轮换和反向代理 TLS；`--no-auth` 仅用于本机可信网络调试。
 - 评测报告与质量门用于回归比较，不构成任何业务效果或投资收益承诺。
 - RAG 的检索与回答质量取决于所接 embedding 与对话模型；未安装 MarkItDown 时 Office / PDF 只能回退为纯文本提取；远程向量或对话服务会收到命中的分块文本，请按数据敏感级别选择后端。
-- AI 搜索依赖各搜索引擎结果页结构，页面改版会导致对应插件报错或条数下降；百度无 Cookie 常触发安全验证；默认拒绝抓取回环与内网地址（`allow_private_net` 仅用于本地测试）；请遵守目标站点 `robots.txt` 与使用条款，不要高频抓取。
 
 ## 授权与法律风险自评清单（使用前必读）
 
@@ -537,16 +483,15 @@ pmmake pmmake.pms --build --mode=Release
 - Python 智能体运行时：主循环、工具、记忆、计划、检查点、多模态、Provider 网关与中转站。
 - 应用中枢：注册表、权限、审计、编排、会话、触发器、评测、HTTP/TUI 控制台与 MCP Server。
 - RAG 信息支持：MarkItDown 文档转 Markdown、标题感知切块、BM25 + 向量混合检索、带引用问答与 4 个 Agent 工具。
-- AI 搜索：11 个自研插件（必应、360、夸克、百度、DuckDuckGo、GitHub、arXiv、HN、Stack Overflow、磁力）、AI 查询改写、边搜边爬、带引用回答、站点深搜、用户反馈与 7 个 Agent 工具。
 - LingoFuse 服务端：原生 IPC 适配器、稳定 API 面与多语言客户端接入协议。
 - 多语言 MCP 工具提供者：LingoFuse-Tools `pascal_c_to_mcp` 覆盖 26 种目标语言，经 Beacon `ipc:agent` 接入。
 - 生态边界：客户端工程与语言运行时独立维护，中心协议保持向后扩展空间。
 
 ### 代码量统计
 
-- 核心源码：35 个顶层 Python 文件约 26,724 行（另含 `src/search_plugins/` 4 个文件 1,029 行）。
-- 测试代码：16 个 Python 文件，约 9,017 行。
-- Demo 套件：`demo/rag/` 9 个 Python 文件约 1,262 行；`demo/search/` 9 个 Python 文件 763 行。
+- 核心源码：33 个顶层 Python 文件约 22,338 行。
+- 测试代码：15 个 Python 文件，约 7,167 行。
+- Demo 套件：`demo/rag/` 9 个 Python 文件约 1,262 行。
 - LingoFuse Python 绑定：37 个文件，约 649 KB，其中 Python 约 16,701 行。
 - 文档与图示：中英文 README、专题与索引文档、Mermaid 图示、SVG 图与 JPG 截图。
 

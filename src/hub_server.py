@@ -25,7 +25,6 @@ try:
     from hub_gpu import GpuError
     from hub_llama import handle_llama_api, manager_from_hub_config
     from hub_rag import RagError
-    from hub_search import SearchError, SearchRequestError
     from hub_eval import (
         EvalError,
         build_compat_matrix,
@@ -45,7 +44,6 @@ except ImportError:  # pragma: no cover - package import fallback
     from .hub_gpu import GpuError  # type: ignore
     from .hub_llama import handle_llama_api, manager_from_hub_config  # type: ignore
     from .hub_rag import RagError  # type: ignore
-    from .hub_search import SearchError, SearchRequestError  # type: ignore
     from .hub_eval import (  # type: ignore
         EvalError,
         build_compat_matrix,
@@ -67,26 +65,6 @@ STREAM_TERMINAL_STATUSES = ("succeeded", "failed", "cancelled")
 
 class HubServerError(RuntimeError):
     """Raised for server startup or request handling errors."""
-
-
-def _runtime_search_chat_fn(runtime: Any) -> Any:
-    """Adapt the hub agent's configured model as a chat callable for AI search."""
-    agent = runtime.build_agent()
-    model = agent.resolve_model()
-
-    def chat(messages: List[Dict[str, str]], *, temperature: float = 0.2, max_tokens: int = 700) -> str:
-        response = agent.client.chat_completion(
-            model, messages, temperature=temperature, max_tokens=max_tokens
-        )
-        message = response.get("message") or {}
-        answer = message.get("content")
-        if isinstance(answer, list):
-            answer = "".join(
-                str(part.get("text") or "") for part in answer if isinstance(part, dict)
-            )
-        return str(answer or "").strip()
-
-    return chat
 
 
 class HubServerApp:
@@ -196,7 +174,6 @@ class HubServerApp:
             EvalError,
             ChatSessionError,
             RagError,
-            SearchError,
         ) as exc:
             message = str(exc)
             status = 404 if ("不存在" in message or "未知工作流" in message) else 400
@@ -496,139 +473,6 @@ class HubServerApp:
             if rag is None:
                 raise HubServerError("RAG 能力未启用（配置段 rag）")
             return 200, rag.delete_document(parts[2])
-        # ------------------------------------------------------------ AI Search (/api/search/*)
-        if method == "GET" and parts == ["search", "status"]:
-            HubAuthManager.require(principal, "viewer")
-            search_engine = getattr(runtime, "search_engine", None)
-            if search_engine is None:
-                return 200, {"ok": False, "enabled": False, "error": "AI 搜索能力未启用（配置段 search）"}
-            raw_probe = (query.get("probe") or ["1"])[0].strip().lower()
-            return 200, search_engine.status(probe=raw_probe not in ("0", "false", "off", "no"))
-        if method == "GET" and parts == ["search", "plugins"]:
-            HubAuthManager.require(principal, "viewer")
-            search_engine = getattr(runtime, "search_engine", None)
-            if search_engine is None:
-                return 200, {"ok": False, "enabled": False, "error": "AI 搜索能力未启用（配置段 search）"}
-            return 200, {
-                "ok": True,
-                "plugins": search_engine.list_plugins(),
-                "default_engines": list(search_engine.config.default_engines),
-            }
-        if method == "POST" and parts == ["search", "run"]:
-            HubAuthManager.require(principal, "viewer")
-            search_engine = getattr(runtime, "search_engine", None)
-            if search_engine is None:
-                raise HubServerError("AI 搜索能力未启用（配置段 search）")
-            payload = self._json_body(body)
-            query_text = str(payload.get("query") or payload.get("q") or "").strip()
-            if not query_text:
-                raise HubServerError("query 不能为空")
-            return 200, search_engine.search(
-                query_text,
-                engines=payload.get("engines") if isinstance(payload.get("engines"), list) else None,
-                kinds=payload.get("kinds") if isinstance(payload.get("kinds"), list) else None,
-                limit=payload.get("limit"),
-                rewrite=str(payload.get("rewrite") or "off"),
-                intent=str(payload.get("intent") or ""),
-            )
-        if method == "POST" and parts == ["search", "ai"]:
-            HubAuthManager.require(principal, "operator")
-            search_engine = getattr(runtime, "search_engine", None)
-            if search_engine is None:
-                raise HubServerError("AI 搜索能力未启用（配置段 search）")
-            payload = self._json_body(body)
-            query_text = str(payload.get("query") or payload.get("q") or "").strip()
-            site = str(payload.get("site") or "").strip()
-            if not query_text and not site:
-                raise HubServerError("query 不能为空")
-            chat_fn = None
-            if payload.get("answer") is not False:
-                chat_fn = _runtime_search_chat_fn(runtime)
-            try:
-                return 200, search_engine.ai_search(
-                    query_text,
-                    engines=payload.get("engines") if isinstance(payload.get("engines"), list) else None,
-                    kinds=payload.get("kinds") if isinstance(payload.get("kinds"), list) else None,
-                    rewrite=str(payload.get("rewrite") or "ai"),
-                    limit=payload.get("limit"),
-                    fetch_top=payload.get("fetch_top"),
-                    top_k=payload.get("top_k") or 8,
-                    site=site,
-                    answer=payload.get("answer") if isinstance(payload.get("answer"), bool) else None,
-                    intent=str(payload.get("intent") or ""),
-                    max_tokens=payload.get("max_tokens"),
-                    chat_fn=chat_fn,
-                )
-            except SearchError as exc:
-                raise HubServerError(f"AI 搜索失败：{exc}") from exc
-        if method == "POST" and parts == ["search", "site"]:
-            HubAuthManager.require(principal, "operator")
-            search_engine = getattr(runtime, "search_engine", None)
-            if search_engine is None:
-                raise HubServerError("AI 搜索能力未启用（配置段 search）")
-            payload = self._json_body(body)
-            site = str(payload.get("site") or payload.get("url") or "").strip()
-            if not site:
-                raise HubServerError("site 不能为空")
-            chat_fn = None
-            if payload.get("answer") is not False:
-                chat_fn = _runtime_search_chat_fn(runtime)
-            try:
-                return 200, search_engine.site_search(
-                    site,
-                    str(payload.get("query") or payload.get("q") or "").strip(),
-                    engines=payload.get("engines") if isinstance(payload.get("engines"), list) else None,
-                    max_pages=payload.get("max_pages"),
-                    depth=int(payload.get("depth") or 1),
-                    top_k=payload.get("top_k") or 8,
-                    answer=payload.get("answer") if isinstance(payload.get("answer"), bool) else None,
-                    max_tokens=payload.get("max_tokens"),
-                    chat_fn=chat_fn,
-                )
-            except SearchError as exc:
-                raise HubServerError(f"站内搜索失败：{exc}") from exc
-        if method == "POST" and parts == ["search", "fetch"]:
-            HubAuthManager.require(principal, "viewer")
-            search_engine = getattr(runtime, "search_engine", None)
-            if search_engine is None:
-                raise HubServerError("AI 搜索能力未启用（配置段 search）")
-            payload = self._json_body(body)
-            target = str(payload.get("url") or "").strip()
-            if not target:
-                raise HubServerError("url 不能为空")
-            return 200, search_engine.fetch_page(target, max_chars=payload.get("max_chars"))
-        if method == "POST" and parts == ["search", "feedback"]:
-            HubAuthManager.require(principal, "viewer")
-            search_engine = getattr(runtime, "search_engine", None)
-            if search_engine is None:
-                raise HubServerError("AI 搜索能力未启用（配置段 search）")
-            payload = self._json_body(body)
-            return 200, search_engine.feedback(
-                str(payload.get("query") or payload.get("q") or ""),
-                intent=str(payload.get("intent") or "info"),
-                rating=payload.get("rating") or 0,
-                comment=str(payload.get("comment") or ""),
-                result_url=str(payload.get("result_url") or ""),
-                engine=str(payload.get("engine") or ""),
-                source=str(payload.get("source") or principal.user),
-            )
-        if method == "GET" and parts == ["search", "feedback"]:
-            HubAuthManager.require(principal, "viewer")
-            search_engine = getattr(runtime, "search_engine", None)
-            if search_engine is None:
-                return 200, {"ok": False, "enabled": False, "error": "AI 搜索能力未启用（配置段 search）"}
-            return 200, {"ok": True, **search_engine.feedback_stats()}
-        if method == "GET" and parts == ["search", "history"]:
-            HubAuthManager.require(principal, "viewer")
-            search_engine = getattr(runtime, "search_engine", None)
-            if search_engine is None:
-                return 200, {"ok": False, "enabled": False, "error": "AI 搜索能力未启用（配置段 search）"}
-            raw_limit = (query.get("limit") or ["20"])[0]
-            try:
-                limit_value = int(raw_limit)
-            except (TypeError, ValueError):
-                limit_value = 20
-            return 200, search_engine.history(limit=limit_value)
         if method == "GET" and parts == ["manifest"]:
             return 200, runtime.manifest()
         if method == "GET" and parts == ["tools"]:

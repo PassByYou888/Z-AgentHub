@@ -24,7 +24,6 @@ from hub_context import HubContext
 from hub_execution import build_isolated_env
 from hub_gpu import GpuBridge, gpu_bridge_from_hub_config, register_gpu_tools
 from hub_rag import RagIndex, rag_index_from_hub_config, register_rag_tools
-from hub_search import SearchEngine, register_search_tools, search_engine_from_hub_config
 from hub_mcp import add_http_mcp_tools, add_stdio_mcp_tools
 from hub_orchestrator import OrchestrationError, Orchestrator
 from hub_policy import PermissionPolicy
@@ -68,8 +67,6 @@ class HubRuntime:
         self.gpu_tool_info: Optional[Dict[str, Any]] = None
         self.rag_index: Optional[RagIndex] = rag_index_from_hub_config(config)
         self.rag_tool_info: Optional[Dict[str, Any]] = None
-        self.search_engine: Optional[SearchEngine] = search_engine_from_hub_config(config)
-        self.search_tool_info: Optional[Dict[str, Any]] = None
         self.agent: Optional[LocalAgent] = None
         self.registry = registry if registry is not None else self._build_registry()
         self.orchestrator: Optional[Orchestrator] = None
@@ -158,10 +155,6 @@ class HubRuntime:
         if self.rag_index is not None:
             self.rag_tool_info = register_rag_tools(
                 registry, self.rag_index, workspace=self.config.workspace
-            )
-        if self.search_engine is not None:
-            self.search_tool_info = register_search_tools(
-                registry, self.search_engine, workspace=self.config.workspace
             )
 
         if self.config.lingofuse_enabled():
@@ -510,21 +503,6 @@ class HubRuntime:
                 "embedding_model": self.rag_index.config.embed_model,
                 "embed_backend": self.rag_index.embedder.base_url,
             })
-        if self.search_engine is not None:
-            search_registered = list((self.search_tool_info or {}).get("registered") or [])
-            connectors.append({
-                "id": "search",
-                "kind": "search-local",
-                "language": "python",
-                "enabled": True,
-                "status": "configured",
-                "ok": True,
-                "connected": True,
-                "registered": search_registered,
-                "plugins": len(self.search_engine.plugins),
-                "default_engines": list(self.search_engine.config.default_engines),
-                "store_dir": self.search_engine.config.store_dir,
-            })
         return {
             "ok": failures == 0,
             "connectors": connectors,
@@ -611,8 +589,6 @@ class HubRuntime:
         self.registry = new_runtime.registry
         self.mcp_infos = new_runtime.mcp_infos
         self.lingofuse_info = new_runtime.lingofuse_info
-        self.search_engine = new_runtime.search_engine
-        self.search_tool_info = new_runtime.search_tool_info
         self.orchestrator = new_runtime.orchestrator
         self.triggers = new_runtime.triggers
         self.agent = None

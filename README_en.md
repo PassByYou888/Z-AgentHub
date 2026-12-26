@@ -8,7 +8,7 @@ Z-AgentHub is a mature, directly runnable Python agent runtime delivered through
 
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![Version 1.1.1](https://img.shields.io/badge/version-1.1.1-0b6bcb)
-![Tests 239/239](https://img.shields.io/badge/tests-239%2F239-2e7d32)
+![Tests 199/199](https://img.shields.io/badge/tests-199%2F199-2e7d32)
 ![License MIT](https://img.shields.io/badge/license-MIT-yellow)
 ![MCP Languages 26](https://img.shields.io/badge/MCP%20languages-26-0b6bcb)
 
@@ -25,7 +25,7 @@ Z-AgentHub is a mature, directly runnable Python agent runtime delivered through
 - **Unified providers**: LM Studio, DeepSeek, OpenAI, and any OpenAI-compatible endpoint share one provider layer.
 - **Full application hub**: sessions, orchestration, sub-agents, workflows, triggers, evaluation, audit, metrics, HTTP API, TUI, and Web console.
 - **Two protocol exits**: HTTP/OpenAI-compatible API and MCP Server, plus the new native LingoFuse IPC server.
-- **Verified engineering**: 239 tests pass, including 45 llama.cpp runtime tests, 33 RAG tests, 40 AI Search tests and a real LingoFuse IPC round trip.
+- **Verified engineering**: 199 tests pass, including 45 llama.cpp runtime tests, 33 RAG tests and a real LingoFuse IPC round trip.
 
 ![Z-AgentHub maturity overview](assets/z-agenthub-maturity-v111.svg)
 
@@ -38,7 +38,6 @@ Z-AgentHub is a mature, directly runnable Python agent runtime delivered through
 | Relay | Unified entry, routing, retries, stats | `relay_server.py` | Done |
 | Multimodal | Text, image URL, Base64 image | `providers.py` | Done |
 | RAG support | MarkItDown, chunking, hybrid search, cited QA | `hub_rag.py`, `rag_cli.py` | Done |
-| AI Search | 11 plugins, AI rewrite, crawl, cited answers | `hub_search.py`, `search_cli.py` | Done |
 | Hub control | Tool registry, permission, audit, reload | `hub_*.py` | Done |
 | Orchestration | DAG workflow, sub-agents, triggers | `hub_orchestrator.py` | Done |
 | Sessions/events | Persistent sessions, SSE, task events | `hub_sessions.py` | Done |
@@ -342,55 +341,6 @@ The demo suite in `demo/rag/` ships 8 scripts, sample documents, and an evaluati
 | 07 | `07_agent_uses_rag_demo.py` | agent decides to call `rag_search` |
 | 08 | `08_rag_report_html.py` | one-page HTML report generator |
 
-## AI Search Subsystem
-
-A fully self-developed AI Search subsystem sits on top of the agent hub: 11 self-built plugins (Bing, 360, Quark, Baidu, DuckDuckGo, GitHub, arXiv, Hacker News, Stack Overflow, LimeTorrents magnet search and a generic magnet mirror scanner) run through one engine, AI query rewriting drives multi-recall, top hits are crawled while searching, and the final answer carries citations. Full design and API reference: [AI Search guide](docs/SEARCH_GUIDE_en.md).
-
-```mermaid
-flowchart LR
-    Q["User request"] --> RW["Rewrite: rule / local LLM"]
-    RW --> AGG["Parallel recall + RRF fusion"]
-    AGG --> FETCH["Fetch top-N pages and extract text"]
-    FETCH --> RANK["Chunk · BM25 · optional dense rerank"]
-    RANK --> ANS["Cited answer with [n]"]
-    SITE["Target site"] --> DISC["site: + sitemap + site links"]
-    DISC --> FETCH
-```
-
-- **Self-built plugins**: `src/search_plugins/` uses only stdlib `urllib` and regex parsing, registered by kind (`web` / `api` / `magnet`); one failing engine only lands in `errors`.
-- **Query rewriting**: rule mode (keyword split, synonyms, `filetype:`, bilingual gloss) and local-LLM mode (synonyms, neutral phrasing, complementary phrasings); a dead model falls back to rules.
-- **Search and crawl**: fetcher with gzip, charset detection, TLS fallback and SSRF guard; readable-text extraction; paragraph-aware chunking; CJK bigram + English BM25 optionally blended with local embedding cosine similarity.
-- **Site-scoped deep search**: `site:` operator + `sitemap.xml` / `robots.txt` + homepage same-domain links, then budgeted crawling, ranking and a cited answer.
-- **Magnet search**: `limetorrents` parses result rows and detail pages for magnet links and infohashes; `magnet_meta` scans configurable mirrors.
-- **Feedback**: records whether users look for info / doc / file / other, rating and comment, with per-intent, per-rating and per-engine statistics.
-- **Many exits**: Hub `/api/search/*`, relay `/v1/search*`, seven Agent / MCP tools (`web_search`, `fetch_page`, `ai_search`, `site_search`, `search_plugins`, `search_history`, `search_feedback`) and `src/search_cli.py`.
-
-| Endpoint | Role / method | Purpose |
-| --- | --- | --- |
-| `/api/search/status`, `/api/search/plugins` | viewer · GET | status, config, plugins, LLM probe |
-| `/api/search/run` | viewer · POST | aggregated multi-engine search |
-| `/api/search/fetch` | viewer · POST | fetch one page and extract text |
-| `/api/search/feedback` | viewer · GET/POST | submit feedback, view statistics |
-| `/api/search/history` | viewer · GET | recent search sessions |
-| `/api/search/ai` | operator · POST | rewrite, crawl, rank, cited answer |
-| `/api/search/site` | operator · POST | site-scoped deep search |
-| `/v1/search/status`, `/v1/search` | relay · GET/POST | unified exit, `mode=raw/ai/site` |
-
-The demo suite in `demo/search/` (8 scripts + shared helper + README) has been run end to end:
-
-![Z-AgentHub AI search cited answer](docs/images/search-ai-answer.jpg)
-
-| No. | Demo | What it shows |
-| --- | --- | --- |
-| 01 | `01_plugins_catalog.py` | 11 plugins by kind and LLM probe |
-| 02 | `02_multi_engine_search.py` | parallel engines, dedupe, RRF, error isolation |
-| 03 | `03_query_rewrite.py` | rule rewrite vs local-LLM rewrite |
-| 04 | `04_fetch_chunk_rank.py` | fetch, extract, chunk, BM25 ranking |
-| 05 | `05_ai_search_answer.py` | full AI search with cited answer |
-| 06 | `06_site_deep_search.py` | site-scoped deep search |
-| 07 | `07_magnet_search.py` | magnet search plugins |
-| 08 | `08_hub_search_api_demo.py` | Hub routes, 403 role check, relay gateway |
-
 ## llama.cpp Runtime Hosting and Parameter System
 
 Z-AgentHub hosts llama.cpp (`llama-server`) natively: 282 startup options are normalized into a queryable, validated catalog; every launch goes through planning, ecosystem translation and a managed process; and OpenAI-extension request fields are rewritten by a request-side compatibility layer.
@@ -449,15 +399,14 @@ See [Native Desktop Console](docs/DESKTOP_GUI_en.md) for click paths, configurat
 
 ## Repository Layout
 
-- `src/`: 35 top-level Python core modules for the agent, providers, relay, hub, RAG (`hub_rag.py`, `rag_cli.py`), AI Search (`hub_search.py`, `search_cli.py`, `search_plugins/`), and LingoFuse server.
+- `src/`: 33 top-level Python core modules for the agent, providers, relay, hub, RAG (`hub_rag.py`, `rag_cli.py`), and LingoFuse server.
 - `src/lingofuse/`: bundled LingoFuse Python runtime bindings and JSON repair utility.
 - `src/console_assets/`: Web console static assets.
 - `desktop/`: native Lazarus + FPC desktop console sources (Form Designer `.lfm` plus `.pas` logic) and the `pmmake.pms`-generated project file.
 - `demo/rag/`: 8 reproducible RAG demos, sample documents, evaluation set, and README.
-- `demo/search/`: 8 reproducible AI Search demos, shared helper `_common.py`, and README.
-- `tests/`: 16 test modules covering core, gateway, orchestration, sessions, security, MCP, RAG, AI Search, and LF IPC.
+- `tests/`: 15 test modules covering core, gateway, orchestration, sessions, security, MCP, RAG, and LF IPC.
 - `benchmarks/`: repeatable smoke benchmark inputs.
-- `docs/`: architecture, LingoFuse server, client integration, deployment, GPU, RAG guide, AI Search guide, and navigation docs.
+- `docs/`: architecture, LingoFuse server, client integration, deployment, GPU, RAG guide, and navigation docs.
 - `assets/`: project banner, maturity snapshot, and 26-language MCP provider coverage diagram.
 - `LICENSES/`: license texts and third-party notices.
 
@@ -469,15 +418,13 @@ See [Native Desktop Console](docs/DESKTOP_GUI_en.md) for click paths, configurat
 - [Deployment and Security](docs/DEPLOYMENT_en.md)
 - [Native Desktop Console](docs/DESKTOP_GUI_en.md)
 - [RAG Information Support Guide](docs/RAG_GUIDE_en.md)
-- [AI Search Subsystem Guide](docs/SEARCH_GUIDE_en.md)
 - [Documentation Index](docs/README.md)
 - [Chinese README](README.md)
 
 ## Verification and Evidence
 
-- Unit and integration tests: `python -X utf8 -m unittest discover -s tests`, 239 tests, including 45 llama.cpp runtime tests in `tests/test_hub_llama.py`, 33 RAG tests in `tests/test_hub_rag.py` and 40 offline AI Search tests in `tests/test_hub_search.py` (plugin parsers, multi-engine dedupe and RRF, rewriting, crawl and ranking, SSRF guard, site deep search, API roles).
+- Unit and integration tests: `python -X utf8 -m unittest discover -s tests`, 199 tests, including 45 llama.cpp runtime tests in `tests/test_hub_llama.py` and 33 RAG tests in `tests/test_hub_rag.py`.
 - RAG field run: a local GPU embedding model (768 dimensions) completed ingestion and hybrid retrieval with Hit@1 = 1.000 on the evaluation set; both the local model and DeepSeek produced cited answers, and DeepSeek autonomously called `rag_search` through the relay; see the [RAG guide](docs/RAG_GUIDE_en.md).
-- AI Search field run: Bing, 360, Quark, LimeTorrents and four API sources answered live; the local model produced AI rewrites, dense reranking and cited answers; site deep search crawled 6 Python documentation pages and returned 5 hits; Hub `/api/search/*` and relay `/v1/search*` were exercised end to end; see the [AI Search guide](docs/SEARCH_GUIDE_en.md).
 - Native LingoFuse IPC: `tests/test_hub_lf_server.py` verifies service info, health, manifest, session CRUD, generic call, and error envelope.
 - Manifest contract: `hub_contracts.py` and `hub_config.py` declare the `lingofuse_server` section and the `lingofuse-server` interface.
 - Model note: no model weights or API keys are bundled; real quality depends on the configured local or remote provider.
@@ -492,7 +439,6 @@ See [Native Desktop Console](docs/DESKTOP_GUI_en.md) for click paths, configurat
 - Production deployments must enable authentication, token rotation, and TLS reverse proxying; `--no-auth` is for trusted local debugging only.
 - Evaluation reports and quality gates compare regressions; they make no business outcome or investment promise.
 - RAG retrieval and answer quality depend on the connected embedding and chat models; without MarkItDown, Office and PDF files fall back to plain-text extraction; remote embedding or chat services receive retrieved chunk text, so choose backends by data sensitivity.
-- AI Search depends on search-engine result page layouts; layout changes surface as plugin errors or fewer hits; Baidu without cookies often hits a verification wall; loopback and private addresses are refused by default (`allow_private_net` is for local tests only); respect target sites' `robots.txt` and terms and do not scrape at high frequency.
 
 ## License and Legal Risk Self-Assessment (Read Before Use)
 
@@ -522,16 +468,15 @@ See [Native Desktop Console](docs/DESKTOP_GUI_en.md) for click paths, configurat
 - Python agent runtime: loop, tools, memory, plan, checkpoints, multimodal input, provider gateway, and relay.
 - Application hub: registry, permissions, audit, orchestration, sessions, triggers, evaluation, HTTP/TUI console, and MCP server.
 - RAG support: MarkItDown document conversion, heading-aware chunking, BM25 + dense hybrid retrieval, cited answers, and 4 agent tools.
-- AI Search: 11 self-built plugins (Bing, 360, Quark, Baidu, DuckDuckGo, GitHub, arXiv, HN, Stack Overflow, magnets), AI query rewriting, search-plus-crawl, cited answers, site deep search, feedback, and 7 agent tools.
 - LingoFuse server: native IPC adapter, stable API surface, and multilingual client protocol.
 - Multilingual MCP tool providers: LingoFuse-Tools `pascal_c_to_mcp` covers 26 target languages and registers through Beacon `ipc:agent`.
 - Ecosystem boundary: client projects and language runtimes remain independent for future extension.
 
 ### Code Size
 
-- Core source: 35 top-level Python files, about 26,724 lines (plus 4 files / 1,029 lines in `src/search_plugins/`).
-- Tests: 16 Python files, about 9,017 lines.
-- Demo suites: `demo/rag/` 9 Python files about 1,262 lines; `demo/search/` 9 Python files, 763 lines.
+- Core source: 33 top-level Python files, about 22,338 lines.
+- Tests: 15 Python files, about 7,167 lines.
+- Demo suites: `demo/rag/` 9 Python files about 1,262 lines.
 - LingoFuse Python bindings: 37 files, about 649 KB, with about 16,701 Python lines.
 - Documentation and diagrams: bilingual README, topic and index docs, Mermaid diagrams, SVG diagrams, and JPG screenshots.
 

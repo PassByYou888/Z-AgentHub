@@ -20,18 +20,25 @@ project ZAgentHubDesktop begin
   intdir      = 'build\zAgentHubDesktop';
   requires    = 'FCL';
 end
+-AgentHub project map.
+// Regenerate with: pmmake pmmake.pms
+// Clean build with: pmmake pmmake.pms --build --mode=Release
 
-project ZSearchStudio begin
+defaults begin
+  unitpath    = 'desktop';
+  optimize    = 2;
+  debuginfo   = off;
+  modes       = Debug, Release;
+  defaultmode = Release;
+  platforms   = win64;
+end
+
+project ZAgentHubDesktop begin
   kind        = lcl;
   apptype     = gui;
-  source      = 'searchtool\src\zsearch.lpr';
-  unit        = 'searchtool\src\zsearch.main.pas', 'searchtool\src\zsearch.settingsform.pas',
-                'searchtool\src\zsearch.pipeline.pas', 'searchtool\src\zsearch.engines.pas',
-                'searchtool\src\zsearch.llm.pas', 'searchtool\src\zsearch.filter.pas',
-                'searchtool\src\zsearch.http.pas', 'searchtool\src\zsearch.text.pas',
-                'searchtool\src\zsearch.types.pas', 'searchtool\src\zsearch.theme.pas';
-  unitpath    = 'searchtool\src';
+  source      = 'desktop\ZAgentHub.Desktop.lpr';
+  unit        = 'desktop\ZAgentHub.Desktop.Main.pas', 'desktop\ZAgentHub.Desktop.Core.pas';
   output      = 'bin';
-  intdir      = 'build\zSearchStudio';
+  intdir      = 'build\zAgentHubDesktop';
   requires    = 'FCL';
 end

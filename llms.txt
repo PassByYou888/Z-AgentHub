@@ -12,7 +12,7 @@
 - License: MIT
 - GitHub: https://github.com/PassByYou888/Z-AgentHub
 - Gitee: https://gitee.com/passbyyou888/Z-AgentHub
-- Maturity: nine implementation stages completed; 239 tests pass; native LingoFuse IPC tested; RAG subsystem and demo suite verified on a real local GPU embedding model and DeepSeek; AI Search subsystem with 11 self-built plugins and 8 demos verified live
+- Maturity: nine implementation stages completed; 199 tests pass; native LingoFuse IPC tested; RAG subsystem and demo suite verified on a real local GPU embedding model and DeepSeek
 - MCP provider coverage: 26 target languages via LingoFuse-Tools pascal_c_to_mcp (GitHub main snapshot verified 2026-12-23)
 - Boundary: this repository is the Python hub and LingoFuse server; concrete Pascal, C++, and C# client projects are separate; LingoFuse-Tools MCP generator source is also separate
 
@@ -23,11 +23,10 @@
 - Multimodal: text, image URL, and Base64 image input across local and remote providers.
 - Application hub: tool registry, permissions, audit, hot reload, orchestration, sub-agents, triggers, sessions, SSE events, evaluation, and metrics.
 - RAG information support: MarkItDown (MIT, Microsoft) converts Word, PDF, HTML, Excel, PowerPoint, and Markdown to Markdown; heading-aware overlapping chunks; BM25 + dense hybrid retrieval with `alpha` (default 0.65); local file-backed store under `.z_agenthub/rag`; cited answers via `/api/rag/ask`; automatic BM25 fallback when embeddings are unavailable.
-- AI Search: 11 self-built stdlib-only plugins in `src/search_plugins/` (Bing, 360, Quark, Baidu, DuckDuckGo, GitHub, arXiv, Hacker News, Stack Overflow, LimeTorrents, magnet mirror scanner); AI query rewriting (rule or local LLM); parallel multi-engine recall with URL dedupe and RRF; fetch plus text extraction, chunking, BM25 and optional embedding rerank; cited answers via `ai_search`; site-scoped deep search via `site:` + sitemap + on-site links; user feedback log.
 - llama.cpp runtime: full 282-option catalog (`src/llama_options.py`), planner with presets/merge priority/exclusion checks/VRAM estimation (`src/hub_llama.py`), ecosystem translation for LM Studio, Ollama, llama-cpp-python and vLLM, managed `llama-server` process with state file and watchdog, `/api/llama/*` API and `src/llama_cli.py`, and request-side OpenAI extension compatibility (`src/llama_request_params.py`).
 - Protocol exits: HTTP/OpenAI-compatible API, MCP Server, and native LingoFuse IPC server.
 - 26-language MCP tool provider ecosystem: LingoFuse-Tools pascal_c_to_mcp emits providers for 26 target languages, registering tools through Beacon ipc:agent.
-- Verified: 239 tests pass, including 45 llama.cpp runtime tests, 33 RAG tests, 40 AI Search tests and real LingoFuse IPC service and session round trips.
+- Verified: 199 tests pass, including 45 llama.cpp runtime tests, 33 RAG tests and real LingoFuse IPC service and session round trips.
 
 ## Architecture
 
@@ -97,21 +96,6 @@ pmmake pmmake.pms --build --mode=Release
 - Evaluation snapshot: 7 questions, 4 documents; chunk=800 hybrid Hit@1 1.000, BM25 only 0.857, dense only 0.571
 - Optional dependency: `pip install "markitdown[all]"` (MIT); built-in converter fallback keeps the core standard-library only
 
-## AI Search Subsystem
-
-- Guide: `docs/SEARCH_GUIDE.md` (Chinese), `docs/SEARCH_GUIDE_en.md` (English)
-- Modules: `src/hub_search.py`; plugins in `src/search_plugins/` (`__init__.py`, `web_engines.py`, `api_sources.py`, `magnet.py`); CLI `src/search_cli.py`
-- Config: `search` section in `z_agenthub.json` (`enabled`, `store_dir`, `default_engines`, `disabled_plugins`, `max_results_per_engine`, `fetch_top_n`, `fetch_timeout_s`, `max_variants`, `chunk_size`, `chunk_overlap`, `allow_private_net`, `baidu_cookie`, `github_token`, `magnet_mirrors`, nested `llm` and `embed`)
-- Env overrides: `Z_AGENTHUB_SEARCH_STORE_DIR`, `Z_AGENTHUB_SEARCH_ALLOW_PRIVATE_NET`, `Z_AGENTHUB_BAIDU_COOKIE`, `Z_AGENTHUB_GITHUB_TOKEN`, `Z_AGENTHUB_SEARCH_LLM_BASE_URL`, `Z_AGENTHUB_SEARCH_LLM_MODEL`, `Z_AGENTHUB_SEARCH_LLM_API_KEY`, `Z_AGENTHUB_SEARCH_EMBED_BACKEND_URL`, `Z_AGENTHUB_SEARCH_EMBED_MODEL`
-- Hub API: `GET /api/search/status`, `GET /api/search/plugins`, `POST /api/search/run`, `POST /api/search/ai`, `POST /api/search/site`, `POST /api/search/fetch`, `POST /api/search/feedback`, `GET /api/search/feedback`, `GET /api/search/history`
-- Roles: viewer for status, plugins, run, fetch, feedback, history; operator for ai and site
-- Relay API: `GET /v1/search/status`, `POST /v1/search` with `mode` = `raw` / `ai` / `site`, response `object=z_agenthub.search`
-- Agent / MCP tools: `web_search`, `fetch_page`, `ai_search`, `site_search`, `search_plugins`, `search_history`, `search_feedback`
-- Plugins: `bing`, `so360`, `quark`, `baidu`, `duckduckgo` (web); `github`, `arxiv`, `hackernews`, `stackoverflow` (api); `limetorrents`, `magnet_meta` (magnet)
-- Demos: `demo/search/01_plugins_catalog.py` through `08_hub_search_api_demo.py`, shared `_common.py`
-- Dependencies: none beyond the Python standard library; LLM rewriting/answers and dense rerank use the optional OpenAI-compatible `search.llm` and `search.embed` services
-- Live snapshot: Bing, 360, Quark, LimeTorrents and the four API sources reachable; Baidu hit its verification page without cookies; DuckDuckGo and default magnet mirrors timed out
-
 ## llama.cpp Runtime
 
 - Guide: `docs/LLAMA_CPP_RUNTIME.md` (Chinese), `docs/LLAMA_CPP_RUNTIME_en.md` (English)
@@ -133,9 +117,6 @@ pmmake pmmake.pms --build --mode=Release
 - [RAG demo suite](demo/rag/README.md)
 - [llama.cpp runtime guide (Chinese)](docs/LLAMA_CPP_RUNTIME.md)
 - [llama.cpp runtime guide (English)](docs/LLAMA_CPP_RUNTIME_en.md)
-- [AI Search guide (Chinese)](docs/SEARCH_GUIDE.md)
-- [AI Search guide (English)](docs/SEARCH_GUIDE_en.md)
-- [AI Search demo suite](demo/search/README.md)
 - [Native desktop console (Chinese)](docs/DESKTOP_GUI.md)
 - [Native desktop console (English)](docs/DESKTOP_GUI_en.md)
 - [Architecture](docs/ARCHITECTURE.md)
@@ -148,10 +129,9 @@ pmmake pmmake.pms --build --mode=Release
 ## Verification
 
 - Command: `python -X utf8 -m unittest discover -s tests`
-- Result: 239 tests OK (45 llama.cpp runtime tests in `tests/test_hub_llama.py`, 33 RAG tests in `tests/test_hub_rag.py`, 40 AI Search tests in `tests/test_hub_search.py`)
+- Result: 199 tests OK (45 llama.cpp runtime tests in `tests/test_hub_llama.py`, 33 RAG tests in `tests/test_hub_rag.py`)
 - llama.cpp runtime: 45 tests in `tests/test_hub_llama.py`; live CPU-environment run with real `llama-server`: plan, start, /health 200, /v1/models, non-streaming and streaming chat with extension params, stop
 - RAG field run: local GPU embedding model (768 dims), hybrid retrieval, local model and DeepSeek cited answers, DeepSeek autonomous `rag_search` tool call
-- AI Search field run: live multi-engine search, local-LLM query rewriting, cited answer over 3 crawled pages, site deep search over 6 Python docs pages, magnet search with infohash, Hub `/api/search/*` and relay `/v1/search*`
 - Native LingoFuse IPC test: `tests/test_hub_lf_server.py`
 - Manifest fields: `lingofuse_server` section, `lingofuse-server` interface, and `mcp_provider_generators` 26-language snapshot are declared
 - MCP service surface: `service_info.mcp_provider_language_count` is 26 and `compat_matrix.feature_support.mcp_provider_languages` is 26
@@ -165,7 +145,6 @@ pmmake pmmake.pms --build --mode=Release
 - LingoFuse native IPC needs the external LingoFuse runtime library.
 - Vision and tool quality depend on the selected model and runtime environment.
 - RAG quality depends on the connected embedding and chat models; MarkItDown is an optional external dependency; remote services receive retrieved chunk text.
-- AI Search depends on search-engine result page layouts; Baidu without cookies usually hits a verification wall; loopback and private addresses are refused unless `allow_private_net` is enabled for local tests; respect target sites' robots.txt and terms and avoid high-frequency scraping.
 - Production deployments must enable authentication, token rotation, TLS, and least privilege.
 
 ## Related Ecosystem
@@ -176,4 +155,4 @@ pmmake pmmake.pms --build --mode=Release
 
 ## Keywords
 
-Z-AgentHub, Python agent hub, LingoFuse server, mature agent runtime, multimodal agent, MCP server, 26-language MCP providers, OpenAI-compatible relay, DeepSeek, local model, DAG orchestration, sub-agent, persistent sessions, SSE, evaluation, RAG, MarkItDown, hybrid retrieval, knowledge base, cited answers, AI search, meta search, search plugins, query rewriting, crawl and rank, site search, magnet search, Pascal agent, C++ agent, C# agent, 智能体应用中枢, 跨语言智能体, 检索增强生成, AI 搜索, 聚合搜索.
+Z-AgentHub, Python agent hub, LingoFuse server, mature agent runtime, multimodal agent, MCP server, 26-language MCP providers, OpenAI-compatible relay, DeepSeek, local model, DAG orchestration, sub-agent, persistent sessions, SSE, evaluation, RAG, MarkItDown, hybrid retrieval, knowledge base, cited answers, Pascal agent, C++ agent, C# agent, 智能体应用中枢, 跨语言智能体, 检索增强生成, .
