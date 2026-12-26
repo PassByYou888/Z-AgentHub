@@ -3,71 +3,125 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Z-AgentHub 控制台</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
+  <a class="skip-link" href="#main-content">跳到主内容</a>
+
   <section id="login-view" class="login-shell" hidden>
     <div class="login-card">
-      <div class="brand-mark">PA</div>
-      <h1>Z-AgentHub</h1>
-      <p class="muted">输入部署配置中签发的访问令牌，进入应用中枢控制台。</p>
-      <form id="login-form" class="stack">
-        <label for="token-input">访问令牌</label>
-        <input id="token-input" name="token" type="password" autocomplete="off" placeholder="Bearer token" required>
-        <button type="submit" class="primary">连接中枢</button>
-        <button type="button" id="local-connect-btn" class="ghost">本机免鉴权连接（--no-auth）</button>
+      <div class="login-brand">
+        <span class="brand-mark" aria-hidden="true">Z</span>
+        <div>
+          <h1>Z-AgentHub</h1>
+          <p class="login-tagline muted">本机应用中枢 · 控制台</p>
+        </div>
+      </div>
+      <p class="login-lead">连接后可以管理子智能体、后台任务、工作流、触发器与 RAG 知识库。</p>
+      <form id="login-form" class="stack" novalidate>
+        <div class="field">
+          <label for="token-input">访问令牌</label>
+          <input id="token-input" name="token" type="password" autocomplete="off" placeholder="配置中的 Bearer token" required>
+        </div>
+        <button type="submit" id="login-submit" class="primary block">连接中枢</button>
+        <button type="button" id="local-connect-btn" class="ghost block">本机免鉴权连接（--no-auth）</button>
         <div id="login-error" class="error-text" role="alert"></div>
       </form>
-      <p class="hint">本机调试可使用 <code>--no-auth</code> 直接连接；令牌仅保存在当前浏览器标签页的 sessionStorage。</p>
+      <p class="hint">一体化安装版由桌面启动器自动完成本机登录；令牌只保存在当前浏览器标签页的 sessionStorage 中。</p>
     </div>
   </section>
 
   <div id="app-shell" class="app-shell" hidden>
-    <aside class="sidebar">
+    <aside class="sidebar" aria-label="主导航">
       <div class="sidebar-brand">
-        <div class="brand-mark small">PA</div>
+        <span class="brand-mark small" aria-hidden="true">Z</span>
         <div>
           <div class="brand-name">Z-AgentHub</div>
-          <div class="brand-sub">Application Hub Console</div>
+          <div class="brand-sub">应用中枢控制台</div>
         </div>
       </div>
-      <nav class="nav" id="main-nav">
-        <button type="button" class="nav-item active" data-view="dashboard">总览</button>
-        <button type="button" class="nav-item" data-view="chat">对话</button>
-        <button type="button" class="nav-item" data-view="tasks">任务</button>
-        <button type="button" class="nav-item" data-view="workflows">工作流</button>
-        <button type="button" class="nav-item" data-view="triggers">触发器</button>
-        <button type="button" class="nav-item" data-view="system">系统与安全</button>
+
+      <nav class="nav" id="main-nav" aria-label="视图">
+        <div class="nav-group-label">运行</div>
+        <button type="button" class="nav-item active" data-view="dashboard" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>总览</span>
+        </button>
+        <button type="button" class="nav-item" data-view="chat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.2-4.9A8 8 0 1 1 21 12z"/></svg>
+          <span>对话</span>
+        </button>
+        <button type="button" class="nav-item" data-view="tasks">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>
+          <span>任务</span>
+        </button>
+        <button type="button" class="nav-item" data-view="workflows">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.5 6H12a3 3 0 0 1 3 3M8.5 18H12a3 3 0 0 0 3-3"/></svg>
+          <span>工作流</span>
+        </button>
+        <button type="button" class="nav-item" data-view="triggers">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+          <span>触发器</span>
+        </button>
+        <div class="nav-group-label">知识</div>
+        <button type="button" class="nav-item" data-view="weaver">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 8h8M8 12h8"/></svg>
+          <span>知识织机</span>
+        </button>
+        <div class="nav-group-label">管理</div>
+        <button type="button" class="nav-item" data-view="system">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+          <span>系统与安全</span>
+        </button>
       </nav>
+
       <div class="sidebar-footer">
         <div id="user-chip" class="user-chip"></div>
-        <button type="button" id="logout-btn" class="ghost small-btn">退出登录</button>
+        <div class="theme-switch" id="theme-switch" role="radiogroup" aria-label="界面主题">
+          <button type="button" class="theme-opt" data-theme-choice="system" role="radio" aria-checked="true" title="跟随系统深浅色">系统</button>
+          <button type="button" class="theme-opt" data-theme-choice="light" role="radio" aria-checked="false" title="始终使用浅色">浅色</button>
+          <button type="button" class="theme-opt" data-theme-choice="dark" role="radio" aria-checked="false" title="始终使用深色">深色</button>
+        </div>
+        <button type="button" id="logout-btn" class="ghost small-btn block">退出登录</button>
       </div>
     </aside>
 
-    <main class="main">
+    <main class="main" id="main-content">
+      <div id="conn-banner" class="banner" role="alert" hidden>
+        <span id="conn-banner-text"></span>
+        <button type="button" id="conn-retry-btn" class="secondary small-btn">重试连接</button>
+      </div>
+
       <header class="topbar">
-        <div>
+        <div class="topbar-title">
           <h2 id="view-title">总览</h2>
-          <div id="view-subtitle" class="muted small"></div>
+          <p id="view-subtitle" class="muted small"></p>
         </div>
         <div class="topbar-actions">
-          <span id="connection-status" class="status-pill">未连接</span>
-          <button type="button" id="refresh-btn" class="secondary">刷新</button>
+          <button type="button" id="palette-btn" class="ghost small-btn" title="打开命令面板（Ctrl+K）">命令 <kbd>Ctrl</kbd><kbd>K</kbd></button>
+          <span id="connection-status" class="status-pill" role="status">连接中…</span>
+          <button type="button" id="refresh-btn" class="secondary small-btn">刷新</button>
         </div>
       </header>
 
-      <section id="view-dashboard" class="view">
-        <div id="stat-grid" class="stat-grid"></div>
+      <section id="view-dashboard" class="view" hidden>
+        <div id="stat-grid" class="stat-grid" aria-label="关键指标"></div>
         <div class="panel-grid">
           <article class="panel">
-            <header class="panel-head"><h3>连接器健康</h3></header>
+            <header class="panel-head">
+              <h3>连接器健康</h3>
+              <span class="muted small">内置 / LingoFuse / MCP</span>
+            </header>
             <div id="connector-list" class="list-stack"></div>
           </article>
           <article class="panel">
-            <header class="panel-head"><h3>最近任务</h3></header>
+            <header class="panel-head">
+              <h3>最近任务</h3>
+              <button type="button" class="ghost small-btn" data-goto="tasks">查看全部</button>
+            </header>
             <div id="recent-tasks" class="list-stack"></div>
           </article>
         </div>
@@ -77,33 +131,148 @@
         </article>
       </section>
 
-      <section id="view-chat" class="view" hidden>
+      <section id="view-chat" class="view view-chat" hidden>
         <article class="panel chat-panel">
-          <div class="chat-controls chat-session-bar">
-            <label for="chat-session">会话</label>
-            <select id="chat-session"></select>
-            <button type="button" id="chat-new-btn" class="secondary small-btn">新建会话</button>
-            <button type="button" id="chat-clear-btn" class="ghost small-btn">清空历史</button>
-            <button type="button" id="chat-delete-btn" class="danger small-btn">删除会话</button>
+          <div class="chat-toolbar">
+            <label class="inline-field" for="chat-session">
+              <span>会话</span>
+              <select id="chat-session"></select>
+            </label>
+            <div class="toolbar-actions">
+              <button type="button" id="chat-new-btn" class="secondary small-btn">新建会话</button>
+              <button type="button" id="chat-clear-btn" class="ghost small-btn">清空历史</button>
+              <button type="button" id="chat-delete-btn" class="ghost small-btn danger-text">删除会话</button>
+            </div>
           </div>
-          <div id="chat-log" class="chat-log"></div>
+
+          <div class="chat-stage">
+            <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="对话记录" tabindex="0"></div>
+            <button type="button" id="chat-jump-btn" class="small-btn jump-latest" hidden>跳到最新</button>
+          </div>
+
           <form id="chat-form" class="chat-form">
-            <div class="chat-controls">
-              <label for="chat-agent">子智能体</label>
-              <select id="chat-agent"></select>
-              <label class="checkbox"><input type="checkbox" id="chat-wait" checked> 实时等待回答</label>
+            <div id="chat-suggest" class="chat-suggest" aria-label="示例问题">
+              <span class="suggest-label">试试：</span>
+              <button type="button" class="suggest-chip" data-suggest="列出当前已注册的工具，并说明每个工具的用途">列出已注册工具</button>
+              <button type="button" class="suggest-chip" data-suggest="总结最近一次失败任务的原因，并给出下一步建议">分析失败任务</button>
+              <button type="button" class="suggest-chip" data-suggest="用一段话说明这个 Hub 现在能帮我做什么、有哪些限制">Hub 能做什么</button>
             </div>
             <div class="chat-input-row">
-              <textarea id="chat-input" rows="3" placeholder="输入任务或问题，Enter 发送，Shift+Enter 换行"></textarea>
-              <button type="submit" class="primary">发送</button>
+              <textarea id="chat-input" rows="3" aria-label="消息内容" placeholder="输入任务或问题：Enter 发送，Shift+Enter 换行"></textarea>
+              <div class="chat-send">
+                <button type="submit" id="chat-send-btn" class="primary">发送</button>
+                <button type="button" id="chat-stop-btn" class="secondary" hidden>停止生成</button>
+              </div>
+            </div>
+            <div class="chat-options">
+              <label class="inline-field" for="chat-agent">
+                <span>子智能体</span>
+                <select id="chat-agent"></select>
+              </label>
+              <label class="checkbox"><input type="checkbox" id="chat-wait" checked><span>实时等待回答</span></label>
+              <span class="chat-disclaimer muted small">回答由子智能体执行，可能出错；工具调用与结果可在「任务」中核对。</span>
             </div>
           </form>
         </article>
       </section>
 
+      <section id="view-weaver" class="view" hidden>
+        <div id="weaver-status-grid" class="stat-grid" aria-label="知识库指标"></div>
+        <div class="panel-grid wide-left">
+          <article class="panel">
+            <header class="panel-head">
+              <h3>上传文档 · 转 Markdown 入 RAG</h3>
+              <span id="weaver-upload-hint" class="muted small"></span>
+            </header>
+            <div id="weaver-dropzone" class="dropzone" tabindex="0" role="button" aria-label="上传文档">
+              <div class="dropzone-title">把文档拖到这里，或点击选择文件</div>
+              <div class="muted small">Word / PDF / HTML / Excel / PPT / Markdown / TXT / CSV / JSON / EPUB；自动转换 Markdown、切块、向量化并写入 RAG 知识库</div>
+              <input id="weaver-file-input" type="file" multiple hidden>
+            </div>
+            <div id="weaver-file-list" class="item-list"></div>
+            <form id="weaver-upload-form" class="form-grid">
+              <div class="field-row">
+                <div class="field">
+                  <label for="weaver-upload-title">标题（可选，仅单文件生效）</label>
+                  <input id="weaver-upload-title" type="text" placeholder="留空则自动提取文档标题">
+                </div>
+                <div class="field">
+                  <label for="weaver-upload-tags">标签（可选，逗号分隔）</label>
+                  <input id="weaver-upload-tags" type="text" placeholder="制度,客服">
+                </div>
+                <button type="submit" class="primary align-end" id="weaver-upload-btn">转换并入知识库</button>
+              </div>
+            </form>
+            <div id="weaver-upload-result" class="detail-box" hidden></div>
+          </article>
+          <article class="panel">
+            <header class="panel-head"><h3>本地路径摄取</h3></header>
+            <form id="weaver-path-form" class="form-grid">
+              <div class="field">
+                <label for="weaver-path-input">本地文件或目录路径</label>
+                <input id="weaver-path-input" type="text" placeholder="例如：工作目录下的 docs\handbook 或 docs\a.docx" required>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="weaver-path-title">标题（可选）</label>
+                  <input id="weaver-path-title" type="text">
+                </div>
+                <div class="field">
+                  <label for="weaver-path-tags">标签（可选）</label>
+                  <input id="weaver-path-tags" type="text" placeholder="手册,产品">
+                </div>
+                <button type="submit" class="secondary align-end" id="weaver-path-btn">摄取本地文档</button>
+              </div>
+            </form>
+            <div id="weaver-path-result" class="detail-box" hidden></div>
+            <div class="panel-divider"></div>
+            <header class="panel-head">
+              <h3>Wiki 互通（zWiki-LF）</h3>
+              <span id="weaver-wiki-pill" class="status-pill">未探测</span>
+            </header>
+            <div id="weaver-wiki-info" class="kv-grid"></div>
+            <div class="button-row">
+              <button type="button" id="weaver-wiki-sync-btn" class="primary small-btn">同步 Wiki 到 RAG</button>
+              <button type="button" id="weaver-wiki-full-btn" class="secondary small-btn">全量重同步</button>
+              <button type="button" id="weaver-wiki-search-btn" class="ghost small-btn">在 Wiki 中搜索</button>
+            </div>
+            <div id="weaver-wiki-result" class="detail-box" hidden></div>
+          </article>
+        </div>
+        <article class="panel">
+          <header class="panel-head"><h3>知识库检索与问答</h3></header>
+          <form id="weaver-ask-form" class="form-grid">
+            <div class="field-row">
+              <div class="field">
+                <label for="weaver-ask-input">问题或关键词</label>
+                <input id="weaver-ask-input" type="text" placeholder="例如：退款需要几天到账？" required>
+              </div>
+              <button type="submit" class="primary align-end" id="weaver-ask-btn">RAG 问答</button>
+              <button type="button" id="weaver-search-btn" class="secondary align-end">只检索</button>
+            </div>
+          </form>
+          <div id="weaver-answer" class="detail-box" hidden></div>
+          <div id="weaver-hits" class="item-list"></div>
+        </article>
+        <article class="panel">
+          <header class="panel-head">
+            <h3>已入库文档</h3>
+            <div class="panel-actions">
+              <input id="weaver-doc-filter" class="compact-select" type="text" placeholder="筛选标题 / 来源 / 标签" aria-label="筛选已入库文档">
+              <button type="button" id="weaver-docs-refresh" class="ghost small-btn">刷新</button>
+            </div>
+          </header>
+          <div id="weaver-doc-list" class="item-list"></div>
+          <div id="weaver-doc-detail" class="detail-box" hidden></div>
+        </article>
+      </section>
+
       <section id="view-tasks" class="view" hidden>
         <article class="panel">
-          <header class="panel-head"><h3>新建后台任务</h3></header>
+          <header class="panel-head">
+            <h3>新建后台任务</h3>
+            <span class="muted small">任务异步执行，可在列表中取消或恢复</span>
+          </header>
           <form id="task-form" class="form-grid">
             <div class="field">
               <label for="task-prompt">任务描述</label>
@@ -126,7 +295,7 @@
           <article class="panel">
             <header class="panel-head">
               <h3>任务列表</h3>
-              <select id="task-filter" class="compact-select">
+              <select id="task-filter" class="compact-select" aria-label="按状态筛选任务">
                 <option value="">全部状态</option>
                 <option value="running">运行中</option>
                 <option value="pending">排队中</option>
@@ -135,14 +304,14 @@
                 <option value="cancelled">已取消</option>
               </select>
             </header>
-            <div id="task-list" class="item-list"></div>
+            <div id="task-list" class="item-list" tabindex="0"></div>
           </article>
           <article class="panel">
             <header class="panel-head">
               <h3>任务详情</h3>
               <button type="button" id="task-detail-refresh" class="ghost small-btn">刷新</button>
             </header>
-            <div id="task-detail" class="detail-box"><p class="muted">选择左侧任务查看状态与结果。</p></div>
+            <div id="task-detail" class="detail-box"><p class="muted">在左侧选择一个任务，查看状态、回答与原始结果。</p></div>
           </article>
         </div>
       </section>
@@ -194,19 +363,27 @@
         <article class="panel">
           <header class="panel-head">
             <h3>健康与清单原始数据</h3>
-            <div class="tab-row">
-              <button type="button" class="tab-btn active" data-raw="health">health</button>
-              <button type="button" class="tab-btn" data-raw="manifest">manifest</button>
-              <button type="button" class="tab-btn" data-raw="tools">tools</button>
+            <div class="tab-row" role="tablist" aria-label="原始数据来源">
+              <button type="button" class="tab-btn active" data-raw="health" role="tab" aria-selected="true">health</button>
+              <button type="button" class="tab-btn" data-raw="manifest" role="tab" aria-selected="false">manifest</button>
+              <button type="button" class="tab-btn" data-raw="tools" role="tab" aria-selected="false">tools</button>
             </div>
           </header>
-          <pre id="raw-json" class="json-box"></pre>
+          <pre id="raw-json" class="json-box" tabindex="0"></pre>
         </article>
       </section>
     </main>
   </div>
 
-  <div id="toast" class="toast" hidden></div>
+  <div id="palette-overlay" class="palette-overlay" hidden>
+    <div class="palette" role="dialog" aria-modal="true" aria-label="命令面板">
+      <input id="palette-input" type="text" autocomplete="off" placeholder="输入命令或视图名称，例如：任务、刷新、深色" aria-label="搜索命令">
+      <div id="palette-list" class="palette-list" role="listbox" aria-label="命令列表"></div>
+      <div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 执行</span><span><kbd>Esc</kbd> 关闭</span></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <script src="/static/app.js"></script>
 </body>
 </html>
