@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Start the local Z-AgentHub Hub in the background (if not running) and open the Web console.
+#   z-agenthub [--check] [--serve] [--no-browser] [view]
+set -euo pipefail
+BIN="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+# shellcheck source=/dev/null
+. "$BIN/install.env"
+
+PY="$Z_AGENTHUB_PYTHON"
+CFG="$Z_AGENTHUB_CONFIG"
+APP="$Z_AGENTHUB_PREFIX"
+DATA="$Z_AGENTHUB_DATA_ROOT"
+
+if [ "${1:-}" = "--check" ]; then
+    shift
+    exec "$PY" -X utf8 "$APP/src/hub_server.py" --config "$CFG" --check "$@"
+fi
+if [ "${1:-}" = "--serve" ]; then
+    shift
+    exec "$BIN/z-agenthub-serve" "$@"
+fi
+
+NO_BROWSER="${Z_AGENTHUB_NO_BROWSER:-}"
+VIEW="${Z_AGENTHUB_VIEW:-dashboard}"
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --no-browser) NO_BROWSER=1; shift ;;
+        --*) echo "未知参数：$1" >&2; exit 2 ;;
+        *) VIEW="$1"; shift ;;
+    esac
+done
+
+mkdir -p "$DATA/logs" "$DATA/run"
+HOST="$("$PY" - "$CFG" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8-sig"))
+print((d.get("deployment") or {}).get("host") or "127.0.0.1")
+PY
+)"
+PORT="$("$PY" - "$CFG" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8-sig"))
+print(int((d.get("deployment") or {}).get("port") or 19200))
+PY
+)"
+TOKEN="$("$PY" - "$CFG" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8-sig"))
+tokens = ((d.get("deployment") or {}).get("auth") or {}).get("tokens") or []
+pick = ""
+for item in tokens:
+    if isinstance(item, dict) and item.get("role") == "operator" and item.get("token"):
+        pick = str(item["token"]); break
+if not pick and tokens and isinstance(tokens[0], dict):
+    pick = str(tokens[0].get("token") or "")
+print(pick)
+PY
+)"
+PIDFILE="$DATA/run/hub.pid"
+
+healthy() {
+    "$PY" - "$HOST" "$PORT" <<'PY' >/dev/null 2>&1
+import sys, urllib.request
+host, port = sys.argv[1], sys.argv[2]
+with urllib.request.urlopen(f"http://{host}:{port}/api/health", timeout=3) as resp:
+    raise SystemExit(0 if resp.status == 200 else 1)
+PY
+}
+
+if ! healthy; then
+    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+        kill "$(cat "$PIDFILE")" 2>/dev/null || true
+        sleep 1
+    fi
+    nohup "$PY" -X utf8 "$APP/src/hub_server.py" --config "$CFG" --quiet >> "$DATA/logs/hub.log" 2>&1 &
+    echo $! > "$PIDFILE"
+    ok=0
+    for _ in $(seq 1 90); do
+        if healthy; then ok=1; break; fi
+        sleep 0.5
+    done
+    if [ "$ok" -ne 1 ]; then
+        echo "Hub 启动超时，最近日志：$DATA/logs/hub.log" >&2
+        tail -n 20 "$DATA/logs/hub.log" >&2 || true
+        exit 1
+    fi
+fi
+
+if [ -n "$TOKEN" ]; then
+    URL="http://${HOST}:${PORT}/#token=${TOKEN}&view=${VIEW}"
+else
+    URL="http://${HOST}:${PORT}/#view=${VIEW}"
+fi
+
+if [ -n "$NO_BROWSER" ] || { [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; } || ! command -v xdg-open >/dev/null 2>&1; then
+    echo "$URL"
+    exit 0
+fi
+xdg-open "$URL" >/dev/null 2>&1 &
+echo "Z-AgentHub 已启动：http://${HOST}:${PORT}/"

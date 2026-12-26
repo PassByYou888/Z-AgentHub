@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Interactive first-run configuration: model endpoint, Embedding, reasoning runtime (auto / CPU / CUDA / vLLM).
+set -euo pipefail
+BIN="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+# shellcheck source=/dev/null
+. "$BIN/install.env"
+exec "$Z_AGENTHUB_PYTHON" -X utf8 "$Z_AGENTHUB_PREFIX/src/hub_setup.py" configure --config "$Z_AGENTHUB_CONFIG" --interactive "$@"

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Uninstall Z-AgentHub program files. User data (<data-root>) is kept unless --purge is given.
+set -euo pipefail
+BIN="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+# shellcheck source=/dev/null
+. "$BIN/install.env"
+PURGE=0
+[ "${1:-}" = "--purge" ] && PURGE=1
+"$BIN/z-agenthub-stop" >/dev/null 2>&1 || true
+for f in z-agenthub z-agenthub-configure z-agenthub-doctor z-agenthub-stop; do
+    rm -f "${HOME}/.local/bin/$f" 2>/dev/null || true
+done
+rm -f "${HOME}/.local/share/applications/z-agenthub.desktop" 2>/dev/null || true
+rm -f "${HOME}/Desktop/z-agenthub.desktop" 2>/dev/null || true
+rm -f "${HOME}/.config/systemd/user/z-agenthub.service" 2>/dev/null || true
+command -v systemctl >/dev/null 2>&1 && systemctl --user daemon-reload >/dev/null 2>&1 || true
+rm -rf "$Z_AGENTHUB_PREFIX"
+echo "已卸载程序文件：$Z_AGENTHUB_PREFIX"
+if [ "$PURGE" -eq 1 ]; then
+    rm -rf "$Z_AGENTHUB_DATA_ROOT"
+    echo "已删除数据目录：$Z_AGENTHUB_DATA_ROOT"
+else
+    echo "数据目录已保留：$Z_AGENTHUB_DATA_ROOT（彻底删除请加 --purge）"
+fi

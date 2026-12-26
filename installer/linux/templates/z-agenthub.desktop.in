@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=@VERSION@
+Name=Z-AgentHub
+Name[zh_CN]=Z-AgentHub 控制台
+GenericName=Local AI Agent Hub
+Comment=Local AI agent workbench: chat, tasks, RAG Weaver and CPU / CUDA / vLLM runtime backends
+Comment[zh_CN]=本地 AI Agent 工作中心：对话、任务、知识织机与 CPU / CUDA / vLLM 推理运行时
+Exec=@PREFIX@/bin/z-agenthub
+Icon=@PREFIX@/assets/branding/z-agenthub-256.png
+Terminal=false
+Categories=Development;Utility;Network;
+StartupNotify=true
+StartupWMClass=Z-AgentHub

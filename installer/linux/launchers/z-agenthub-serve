@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Foreground Hub server (used by the systemd user unit and by `z-agenthub --serve`).
+set -euo pipefail
+BIN="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+# shellcheck source=/dev/null
+. "$BIN/install.env"
+mkdir -p "$Z_AGENTHUB_DATA_ROOT/logs" "$Z_AGENTHUB_DATA_ROOT/run"
+export PYTHONDONTWRITEBYTECODE=1
+exec "$Z_AGENTHUB_PYTHON" -X utf8 "$Z_AGENTHUB_PREFIX/src/hub_server.py" --config "$Z_AGENTHUB_CONFIG" "$@"

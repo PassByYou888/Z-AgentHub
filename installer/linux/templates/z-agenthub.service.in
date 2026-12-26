@@ -1,0 +1,16 @@
+[Unit]
+Description=Z-AgentHub local Hub server
+Documentation=http://127.0.0.1:19200/
+After=network-online.target
+
+[Service]
+Type=simple
+Environment=Z_AGENTHUB_DATA_ROOT=@DATA_ROOT@
+Environment=PYTHONDONTWRITEBYTECODE=1
+WorkingDirectory=@PREFIX@
+ExecStart=@PREFIX@/bin/z-agenthub-serve --quiet
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
