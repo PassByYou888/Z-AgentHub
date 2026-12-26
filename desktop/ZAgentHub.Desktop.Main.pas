@@ -64,6 +64,11 @@ type
     FServerProc: TProcess;
     FServerRunning: Boolean;
     FServiceHealthy: Boolean;
+    FWikiProc: TProcess;
+    FWikiStartedByUs: Boolean;
+    FWikiEnabled: Boolean;
+    FWikiBaseURL: string;
+    FAutoStartPending: Boolean;
     FLogBuffer: string;
     FServerTick: Integer;
     FSessionId: string;
@@ -126,6 +131,13 @@ type
     procedure SelectPage(const Page: string);
     procedure RefreshOverview;
     procedure UpdateButtons;
+    procedure LoadWikiSettings;
+    function WikiHealthy: Boolean;
+    function FindWikiScript: string;
+    function FindWikiPython: string;
+    function FindWikiConfig: string;
+    procedure StartWikiIfNeeded;
+    procedure StopWiki;
     procedure StopServer;
     procedure StartServerAndWait;
     procedure HandleTaskFinished(const Info: TChatTaskInfo);
@@ -156,6 +168,24 @@ var
 implementation
 
 {$R *.lfm}
+
+function EncodeUrlPart(const S: string): string;
+const
+  Hex = '0123456789ABCDEF';
+var
+  I: Integer;
+  Ch: Char;
+begin
+  Result := '';
+  for I := 1 to Length(S) do
+  begin
+    Ch := S[I];
+    if Ch in ['A'..'Z', 'a'..'z', '0'..'9', '-', '_', '.', '~'] then
+      Result := Result + Ch
+    else
+      Result := Result + '%' + Hex[(Ord(Ch) shr 4) + 1] + Hex[(Ord(Ch) and 15) + 1];
+  end;
+end;
 
 function R4(AL, AT, AR, AB: Integer): TRect;
 begin
@@ -650,7 +680,7 @@ begin
     case I of
       0: begin
         DrawTextL(CardR.Left + 18, CardR.Top + 14, 'Hub 版本', C_Muted, 12, False);
-        DrawTextL(CardR.Left + 18, CardR.Top + 44, '1.1.1', C_Text, 24, True);
+        DrawTextL(CardR.Left + 18, CardR.Top + 44, '1.1.2', C_Text, 24, True);
         DrawTextL(CardR.Left + 18, CardR.Top + 84, 'manifest schema v1', C_Muted, 12, False);
       end;
       1: begin
@@ -953,7 +983,7 @@ begin
 
   if FActivePage = 'overview' then
   begin
-    DrawPageHeader('总览', '本地中枢状态与快速入口 · Z-AgentHub 1.1.1', W);
+    DrawPageHeader('总览', '本地中枢状态与快速入口 · Z-AgentHub 1.1.2', W);
     DrawOverview;
   end
   else if FActivePage = 'chat' then
@@ -1204,12 +1234,223 @@ begin
     Invalidate;
 end;
 
+procedure TMainForm.LoadWikiSettings;
+var
+  SL: TStringList;
+  CfgText, Base: string;
+begin
+  FWikiEnabled := False;
+  FWikiBaseURL := '';
+  if not FileExists(FConfigPath) then
+    Exit;
+  SL := TStringList.Create;
+  try
+    try
+      SL.LoadFromFile(FConfigPath);
+    except
+      Exit;
+    end;
+    CfgText := SL.Text;
+  finally
+    SL.Free;
+  end;
+  FWikiEnabled := JsonGetBool(CfgText, 'rag.weaver.wiki_enabled', False);
+  if not FWikiEnabled then
+    FWikiEnabled := JsonGetBool(CfgText, 'weaver.wiki_enabled', False);
+  Base := Trim(JsonGetString(CfgText, 'rag.weaver.wiki_base_url'));
+  if Base = '' then
+    Base := Trim(JsonGetString(CfgText, 'weaver.wiki_base_url'));
+  while Copy(Base, Length(Base), 1) = '/' do
+    Delete(Base, Length(Base), 1);
+  FWikiBaseURL := Base;
+end;
+
+function TMainForm.WikiHealthy: Boolean;
+var
+  Body, Err: string;
+  Code: Integer;
+begin
+  Result := False;
+  if FWikiBaseURL = '' then
+    Exit;
+  try
+    if HttpRequest('GET', FWikiBaseURL + '/api/health', '', '', Body, Code, Err) then
+      Result := (Code = 200) and (Pos('"ok"', Body) > 0);
+  except
+    Result := False;
+  end;
+end;
+
+function TMainForm.FindWikiScript: string;
+var
+  C, Sibling: string;
+begin
+  C := SysUtils.GetEnvironmentVariable('Z_AGENTHUB_WIKI_SCRIPT');
+  if (C <> '') and FileExists(C) then
+    Exit(C);
+  C := JoinPath(JoinPath(JoinPath(FRepoRoot, 'wiki'), 'app'), 'wiki_lf_service.py');
+  if FileExists(C) then
+    Exit(C);
+  C := JoinPath(JoinPath(FRepoRoot, 'wiki'), 'wiki_lf_service.py');
+  if FileExists(C) then
+    Exit(C);
+  Sibling := JoinPath(ExtractFileDir(FRepoRoot), 'zWiki-LF');
+  C := JoinPath(Sibling, 'wiki_lf_service.py');
+  if FileExists(C) then
+    Exit(C);
+  Result := '';
+end;
+
+function TMainForm.FindWikiPython: string;
+var
+  C, Sibling: string;
+begin
+  C := SysUtils.GetEnvironmentVariable('Z_AGENTHUB_WIKI_PYTHON');
+  if (C <> '') and FileExists(C) then
+    Exit(C);
+  C := JoinPath(JoinPath(FRepoRoot, 'python'), 'python.exe');
+  if FileExists(C) then
+    Exit(C);
+  Sibling := JoinPath(ExtractFileDir(FRepoRoot), 'zWiki-LF');
+  C := JoinPath(JoinPath(JoinPath(JoinPath(JoinPath(Sibling, 'installer'), 'stage'), 'payload'), 'runtime\python'), 'python.exe');
+  if FileExists(C) then
+    Exit(C);
+  if (FPythonExe <> '') and FileExists(FPythonExe) then
+    Exit(FPythonExe);
+  Result := '';
+end;
+
+function TMainForm.FindWikiConfig: string;
+var
+  C, Sibling: string;
+begin
+  C := SysUtils.GetEnvironmentVariable('Z_AGENTHUB_WIKI_CONFIG');
+  if (C <> '') and FileExists(C) then
+    Exit(C);
+  C := JoinPath(JoinPath(FRepoRoot, 'config'), 'wiki-service.json');
+  if FileExists(C) then
+    Exit(C);
+  C := JoinPath(JoinPath(JoinPath(JoinPath(FRepoRoot, 'wiki'), 'app'), 'config'), 'service.json');
+  if FileExists(C) then
+    Exit(C);
+  Sibling := JoinPath(ExtractFileDir(FRepoRoot), 'zWiki-LF');
+  C := JoinPath(JoinPath(Sibling, 'config'), 'service.json');
+  if FileExists(C) then
+    Exit(C);
+  Result := '';
+end;
+
+procedure TMainForm.StartWikiIfNeeded;
+var
+  ScriptPath, ConfigPath, WikiPy: string;
+  I: Integer;
+begin
+  LoadWikiSettings;
+  if not FWikiEnabled then
+  begin
+    WLog('Wiki 联动未启用，跳过 zWiki-LF 自动启动。');
+    Exit;
+  end;
+  if FWikiBaseURL = '' then
+  begin
+    WLog('Wiki 联动已启用但未配置 wiki_base_url，跳过自动启动。');
+    Exit;
+  end;
+  if WikiHealthy then
+  begin
+    WLog('zWiki-LF 服务已在运行：' + FWikiBaseURL);
+    Exit;
+  end;
+  ScriptPath := FindWikiScript;
+  if ScriptPath = '' then
+  begin
+    WLog('未找到 zWiki-LF 服务脚本，跳过自动启动（可查看“系统诊断”）。');
+    Exit;
+  end;
+  WikiPy := FindWikiPython;
+  if WikiPy = '' then
+  begin
+    WLog('未找到 zWiki-LF 运行环境，跳过自动启动。');
+    Exit;
+  end;
+  ConfigPath := FindWikiConfig;
+  FWikiProc := TProcess.Create(nil);
+  try
+    FWikiProc.Executable := WikiPy;
+    FWikiProc.CurrentDirectory := ExtractFileDir(ScriptPath);
+    FWikiProc.Parameters.Add('-X');
+    FWikiProc.Parameters.Add('utf8');
+    FWikiProc.Parameters.Add(ScriptPath);
+    if ConfigPath <> '' then
+    begin
+      FWikiProc.Parameters.Add('--config');
+      FWikiProc.Parameters.Add(ConfigPath);
+    end;
+    FWikiProc.Options := [poNoConsole];
+    FWikiProc.Execute;
+    FWikiStartedByUs := True;
+    WLog('已启动 zWiki-LF Wiki 服务，等待就绪…');
+    for I := 1 to 24 do
+    begin
+      Sleep(250);
+      Application.ProcessMessages;
+      if (FWikiProc = nil) or (not FWikiProc.Running) then
+        Break;
+      if WikiHealthy then
+        Break;
+    end;
+    if WikiHealthy then
+      WLog('zWiki-LF Wiki 已就绪：' + FWikiBaseURL)
+    else
+      WLog('zWiki-LF Wiki 尚未就绪，可稍后查看诊断报告或 Wiki 日志。');
+  except
+    on E: Exception do
+    begin
+      WLog('启动 zWiki-LF 失败：' + E.Message);
+      if FWikiProc <> nil then
+      begin
+        FWikiProc.Free;
+        FWikiProc := nil;
+      end;
+      FWikiStartedByUs := False;
+    end;
+  end;
+end;
+
+procedure TMainForm.StopWiki;
+var
+  I: Integer;
+begin
+  if FWikiStartedByUs and (FWikiProc <> nil) then
+  begin
+    try
+      if FWikiProc.Running then
+      begin
+        WLog('正在停止 zWiki-LF Wiki 服务…');
+        FWikiProc.Terminate(0);
+        I := 0;
+        while FWikiProc.Running and (I < 40) do
+        begin
+          Sleep(50);
+          Application.ProcessMessages;
+          Inc(I);
+        end;
+      end;
+    except
+    end;
+    FWikiProc.Free;
+    FWikiProc := nil;
+  end;
+  FWikiStartedByUs := False;
+end;
+
 procedure TMainForm.StopServer;
 var
   I: Integer;
   Chunk: string;
 begin
   TimerServer.Enabled := False;
+  StopWiki;
   if FServerProc <> nil then
   begin
     try
@@ -1286,6 +1527,7 @@ begin
   WLog('检查配置：' + ExtractFileName(FConfigPath));
   lblSettingsStatus.Caption := '正在检查配置…';
   Application.ProcessMessages;
+  StartWikiIfNeeded;
   AllOk := CheckPythonConfig(FRepoRoot, FPythonExe, FConfigPath, Detail);
   if AllOk then
   begin
@@ -1370,6 +1612,15 @@ begin
   begin
     WLog('健康检查通过，服务就绪：' + FBaseURL + '/');
     lblSettingsStatus.Caption := '服务运行中 · ' + FBaseURL;
+    if SysUtils.GetEnvironmentVariable('Z_AGENTHUB_OPEN_CONSOLE') = '1' then
+    begin
+      Detail := FBaseURL + '/#token=' + EncodeUrlPart(FToken);
+      if SysUtils.GetEnvironmentVariable('Z_AGENTHUB_CONSOLE_VIEW') <> '' then
+        Detail := Detail + '&view=' + EncodeUrlPart(SysUtils.GetEnvironmentVariable('Z_AGENTHUB_CONSOLE_VIEW'));
+      WLog('自动打开 Web 控制台。');
+      if not OpenURL(Detail) then
+        WLog('无法自动打开浏览器，请手动访问：' + FBaseURL + '/');
+    end;
   end
   else
   begin
@@ -1429,6 +1680,11 @@ begin
   FServerProc := nil;
   FServerRunning := False;
   FServiceHealthy := False;
+  FWikiProc := nil;
+  FWikiStartedByUs := False;
+  FWikiEnabled := False;
+  FWikiBaseURL := '';
+  FAutoStartPending := SysUtils.GetEnvironmentVariable('Z_AGENTHUB_AUTOSTART') = '1';
   FLogBuffer := '';
   FServerTick := 0;
   FSessionId := '';
@@ -1578,6 +1834,7 @@ procedure TMainForm.FormClose(Sender: TObject; var CloseAction: TCloseAction);
 begin
   TimerServer.Enabled := False;
   TimerChat.Enabled := False;
+  StopWiki;
   if FServerProc <> nil then
   begin
     try
@@ -1794,6 +2051,12 @@ procedure TMainForm.TimerServerTimer(Sender: TObject);
 var
   WasRunning: Boolean;
 begin
+  if FAutoStartPending then
+  begin
+    FAutoStartPending := False;
+    StartServerAndWait;
+    Exit;
+  end;
   UpdateMemoVisibility;
   DrainServerOutput;
   WasRunning := FServerRunning;

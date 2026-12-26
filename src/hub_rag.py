@@ -1358,9 +1358,12 @@ class RagIndex:
         resolved = self._resolve_ingest_path(path)
         if not resolved.is_dir():
             result = self.ingest_file(resolved, title=title, tags=tags)
-            result["results"] = [result]
-            result["count"] = 1
-            return result
+            # Keep the per-file result separate from the summary envelope so the
+            # JSON payload printed by rag_cli never contains a circular reference.
+            summary = dict(result)
+            summary["results"] = [result]
+            summary["count"] = 1
+            return summary
         files: List[Path] = []
         if recursive:
             files = self._iter_supported_files(resolved)

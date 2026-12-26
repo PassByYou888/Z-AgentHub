@@ -224,6 +224,153 @@ curl -s -X POST http://127.0.0.1:8765/api/rag/ingest \
 
 ![DeepSeek 带引用回答](images/rag-deepseek-qa.jpg)
 
+## Weaver 知识织机（文档入口 + Wiki 桥）
+
+Weaver 把 RAG 从「命令行/接口 ability」补齐为「看得到、点得动、能长期用」的文档工作台：浏览器里拖拽或选择文件上传、填写本地路径摄取、在线检索与问答、查看转换后的 Markdown 正文；同时作为 RAG 与 zWiki-LF 的桥，支持 Wiki 页面同步进 RAG，也支持把 RAG 文档提交回 Wiki 审核队列。
+
+### 数据流
+
+```text
+浏览器（控制台「知识织机」）/ weaver_cli / curl
+        │ 上传文件（multipart 之外的 JSON base64，或纯文本 content）或本地路径
+        ▼
+src/hub_weaver.py ──安全文件名──▶ .z_agenthub/rag/uploads/
+        │ MarkItDown（Word/PDF/HTML/Excel/PPT…）或 Markdown passthrough
+        ▼
+hub_rag 切块 → 向量化 → 写入 RAG（documents / chunks / embeddings / converted/*.md）
+        │
+        ├─ 检索 / 带引用问答（/api/rag/search、/api/rag/ask）
+        └─ Wiki 桥：GET 拉取 zWiki-LF 页面 → 写入 RAG；或把 RAG 文档 POST 到 Wiki 审核队列
+```
+
+### 配置
+
+在 `z_agenthub.json` 的 `rag` 段下新增 `weaver` 子对象（`z_agenthub.example.json` 已给出默认值）：
+
+```json
+{
+  "rag": {
+    "weaver": {
+      "upload_max_bytes": 16777216,
+      "wiki_enabled": false,
+      "wiki_base_url": "",
+      "wiki_token": "",
+      "wiki_timeout_s": 10,
+      "wiki_category": "z-agenthub"
+    }
+  }
+}
+```
+
+| 字段 | 默认值 | 说明 |
+| --- | --- | --- |
+| `upload_max_bytes` | `16777216` | 上传上限（字节），受 `rag.max_file_bytes` 钳制 |
+| `wiki_enabled` | `false` | 是否启用 Wiki 桥与 Wiki 工具 |
+| `wiki_base_url` | 空 | zWiki-LF 基址，如 `http://127.0.0.1:8790` |
+| `wiki_token` | 空 | `X-Wiki-Token`，支持 `env:变量名`，未设可留空 |
+| `wiki_timeout_s` | `10` | 访问 Wiki 的超时（秒） |
+| `wiki_category` | `z-agenthub` | 提交到 Wiki 时的默认分类 |
+
+同时兼容把上述键直接平铺在 `rag` 段的写法。HTTP 上传路由 `POST /api/rag/upload` 的请求体上限单独放宽到 24 MB，其他路由仍为 2 MB；超限返回 413 并主动关闭连接。
+
+### 存储布局（在 RAG 目录之上新增）
+
+```text
+.z_agenthub/rag/
+  uploads/            # Weaver 上传的原始文件（按安全文件名原子写入，重名替换）
+  wiki_sync.json      # Wiki 同步状态：slug → {hash, doc_id, title, synced_at}
+  converted/*.md      # 原有目录；Weaver 上传的文档也在这里保留转换后的 Markdown
+```
+
+- 上传文件名取 basename，非法字符折叠为 `_`；内容相同由 RAG 的 sha 指纹去重，同一来源路径再次上传会替换旧文档。
+- Wiki 同步按页面内容 sha256 判断：未变化的页面直接跳过；`full=true` 时强制重建。同步后的文档标签自动带 `wiki` 及页面分类/标签，来源记为 `wiki:<slug>`。
+
+### Hub HTTP API
+
+| 方法与路径 | 所需角色 | 说明 |
+| --- | --- | --- |
+| `GET /api/weaver/status?probe=1` | viewer | Weaver 状态、上传上限、RAG 与 Wiki 统计 |
+| `POST /api/rag/upload` | operator | 上传并入库，JSON 见下；返回 doc_id、转换器等 |
+| `POST /api/rag/ingest` | operator | 既有接口；`path` 传本地路径可直接转 Markdown 入库 |
+| `GET /api/rag/documents/<doc_id>?max_chars=` | viewer | 文档详情与 Markdown 正文，上限 50000 字符 |
+| `POST /api/weaver/wiki/sync` | operator | Wiki 同步进 RAG，可传 full/category/max_pages |
+| `GET /api/weaver/wiki/search?q=...&limit=...` | viewer | 在 Wiki 中实时搜索，不经过向量索引 |
+| `GET /api/weaver/wiki/get?slug=...` | viewer | 读取 Wiki 页面完整内容 |
+| `POST /api/weaver/wiki/submit` | operator | 提交 `doc_id` 或 `title`+`content` 到 Wiki 审核队列 |
+
+上传请求体字段：`filename`、`content_base64`（或纯文本用 `content`）、可选 `title` 与 `tags`；响应含 `doc_id`、`converter`、`chunk_count`、`tags`、`upload{filename,bytes,replaced}`。
+
+上传示例：
+
+```powershell
+curl.exe -X POST http://127.0.0.1:19200/api/rag/upload `
+  -H "Authorization: Bearer <operator-token>" -H "Content-Type: application/json" `
+  --data-binary "@upload.json"
+```
+
+其中 `upload.json` 为 `{"filename":"制度.docx","content_base64":"<base64>","tags":["制度"]}`。
+
+### 命令行 `src/weaver_cli.py`
+
+`weaver_cli.py` 是面向 Weaver 的独立命令行客户端（标准库，JSON over HTTP），默认读取 `Z_AGENTHUB_URL`（缺省 `http://127.0.0.1:19200`）与 `Z_AGENTHUB_TOKEN`，所有子命令输出 pretty JSON，`ok=false` 时退出码为 1：
+
+```powershell
+python -X utf8 src/weaver_cli.py status [--no-probe]
+python -X utf8 src/weaver_cli.py upload 制度.docx --title "差旅制度" --tags "制度,差旅"
+python -X utf8 src/weaver_cli.py ingest-path ./docs --tags "资料"
+python -X utf8 src/weaver_cli.py convert 制度.docx
+python -X utf8 src/weaver_cli.py search "住宿标准" --top-k 3
+python -X utf8 src/weaver_cli.py ask "去上海出差住宿标准是多少？"
+python -X utf8 src/weaver_cli.py docs
+python -X utf8 src/weaver_cli.py show <doc_id> --max-chars 2000
+python -X utf8 src/weaver_cli.py delete <doc_id>
+python -X utf8 src/weaver_cli.py wiki status
+python -X utf8 src/weaver_cli.py wiki sync [--full] [--category z-agenthub] [--max-pages 50]
+python -X utf8 src/weaver_cli.py wiki search "值班"
+python -X utf8 src/weaver_cli.py wiki get 术语表
+python -X utf8 src/weaver_cli.py wiki submit <doc_id> [--category z-agenthub]
+python -X utf8 src/weaver_cli.py wiki submit-text "标题" --content "正文 Markdown" [--category z-agenthub]
+```
+
+### 控制台界面「知识织机」
+
+Hub 控制台的左侧导航新增「知识织机」视图（`src/console_assets/index.html` + `app.js` + `styles.css`，事件全部原生绑定、无内联脚本/样式，满足 CSP）：
+
+- **状态卡**：RAG 文档/分块/向量数、上传上限、Wiki 连接状态与页面统计。
+- **拖拽/点选上传**：把文件拖进虚线区域或点击选择（支持多选），填写标题与逗号分隔标签后一键入库，逐文件显示入库结果（doc_id、转换器、分块数）；同一区域也可粘贴本地路径让 Hub 直接摄取。
+- **在线问答与检索**：输入问题，点「问答」返回带引用回答，点「检索」只列命中分块；显示引用来源、标题路径与得分。
+- **Wiki 面板**：同步 Wiki（增量/全量）、实时搜索 Wiki、查看 Wiki 状态。
+- **文档列表与详情**：按关键词过滤，查看 Markdown 正文，可「提交到 Wiki 审核」或删除（删除为不可逆操作，界面会二次确认）。
+
+### 与 zWiki-LF 相辅相成
+
+两套体系可独立运行，也可互相供给：
+
+| 方向 | 方式 | 用途 |
+| --- | --- | --- |
+| Wiki → RAG | `POST /api/weaver/wiki/sync`、CLI、控制台 | 页面织进 RAG，参与检索与带引用问答 |
+| Wiki 实时检索 | `GET /api/weaver/wiki/search`、CLI | 不经过向量库，直接查 Wiki |
+| RAG → Wiki | `POST /api/weaver/wiki/submit`、CLI、控制台 | 提交到 Wiki 审核队列，按 doc_id 去重 |
+| Agent / MCP 工具 | `wiki_search`、`wiki_get`、`wiki_submit` | 智能体自主搜索/读取或提交审核 |
+
+Wiki 侧的审核接口、页面 API 与权限说明见 zWiki-LF 仓库文档；Weaver 只通过 HTTP API 交互，不直接读写 Wiki 数据库。
+
+### Weaver Demo 套件（`demo/weaver/`）
+
+| 编号 | 脚本 | 场景 | 说明 |
+| --- | --- | --- | --- |
+| 01 | `01_smart_customer_service.py` | 智能客服 | 退换货、物流签收、发票 FAQ 带引用问答与拒答边界 |
+| 02 | `02_enterprise_advisor.py` | 企业咨询 | HTML/Word 制度文档转换；差旅报销、合同用印问答 |
+| 03 | `03_business_service.py` | 业务办理 | 企业开办一件事、员工社保参保办事指南问答 |
+| 04 | `04_wiki_bridge_demo.py` | Wiki 互联 | Wiki 增量同步、实时搜索、Wiki 知识问答、RAG → Wiki 审核队列回写 |
+
+写法与参数见 `demo/weaver/README.md`。4 个脚本共用 `_common.py`（`WeaverClient` + `run_scenario`），支持 `--search-only`；场景 04 另有 `--query`、`--search-wiki`、`--full`、`--submit-sample`。
+
+### 测试
+
+- `tests/test_hub_weaver.py` 共 21 项：安全文件名与配置解析、上传/替换/Word 转换/Base64/参数校验/本地路径、Wiki 状态/同步增量与更新/全量/分类/搜索/读取/提交与令牌错误、HTTP API 角色与 404、24 MB 上传路由放宽与其他路由 2 MB 限制、reload 后 Weaver 存活、CLI 子进程端到端。
+- 实机验证：4 个 Demo 均通过运行中的 Hub 实跑；`weaver_cli.py` 的 `status / docs / search / show / wiki status / wiki sync / wiki search / wiki get` 已实测；MCP `tools/list` 与 `tools/call wiki_search` 已实测；控制台静态资源可访问并通过 DOM id 一致性校验。
+
 ## 测试与验证
 
 - 单元与集成测试：`python -X utf8 -m unittest discover -s tests`，共 154 项通过，其中 `tests/test_hub_rag.py` 33 项覆盖切块、混合评分、降级、去重、工具、Hub API 鉴权、中转站与跨实例刷新。
@@ -236,3 +383,14 @@ curl -s -X POST http://127.0.0.1:8765/api/rag/ingest \
 - 摄取工作区之外的文件需显式开启 `allow_outside_workspace`；`POST /api/rag/ingest` 需要 operator 及以上角色，`reset` 需要 admin。
 - 未安装 MarkItDown 时 PDF、Office 文档的转换质量会下降（回退为纯文本提取），生产环境建议安装 `markitdown[all]`。
 - 评测数字来自 4 篇样例文档与 7 个问题的小规模回归集，用于比较检索模式差异，不代表任意语料上的效果承诺。
+## 架构图与运行截图
+
+以下图片位于 `docs/images/weaver/`，由确定性 SVG 渲染与真实控制台页面截取（2026-12-26 本机实测）：
+
+- `01-weaver-architecture.png`：Weaver 知识织机总体体系结构（入口层 → Hub 路由与鉴权 → Weaver 核心 / RAG 转换检索 / Wiki 桥 → 本地 RAG 存储 → 模型与协同服务）。
+- `02-rag-wiki-cooperation.png`：RAG / Weaver 与 zWiki-LF 相辅相成关系（Wiki → RAG 增量同步、Wiki 实时查询、RAG → Wiki 回写审核、Agent/MCP 工具直达）。
+- `03-console-overview.png`：控制台「知识织机」运行界面（状态卡、上传与本地路径摄取、Wiki 互联面板、检索问答入口）。
+- `04-console-rag-qa.png`：真实 RAG 问答运行截图（问题“员工出差上海住宿标准是多少？”，回答带 [1] 引用与检索来源分块）。
+- `05-console-doc-detail.png`：已入库文档的 Markdown 详情弹层（转换后的正文与 doc_id 元信息）。
+
+SVG 源文件与 PNG 位于同一目录，可用 Edge headless 重新渲染。

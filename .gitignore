@@ -23,3 +23,9 @@ desktop/backup/
 *.compiled
 *.bak
 *.lps
+
+# Installer build artifacts
+installer/stage/
+installer/cache/
+installer/out/
+dist/

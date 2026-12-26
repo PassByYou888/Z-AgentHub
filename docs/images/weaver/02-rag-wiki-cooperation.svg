@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960">
+  <defs>
+    <marker id="arr-blue" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L6,3 L0,6 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-purple" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L6,3 L0,6 z" fill="#7c3aed"/>
+    </marker>
+    <marker id="arr-teal" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L6,3 L0,6 z" fill="#0d9488"/>
+    </marker>
+    <style>
+      text { font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', sans-serif; fill: #0f172a; }
+      .title { font-size: 32px; font-weight: 700; }
+      .sub { font-size: 15px; fill: #64748b; }
+      .pill { font-size: 17px; font-weight: 700; }
+      .sec-title { font-size: 16px; font-weight: 700; }
+      .body { font-size: 13.5px; fill: #334155; }
+      .small { font-size: 12px; fill: #64748b; }
+      .flow-title { font-size: 16px; font-weight: 700; }
+      .flow-text { font-size: 12.5px; fill: #475569; }
+      .chip-title { font-size: 15px; font-weight: 700; }
+      .chip-desc { font-size: 12.5px; fill: #64748b; }
+      .footer { font-size: 13px; fill: #94a3b8; }
+      .mono { font-family: 'Cascadia Mono', 'Consolas', monospace; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="960" fill="#f6f8fc"/>
+  <circle cx="1500" cy="40" r="130" fill="#dcfce7" opacity="0.55"/>
+  <circle cx="70" cy="920" r="120" fill="#dbeafe" opacity="0.55"/>
+
+  <text x="60" y="54" class="title">Z-AgentHub RAG / Weaver ⇄ zWiki-LF 相辅相成体系</text>
+  <text x="60" y="84" class="sub">两套知识体系各自独立、又通过 HTTP API 双向对接：Wiki 知识可织入 RAG，RAG 成果可回写 Wiki 审核队列</text>
+
+  <!-- Left panel: RAG / Weaver -->
+  <rect x="50" y="118" width="600" height="590" rx="20" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.6"/>
+  <rect x="72" y="136" width="286" height="34" rx="17" fill="#dbeafe"/>
+  <text x="90" y="159" class="pill" fill="#1d4ed8">体系 A · Z-AgentHub RAG / Weaver</text>
+  <text x="74" y="190" class="small">本地文档知识库 · 文档工作台 · 智能体检索与问答能力</text>
+
+  <rect x="74" y="208" width="552" height="82" rx="12" fill="#f8fbff" stroke="#dbeafe"/>
+  <text x="90" y="234" class="sec-title" fill="#1e3a8a">统一入口</text>
+  <text x="90" y="258" class="body">浏览器「知识织机」 · weaver_cli.py · Hub HTTP API · MCP / Agent</text>
+  <text x="90" y="278" class="small">上传文件 / 本地路径 / 文本 · 检索 · 带引用问答 · 文档详情 · Wiki 面板</text>
+
+  <rect x="74" y="304" width="552" height="114" rx="12" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="90" y="330" class="sec-title" fill="#047857">文档织入与检索（Weaver + hub_rag）</text>
+  <text x="90" y="355" class="body">Ⅰ 转 Markdown：直通或 MarkItDown（Word / PDF / HTML / Excel / PPT…）</text>
+  <text x="90" y="379" class="body">Ⅱ 标题感知切块 + 重叠上下文 → 调用 embedding 服务向量化</text>
+  <text x="90" y="403" class="body">Ⅲ 混合检索 BM25 + 向量 → 带 [n] 引用回答；可接入本地模型</text>
+
+  <rect x="74" y="432" width="552" height="150" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="90" y="458" class="sec-title" fill="#334155">本地知识库 .z_agenthub/rag/</text>
+  <g>
+    <rect x="90" y="472" width="166" height="44" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="100" y="491" class="small mono" fill="#334155">documents.json</text>
+    <text x="100" y="508" class="small">文档清单</text>
+  </g>
+  <g>
+    <rect x="266" y="472" width="166" height="44" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="276" y="491" class="small mono" fill="#334155">chunks.jsonl</text>
+    <text x="276" y="508" class="small">切块与标题路径</text>
+  </g>
+  <g>
+    <rect x="442" y="472" width="168" height="44" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="452" y="491" class="small mono" fill="#334155">embeddings.jsonl</text>
+    <text x="452" y="508" class="small">向量索引</text>
+  </g>
+  <g>
+    <rect x="90" y="524" width="166" height="44" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="100" y="543" class="small mono" fill="#334155">converted/*.md</text>
+    <text x="100" y="560" class="small">Markdown 原文</text>
+  </g>
+  <g>
+    <rect x="266" y="524" width="166" height="44" rx="8" fill="#ecfdf5" stroke="#a7f3d0"/>
+    <text x="276" y="543" class="small mono" fill="#047857">uploads/</text>
+    <text x="276" y="560" class="small">Weaver 原始文件</text>
+  </g>
+  <g>
+    <rect x="442" y="524" width="168" height="44" rx="8" fill="#faf5ff" stroke="#e9d5ff"/>
+    <text x="452" y="543" class="small mono" fill="#6d28d9">wiki_sync.json</text>
+    <text x="452" y="560" class="small">Wiki 同步状态</text>
+  </g>
+
+  <rect x="74" y="598" width="552" height="42" rx="10" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="90" y="625" class="body" fill="#1e40af">可独立运行：不启用 Wiki 桥时，上传 / 检索 / 问答照常工作</text>
+
+  <text x="76" y="672" class="small">智能体可见工具：rag_search · rag_ingest · rag_list_documents · rag_convert_document</text>
+  <text x="76" y="692" class="small">（启用 Wiki 后额外注册 wiki_search · wiki_get · wiki_submit）</text>
+
+  <!-- Right panel: Wiki -->
+  <rect x="950" y="118" width="600" height="590" rx="20" fill="#ffffff" stroke="#e9d5ff" stroke-width="1.6"/>
+  <rect x="972" y="136" width="240" height="34" rx="17" fill="#ede9fe"/>
+  <text x="990" y="159" class="pill" fill="#6d28d9">体系 B · zWiki-LF Wiki 信息系统</text>
+  <text x="974" y="190" class="small">多页面协同知识库 · 修订历史 · 提交与审核治理</text>
+
+  <rect x="974" y="208" width="552" height="96" rx="12" fill="#faf5ff" stroke="#ede9fe"/>
+  <text x="990" y="234" class="sec-title" fill="#6d28d9">HTTP API（本地服务 127.0.0.1:8790）</text>
+  <text x="990" y="260" class="body mono" style="font-size:12.5px">GET /api/health · /api/stats · /api/pages · /api/page/&lt;slug&gt;</text>
+  <text x="990" y="282" class="body mono" style="font-size:12.5px">GET /api/search · /api/submissions；POST /api/submit · /api/review</text>
+
+  <rect x="974" y="318" width="552" height="122" rx="12" fill="#ffffff" stroke="#e9d5ff"/>
+  <text x="990" y="344" class="sec-title" fill="#6d28d9">页面与审核流程</text>
+  <text x="990" y="370" class="body">① POST /api/submit：外部工具提交标题、正文、来源、去重键 → 进入待审核队列</text>
+  <text x="990" y="394" class="body">② 审核人通过 /api/review 批准或拒绝；通过后创建或更新 Wiki 页面</text>
+  <text x="990" y="418" class="body">③ 每次变更保留修订历史（current_rev / history / 来源 / 作者 / 时间）</text>
+
+  <rect x="974" y="454" width="552" height="108" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="990" y="480" class="sec-title" fill="#334155">Wiki 数据存储</text>
+  <text x="990" y="506" class="body">SQLite 数据库：页面、修订、提交队列、分类与标签</text>
+  <text x="990" y="530" class="body">本机演示数据：13 页 / 18 修订；页面支持 Markdown、搜索与分类</text>
+  <text x="990" y="551" class="small">外部工具不会直接改 Wiki 数据文件，只能走 HTTP API</text>
+
+  <rect x="974" y="576" width="552" height="46" rx="10" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="990" y="605" class="body" fill="#5b21b6">可独立运行：不接入 Weaver 时，Wiki 自身浏览、搜索、提交审核照常</text>
+
+  <text x="976" y="652" class="small">LingoFuse / CLI / 其他外部工具同样可经 /api/submit 提交内容，</text>
+  <text x="976" y="674" class="small">统一进入审核队列，由 Wiki 侧把关后发布。</text>
+  <text x="976" y="694" class="small">Weaver 回写时来源记为 z-agenthub-weaver，去重键 z-agenthub:rag:&lt;doc_id&gt;</text>
+
+  <!-- Middle flows -->
+  <!-- Flow 1: Wiki -> RAG sync -->
+  <rect x="676" y="150" width="248" height="168" rx="14" fill="#ffffff" stroke="#93c5fd" stroke-width="1.4"/>
+  <text x="690" y="178" class="flow-title" fill="#1d4ed8" style="font-size:15px">① Wiki → RAG 增量同步</text>
+  <text x="690" y="203" class="flow-text mono" style="font-size:11.5px">POST /api/weaver/wiki/sync</text>
+  <text x="690" y="225" class="flow-text" style="font-size:12px">拉取 /api/pages → 逐页 /api/page/&lt;slug&gt;</text>
+  <text x="690" y="247" class="flow-text" style="font-size:12px">生成 Markdown（含来源链接）</text>
+  <text x="690" y="269" class="flow-text" style="font-size:12px">按内容 sha256 比较：未变页跳过</text>
+  <text x="690" y="291" class="flow-text" style="font-size:12px">写入 RAG，来源 wiki:&lt;slug&gt;</text>
+  <line x1="950" y1="232" x2="933" y2="232" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arr-blue)"/>
+  <line x1="676" y1="232" x2="659" y2="232" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arr-blue)"/>
+  <text x="690" y="310" class="small" fill="#1d4ed8" style="font-size:11.5px">← 右侧 Wiki 向 RAG 提供知识</text>
+
+  <!-- Flow 2: Wiki realtime query -->
+  <rect x="676" y="334" width="248" height="118" rx="14" fill="#ffffff" stroke="#e9d5ff" stroke-width="1.4"/>
+  <text x="690" y="362" class="flow-title" fill="#6d28d9" style="font-size:15px">② Wiki 实时查询</text>
+  <text x="690" y="388" class="flow-text mono" style="font-size:11.5px">GET /api/weaver/wiki/search?q=…</text>
+  <text x="690" y="410" class="flow-text mono" style="font-size:11.5px">GET /api/weaver/wiki/get?slug=…</text>
+  <text x="690" y="432" class="flow-text" style="font-size:12px">不经过向量库，直接查 Wiki</text>
+  <line x1="950" y1="396" x2="933" y2="396" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#arr-purple)"/>
+  <line x1="676" y1="396" x2="659" y2="396" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#arr-purple)"/>
+  <text x="690" y="448" class="small" fill="#6d28d9" style="font-size:11.5px">← 虚线：实时查询，不走向量库</text>
+
+  <!-- Flow 3: RAG -> Wiki submit -->
+  <rect x="676" y="470" width="248" height="170" rx="14" fill="#ffffff" stroke="#e9d5ff" stroke-width="1.4"/>
+  <text x="690" y="498" class="flow-title" fill="#6d28d9" style="font-size:15px">③ RAG → Wiki 回写审核</text>
+  <text x="690" y="523" class="flow-text mono" style="font-size:11.5px">POST /api/weaver/wiki/submit</text>
+  <text x="690" y="545" class="flow-text" style="font-size:12px">提交 doc_id 或 title + content</text>
+  <text x="690" y="567" class="flow-text" style="font-size:12px">来源 z-agenthub-weaver</text>
+  <text x="690" y="589" class="flow-text" style="font-size:12px">进入待审核队列 pending</text>
+  <text x="690" y="611" class="flow-text" style="font-size:12px">审核通过后成为 / 更新 Wiki 页面</text>
+  <line x1="676" y1="556" x2="693" y2="556" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arr-purple)"/>
+  <line x1="924" y1="556" x2="947" y2="556" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arr-purple)"/>
+  <text x="690" y="632" class="small" fill="#6d28d9" style="font-size:11.5px">提交审核 → 右侧 Wiki 审核发布</text>
+
+  <!-- Flow 4: Agent tools spanning -->
+  <rect x="676" y="658" width="248" height="58" rx="14" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.4"/>
+  <text x="690" y="682" class="flow-title" fill="#047857" style="font-size:14px">④ Agent / MCP 工具直达</text>
+  <text x="690" y="703" class="flow-text mono" style="font-size:11px">wiki_search · wiki_get · wiki_submit</text>
+  <!-- Principles bottom -->
+  <rect x="50" y="734" width="1500" height="156" rx="18" fill="#ffffff" stroke="#dbe3f0" stroke-width="1.4"/>
+  <rect x="72" y="752" width="214" height="30" rx="15" fill="#e0e7ff"/>
+  <text x="88" y="773" class="pill" fill="#3730a3" style="font-size:15px">两套体系的协同原则</text>
+
+  <g>
+    <rect x="72" y="798" width="346" height="72" rx="12" fill="#f8fbff" stroke="#dbeafe"/>
+    <text x="88" y="824" class="chip-title" fill="#1e3a8a">各自独立</text>
+    <text x="88" y="848" class="chip-desc">任一体系停用都不影响另一套本体照常工作</text>
+  </g>
+  <g>
+    <rect x="438" y="798" width="346" height="72" rx="12" fill="#f0fdfa" stroke="#99f6e4"/>
+    <text x="454" y="824" class="chip-title" fill="#0f766e">互为知识源</text>
+    <text x="454" y="848" class="chip-desc">Wiki 内容可织入 RAG 问答；RAG 成果可提交 Wiki 发布</text>
+  </g>
+  <g>
+    <rect x="804" y="798" width="346" height="72" rx="12" fill="#faf5ff" stroke="#e9d5ff"/>
+    <text x="820" y="824" class="chip-title" fill="#6d28d9">只走 HTTP API</text>
+    <text x="820" y="848" class="chip-desc">不直接读写对方数据文件，便于备份、迁移与审计</text>
+  </g>
+  <g>
+    <rect x="1170" y="798" width="360" height="72" rx="12" fill="#fffbeb" stroke="#fde68a"/>
+    <text x="1186" y="824" class="chip-title" fill="#b45309">统一审核治理</text>
+    <text x="1186" y="848" class="chip-desc">回写先进入审核队列，审核通过后才成为 Wiki 页面</text>
+  </g>
+
+  <text x="60" y="932" class="footer">Z-AgentHub × zWiki-LF · 相辅相成体系示意（2026-12-26） · 实线：知识写入/提交；虚线：实时查询</text>
+</svg>

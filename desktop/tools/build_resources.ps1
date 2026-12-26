@@ -37,12 +37,12 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "Z-Studio / PassByYou888"
       VALUE "FileDescription", "Z-AgentHub Desktop Console"
-      VALUE "FileVersion", "1.1.1.0"
+      VALUE "FileVersion", "1.1.2.0"
       VALUE "InternalName", "ZAgentHub.Desktop"
       VALUE "LegalCopyright", "MIT License"
       VALUE "OriginalFilename", "ZAgentHub.Desktop.exe"
       VALUE "ProductName", "Z-AgentHub"
-      VALUE "ProductVersion", "1.1.1"
+      VALUE "ProductVersion", "1.1.2"
     END
   END
   BLOCK "VarFileInfo"

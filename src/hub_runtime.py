@@ -24,6 +24,7 @@ from hub_context import HubContext
 from hub_execution import build_isolated_env
 from hub_gpu import GpuBridge, gpu_bridge_from_hub_config, register_gpu_tools
 from hub_rag import RagIndex, rag_index_from_hub_config, register_rag_tools
+from hub_weaver import Weaver, register_weaver_tools, weaver_from_hub_config
 from hub_mcp import add_http_mcp_tools, add_stdio_mcp_tools
 from hub_orchestrator import OrchestrationError, Orchestrator
 from hub_policy import PermissionPolicy
@@ -67,6 +68,8 @@ class HubRuntime:
         self.gpu_tool_info: Optional[Dict[str, Any]] = None
         self.rag_index: Optional[RagIndex] = rag_index_from_hub_config(config)
         self.rag_tool_info: Optional[Dict[str, Any]] = None
+        self.weaver: Optional[Weaver] = weaver_from_hub_config(config, self.rag_index)
+        self.weaver_tool_info: Optional[Dict[str, Any]] = None
         self.agent: Optional[LocalAgent] = None
         self.registry = registry if registry is not None else self._build_registry()
         self.orchestrator: Optional[Orchestrator] = None
@@ -156,6 +159,8 @@ class HubRuntime:
             self.rag_tool_info = register_rag_tools(
                 registry, self.rag_index, workspace=self.config.workspace
             )
+        if self.weaver is not None and self.weaver.wiki_enabled:
+            self.weaver_tool_info = register_weaver_tools(registry, self.weaver)
 
         if self.config.lingofuse_enabled():
             lf = self.config.lingofuse
@@ -489,6 +494,14 @@ class HubRuntime:
             rag_registered = []
             if self.rag_tool_info:
                 rag_registered = list(self.rag_tool_info.get("registered") or [])
+            weaver_registered = list((self.weaver_tool_info or {}).get("registered") or [])
+            weaver_info: Dict[str, Any] = {
+                "enabled": self.weaver is not None,
+                "upload_max_bytes": self.weaver.config.upload_max_bytes if self.weaver else 0,
+                "wiki_configured": bool(self.weaver and self.weaver.wiki_enabled),
+                "wiki_base_url": self.weaver.config.wiki_base_url if self.weaver else "",
+                "registered": weaver_registered,
+            }
             connectors.append({
                 "id": "rag",
                 "kind": "rag-local",
@@ -497,11 +510,12 @@ class HubRuntime:
                 "status": "configured",
                 "ok": True,
                 "connected": True,
-                "registered": rag_registered,
+                "registered": rag_registered + weaver_registered,
                 "documents": rag_stats.get("documents", 0),
                 "chunks": rag_stats.get("chunks", 0),
                 "embedding_model": self.rag_index.config.embed_model,
                 "embed_backend": self.rag_index.embedder.base_url,
+                "weaver": weaver_info,
             })
         return {
             "ok": failures == 0,
@@ -589,6 +603,12 @@ class HubRuntime:
         self.registry = new_runtime.registry
         self.mcp_infos = new_runtime.mcp_infos
         self.lingofuse_info = new_runtime.lingofuse_info
+        self.gpu_bridge = new_runtime.gpu_bridge
+        self.gpu_tool_info = new_runtime.gpu_tool_info
+        self.rag_index = new_runtime.rag_index
+        self.rag_tool_info = new_runtime.rag_tool_info
+        self.weaver = new_runtime.weaver
+        self.weaver_tool_info = new_runtime.weaver_tool_info
         self.orchestrator = new_runtime.orchestrator
         self.triggers = new_runtime.triggers
         self.agent = None

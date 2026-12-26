@@ -26,6 +26,7 @@ function JsonQuote(const S: string): string;
 function HttpRequest(const Method, URL, Token, Body: string; out RespBody: string;
   out StatusCode: Integer; out ErrMsg: string): Boolean;
 function JsonGetString(const JsonText, Path: string): string;
+function JsonGetBool(const JsonText, Path: string; Default: Boolean): Boolean;
 function CheckPythonConfig(const RepoRoot, PythonExe, ConfigPath: string; out Detail: string): Boolean;
 function CreateSession(const BaseURL, Token, Agent: string; out SessionId, ErrMsg: string): Boolean;
 function SendSessionMessage(const BaseURL, Token, SessionId, Agent, Message: string;
@@ -423,6 +424,33 @@ begin
     end;
   except
     Result := '';
+  end;
+end;
+
+function JsonGetBool(const JsonText, Path: string; Default: Boolean): Boolean;
+var
+  Data, Node: TJSONData;
+  S: string;
+begin
+  Result := Default;
+  try
+    Data := GetJSON(JsonText);
+    try
+      Node := Data.FindPath(Path);
+      if (Node = nil) or (Node.JSONType = jtNull) then
+        Exit;
+      if Node.JSONType = jtBoolean then
+        Exit(Node.AsBoolean);
+      S := LowerCase(Trim(Node.AsString));
+      if (S = '1') or (S = 'true') or (S = 'yes') or (S = 'on') or (S = 'y') then
+        Result := True
+      else if (S = '0') or (S = 'false') or (S = 'no') or (S = 'off') or (S = 'n') or (S = '') then
+        Result := False;
+    finally
+      Data.Free;
+    end;
+  except
+    Result := Default;
   end;
 end;
 

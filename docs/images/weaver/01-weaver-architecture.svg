@@ -1,0 +1,215 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1060" viewBox="0 0 1600 1060">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0d9488"/>
+    </marker>
+    <marker id="arrow-purple" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/>
+    </marker>
+    <style>
+      text { font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', sans-serif; fill: #0f172a; }
+      .title { font-size: 34px; font-weight: 700; }
+      .sub { font-size: 16px; fill: #64748b; }
+      .pill { font-size: 16px; font-weight: 700; }
+      .card-title { font-size: 17px; font-weight: 700; }
+      .card-desc { font-size: 13px; fill: #64748b; }
+      .chip-title { font-size: 14px; font-weight: 700; fill: #312e81; }
+      .chip-desc { font-size: 12px; fill: #64748b; }
+      .bullet { font-size: 14px; fill: #334155; }
+      .col-title { font-size: 18px; font-weight: 700; }
+      .storage-title { font-size: 15px; font-weight: 700; }
+      .storage-desc { font-size: 12px; fill: #64748b; }
+      .footer { font-size: 13px; fill: #94a3b8; }
+      .mono { font-family: 'Cascadia Mono', 'Consolas', monospace; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1060" fill="#f5f7fb"/>
+  <circle cx="1510" cy="38" r="150" fill="#e0f2fe" opacity="0.6"/>
+  <circle cx="60" cy="1035" r="140" fill="#ede9fe" opacity="0.55"/>
+
+  <text x="60" y="58" class="title">Z-AgentHub · Weaver 知识织机 体系结构</text>
+  <text x="60" y="90" class="sub">浏览器 / CLI / MCP 统一入口 → Hub 路由与鉴权 → Weaver 文档织入与 Wiki 桥 → 本地 RAG 存储与模型服务</text>
+
+  <!-- Layer 1 Entrances -->
+  <rect x="50" y="120" width="1500" height="130" rx="18" fill="#ffffff" stroke="#dbe3f0" stroke-width="1.5"/>
+  <rect x="70" y="136" width="106" height="30" rx="15" fill="#e0edff"/>
+  <text x="87" y="157" class="pill" fill="#1d4ed8">① 入口层</text>
+
+  <!-- 4 entrance cards -->
+  <g>
+    <rect x="70" y="176" width="352" height="60" rx="12" fill="#f8fbff" stroke="#bfdbfe"/>
+    <text x="88" y="202" class="card-title" fill="#1e3a8a">浏览器控制台「知识织机」</text>
+    <text x="88" y="223" class="card-desc">拖拽/点选上传 · 本地路径 · 检索问答 · 文档详情 · Wiki 面板</text>
+  </g>
+  <g>
+    <rect x="436" y="176" width="352" height="60" rx="12" fill="#f8fbff" stroke="#bfdbfe"/>
+    <text x="454" y="202" class="card-title" fill="#1e3a8a">weaver_cli.py</text>
+    <text x="454" y="223" class="card-desc">status / upload / ingest-path / search / ask / wiki…</text>
+  </g>
+  <g>
+    <rect x="802" y="176" width="352" height="60" rx="12" fill="#f8fbff" stroke="#bfdbfe"/>
+    <text x="820" y="202" class="card-title" fill="#1e3a8a">HTTP API / curl</text>
+    <text x="820" y="223" class="card-desc">REST + Base64/纯文本上传 · Bearer 令牌</text>
+  </g>
+  <g>
+    <rect x="1168" y="176" width="362" height="60" rx="12" fill="#f8fbff" stroke="#bfdbfe"/>
+    <text x="1186" y="202" class="card-title" fill="#1e3a8a">MCP / Agent 工具</text>
+    <text x="1186" y="223" class="card-desc">wiki_search · wiki_get · wiki_submit</text>
+  </g>
+
+  <!-- Arrows L1 to L2 -->
+  <line x1="246" y1="252" x2="246" y2="285" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="614" y1="252" x2="614" y2="285" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="978" y1="252" x2="978" y2="285" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1348" y1="252" x2="1348" y2="285" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Layer 2 Hub -->
+  <rect x="50" y="285" width="1500" height="140" rx="18" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="1.5"/>
+  <rect x="70" y="300" width="232" height="30" rx="15" fill="#ede9fe"/>
+  <text x="85" y="321" class="pill" fill="#6d28d9">② Z-AgentHub Hub Server</text>
+  <text x="318" y="321" class="card-desc">鉴权 viewer / operator / admin · hub_runtime 装配与 reload 热更新 · 工具注册</text>
+
+  <g>
+    <rect x="70" y="343" width="236" height="66" rx="10" fill="#ffffff" stroke="#c4b5fd"/>
+    <text x="84" y="367" class="chip-title mono">POST /api/rag/upload</text>
+    <text x="84" y="390" class="chip-desc">上传并入库（上限 24 MB 路由）</text>
+  </g>
+  <g>
+    <rect x="318" y="343" width="236" height="66" rx="10" fill="#ffffff" stroke="#c4b5fd"/>
+    <text x="332" y="367" class="chip-title mono">GET /api/rag/documents/&lt;id&gt;</text>
+    <text x="332" y="390" class="chip-desc">文档详情 + Markdown 正文</text>
+  </g>
+  <g>
+    <rect x="566" y="343" width="236" height="66" rx="10" fill="#ffffff" stroke="#c4b5fd"/>
+    <text x="580" y="367" class="chip-title mono">GET /api/weaver/status</text>
+    <text x="580" y="390" class="chip-desc">上传上限、RAG 与 Wiki 统计</text>
+  </g>
+  <g>
+    <rect x="814" y="343" width="236" height="66" rx="10" fill="#ffffff" stroke="#c4b5fd"/>
+    <text x="828" y="367" class="chip-title mono">POST /api/weaver/wiki/sync</text>
+    <text x="828" y="390" class="chip-desc">Wiki 页面增量 / 全量同步进 RAG</text>
+  </g>
+  <g>
+    <rect x="1062" y="343" width="236" height="66" rx="10" fill="#ffffff" stroke="#c4b5fd"/>
+    <text x="1076" y="367" class="chip-title mono">GET /api/weaver/wiki/*</text>
+    <text x="1076" y="390" class="chip-desc">search / get 实时查询 Wiki</text>
+  </g>
+  <g>
+    <rect x="1310" y="343" width="220" height="66" rx="10" fill="#ffffff" stroke="#c4b5fd"/>
+    <text x="1324" y="367" class="chip-title mono">POST …/wiki/submit</text>
+    <text x="1324" y="390" class="chip-desc">RAG 文档 / 文本提交审核队列</text>
+  </g>
+
+  <!-- Arrows L2 to L3 -->
+  <line x1="296" y1="430" x2="296" y2="470" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="800" y1="430" x2="800" y2="470" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1300" y1="430" x2="1300" y2="470" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Layer 3 Core -->
+  <rect x="50" y="470" width="1500" height="255" rx="18" fill="#ffffff" stroke="#bae6fd" stroke-width="1.5"/>
+  <rect x="70" y="483" width="170" height="30" rx="15" fill="#cffafe"/>
+  <text x="86" y="504" class="pill" fill="#0e7490">③ 核心能力层</text>
+
+  <!-- column A -->
+  <rect x="70" y="526" width="450" height="183" rx="14" fill="#f0fdfa" stroke="#99f6e4"/>
+  <text x="90" y="556" class="col-title" fill="#0f766e">hub_weaver.py · 文档织入</text>
+  <text x="90" y="588" class="bullet">• 安全文件名清洗 · 扩展名 / 大小校验</text>
+  <text x="90" y="616" class="bullet">• 原子写入 uploads/，同名替换</text>
+  <text x="90" y="644" class="bullet">• 内容 sha256 去重（复用 RAG 去重）</text>
+  <text x="90" y="672" class="bullet">• document_detail 读取转换后的 Markdown</text>
+  <text x="90" y="696" class="card-desc">配置：rag.weaver（upload_max_bytes / wiki_*）</text>
+
+  <!-- arrow A to B -->
+  <line x1="525" y1="617" x2="565" y2="617" stroke="#0d9488" stroke-width="2.5" marker-end="url(#arrow-teal)"/>
+  <text x="528" y="605" class="card-desc" fill="#0f766e">ingest</text>
+
+  <!-- column B -->
+  <rect x="570" y="526" width="470" height="183" rx="14" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="590" y="556" class="col-title" fill="#1d4ed8">hub_rag.py · 转换与检索</text>
+  <text x="590" y="588" class="bullet">• Markdown 直通；MarkItDown 转换 Word / PDF / HTML / Excel / PPT 等</text>
+  <text x="590" y="616" class="bullet">• 标题感知切块 + 重叠上下文（chunk_size=800, overlap=120）</text>
+  <text x="590" y="644" class="bullet">• BM25 + 向量混合检索：score = α·dense + (1-α)·bm25</text>
+  <text x="590" y="672" class="bullet">• /api/rag/ask：检索 Top-K 并生成带 [n] 引用的回答</text>
+  <text x="590" y="696" class="card-desc">检索出口：/api/rag/search · /api/rag/ask · rag_search 工具</text>
+
+  <!-- arrow B to C (HTTP) -->
+  <line x1="1045" y1="617" x2="1085" y2="617" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#arrow-purple)"/>
+  <text x="1046" y="605" class="card-desc" fill="#6d28d9">HTTP</text>
+
+  <!-- column C -->
+  <rect x="1090" y="526" width="440" height="183" rx="14" fill="#faf5ff" stroke="#e9d5ff"/>
+  <text x="1110" y="556" class="col-title" fill="#7c3aed">zWiki-LF 桥 · 双向协同</text>
+  <text x="1110" y="588" class="bullet">• wiki_sync：按内容 sha256 增量同步（可全量重建）</text>
+  <text x="1110" y="616" class="bullet">• wiki_search / wiki_get：实时查询，不进向量库</text>
+  <text x="1110" y="644" class="bullet">• wiki_submit：提交审核队列（按 doc_id 去重）</text>
+  <text x="1110" y="672" class="bullet">• MCP 工具：wiki_search / wiki_get / wiki_submit</text>
+  <text x="1110" y="696" class="card-desc">Wiki 未配置时：桥与工具自动不启用、不注册</text>
+
+  <!-- arrows to bottom -->
+  <line x1="295" y1="725" x2="295" y2="770" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="805" y1="725" x2="805" y2="770" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1310" y1="725" x2="1310" y2="770" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Storage -->
+  <rect x="50" y="770" width="885" height="225" rx="18" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="70" y="785" width="296" height="30" rx="15" fill="#e2e8f0"/>
+  <text x="85" y="806" class="pill" fill="#334155" style="font-size:15px">④ 本地 RAG 存储 .z_agenthub/rag/</text>
+
+  <g>
+    <rect x="70" y="828" width="272" height="66" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="84" y="853" class="storage-title mono">documents.json</text>
+    <text x="84" y="876" class="storage-desc">文档清单：doc_id / 标题 / 来源 / 标签</text>
+  </g>
+  <g>
+    <rect x="356" y="828" width="272" height="66" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="370" y="853" class="storage-title mono">chunks.jsonl</text>
+    <text x="370" y="876" class="storage-desc">切块：标题路径 / 正文 / 字符数</text>
+  </g>
+  <g>
+    <rect x="642" y="828" width="273" height="66" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="656" y="853" class="storage-title mono">embeddings.jsonl</text>
+    <text x="656" y="876" class="storage-desc">向量：chunk_id + 浮点数组</text>
+  </g>
+  <g>
+    <rect x="70" y="906" width="272" height="66" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="84" y="931" class="storage-title mono">converted/*.md</text>
+    <text x="84" y="954" class="storage-desc">转换后的 Markdown 原文</text>
+  </g>
+  <g>
+    <rect x="356" y="906" width="272" height="66" rx="10" fill="#ecfdf5" stroke="#99f6e4"/>
+    <text x="370" y="931" class="storage-title mono">uploads/</text>
+    <text x="370" y="954" class="storage-desc">Weaver 上传的原始文件（原子写入）</text>
+  </g>
+  <g>
+    <rect x="642" y="906" width="273" height="66" rx="10" fill="#faf5ff" stroke="#e9d5ff"/>
+    <text x="656" y="931" class="storage-title mono">wiki_sync.json</text>
+    <text x="656" y="954" class="storage-desc">Wiki 同步状态：slug → hash / doc_id</text>
+  </g>
+
+  <!-- Backends -->
+  <rect x="960" y="770" width="590" height="225" rx="18" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1.5"/>
+  <rect x="980" y="785" width="200" height="30" rx="15" fill="#dcfce7"/>
+  <text x="995" y="806" class="pill" fill="#15803d" style="font-size:15px">⑤ 模型与协同服务</text>
+
+  <g>
+    <rect x="980" y="828" width="550" height="48" rx="10" fill="#ffffff" stroke="#bbf7d0"/>
+    <text x="996" y="850" class="storage-title">Embedding 服务（OpenAI 兼容 /v1/embeddings）</text>
+    <text x="996" y="868" class="storage-desc">入库切块向量化 · 查询向量 · 模型或维度变化需重建索引</text>
+  </g>
+  <g>
+    <rect x="980" y="884" width="550" height="48" rx="10" fill="#ffffff" stroke="#bbf7d0"/>
+    <text x="996" y="906" class="storage-title">对话模型（Hub 当前配置的模型）</text>
+    <text x="996" y="924" class="storage-desc">/api/rag/ask：基于检索资料生成带引用回答</text>
+  </g>
+  <g>
+    <rect x="980" y="940" width="550" height="48" rx="10" fill="#faf5ff" stroke="#e9d5ff"/>
+    <text x="996" y="962" class="storage-title">zWiki-LF HTTP API（本地 127.0.0.1:8790）</text>
+    <text x="996" y="980" class="storage-desc">/api/pages · /api/page/&lt;slug&gt; · /api/search · /api/submit · /api/review</text>
+  </g>
+
+  <text x="60" y="1030" class="footer">Z-AgentHub RAG 信息支持子系统 · Weaver 知识织机体系结构（2026-12-26） · 入口统一、数据本地、Wiki 经 HTTP API 协同</text>
+</svg>
