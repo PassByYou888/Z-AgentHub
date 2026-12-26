@@ -20,25 +20,3 @@ project ZAgentHubDesktop begin
   intdir      = 'build\zAgentHubDesktop';
   requires    = 'FCL';
 end
--AgentHub project map.
-// Regenerate with: pmmake pmmake.pms
-// Clean build with: pmmake pmmake.pms --build --mode=Release
-
-defaults begin
-  unitpath    = 'desktop';
-  optimize    = 2;
-  debuginfo   = off;
-  modes       = Debug, Release;
-  defaultmode = Release;
-  platforms   = win64;
-end
-
-project ZAgentHubDesktop begin
-  kind        = lcl;
-  apptype     = gui;
-  source      = 'desktop\ZAgentHub.Desktop.lpr';
-  unit        = 'desktop\ZAgentHub.Desktop.Main.pas', 'desktop\ZAgentHub.Desktop.Core.pas';
-  output      = 'bin';
-  intdir      = 'build\zAgentHubDesktop';
-  requires    = 'FCL';
-end
