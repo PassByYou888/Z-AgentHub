@@ -61,7 +61,7 @@ get_llama_asset() {
     mkdir -p "$LLAMA_CACHE"
     local dest="$LLAMA_CACHE/$name"
     if [ ! -s "$dest" ]; then
-        echo "==> 下载 llama.cpp 资产：$name"
+        echo "==> 下载 llama.cpp 资产：$name" >&2
         curl -L --fail --retry 3 --retry-delay 2 -o "$dest.part" \
             "https://github.com/ggml-org/llama.cpp/releases/download/${LLAMA_TAG}/${name}"
         mv -f "$dest.part" "$dest"
