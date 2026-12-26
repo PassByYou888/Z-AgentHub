@@ -7,11 +7,11 @@
 | 组件 | 说明 | 默认端口 |
 | --- | --- | --- |
 | Z-AgentHub 桌面控制台 | Lazarus + FPC 原生窗体，一键启动 / 停止 Hub 与 Wiki、查看日志与配置 | — |
-| Z-AgentHub Hub 服务 | `src/hub_server.py`，提供对话、任务编排、RAG、Weaver、MCP 与 Web 控制台 | `127.0.0.1:19200` |
+| Z-AgentHub Hub 服务 | `src/hub_server.py`：对话、编排、RAG、MCP、控制台 | `127.0.0.1:19200` |
 | RAG / Weaver 知识织机 | 文档转 Markdown、切块入库、混合检索、带引用问答、Wiki 桥 | 随 Hub |
 | zWiki-LF Wiki 服务 | 本地 Wiki 信息系统与 Web 页面，与 Hub 双向同步 / 检索 / 提交审核 | `127.0.0.1:8790` |
 | 内置 Python 3.12 运行时 | Flask、MarkItDown（可选扩展）、LingoFuse 等运行依赖，离线可用 | — |
-| 推理运行时后端 | 在 CPU llama.cpp / CUDA llama.cpp / vLLM 之间切换并启停，控制台「推理运行时」页与配置向导均可选 | llama.cpp `18080` · vLLM `19210` |
+| 推理运行时后端 | CPU / CUDA llama.cpp 与 vLLM 切换启停，控制台与向导可选 | llama.cpp `18080` · vLLM `19210` |
 | 模型配置向导与系统诊断 | 选择本地 / 云端模型、推理运行时、Embedding 与 Wiki 联动；生成脱敏诊断报告 | — |
 
 > 所有服务默认只监听 `127.0.0.1`。安装包不包含模型权重，也不会上传本机硬件信息。
@@ -29,7 +29,7 @@
 | --- | --- | --- |
 | Z-AgentHub 控制台 | 品牌节点图标 | 启动桌面端，自动拉起本地 Wiki 与 Hub，并打开 Web 控制台 |
 | 知识织机 · Weaver | 织机图标 | 启动后直接进入 Web 控制台的“知识织机”页 |
-| 模型与系统配置 | 滑杆图标 | 交互式选择模型、推理运行时后端（CPU / CUDA / vLLM）、Embedding 与 Wiki 联动 |
+| 模型与系统配置 | 滑杆图标 | 交互式选择模型、推理运行时、Embedding 与 Wiki 联动 |
 | 系统诊断 | 脉搏图标 | 检查配置、RAG、模型端点与 Wiki 连接，报告保存到数据目录 |
 | zWiki-LF Wiki | zWiki 图标 | 打开一体化安装的 Wiki 页面（服务未运行时会自动启动） |
 | 使用说明（README） | 书本图标 | 在浏览器中打开本手册的离线 HTML 版 |
@@ -148,15 +148,13 @@ $token = (Get-Content "$app\z_agenthub.json" -Raw -Encoding UTF8 | ConvertFrom-J
 
 ## 5. 目录与数据
 
-| 路径 | 内容 |
-| --- | --- |
-| `%LOCALAPPDATA%\Programs\Z-AgentHub` | 程序、内置 Python、桌面端、Web 静态资源、Wiki 程序 |
-| `%LOCALAPPDATA%\Programs\Z-AgentHub\z_agenthub.json` | Hub 配置（含随机生成的本机令牌，升级/重装会重建） |
-| `%LOCALAPPDATA%\Programs\Z-AgentHub\config\wiki-service.json` | zWiki-LF 服务配置（端口、数据目录、与 Hub 互通的令牌） |
-| `%LOCALAPPDATA%\Z-AgentHub\data\workspace` | 智能体工作区 |
-| `%LOCALAPPDATA%\Z-AgentHub\data\rag` | RAG 文档、分块、向量与转换后的 Markdown |
-| `%LOCALAPPDATA%\Z-AgentHub\data\wiki` | zWiki-LF 数据库与页面数据 |
-| `%LOCALAPPDATA%\Z-AgentHub\logs` | 安装日志、Wiki 日志、诊断报告（`reports/`） |
+- `%LOCALAPPDATA%\Programs\Z-AgentHub`：程序、内置 Python、桌面端、Web 静态资源、Wiki 程序
+- `%LOCALAPPDATA%\Programs\Z-AgentHub\z_agenthub.json`：Hub 配置（含随机生成的本机令牌，升级/重装会重建）
+- `%LOCALAPPDATA%\Programs\Z-AgentHub\config\wiki-service.json`：zWiki-LF 服务配置（端口、数据目录、互通令牌）
+- `%LOCALAPPDATA%\Z-AgentHub\data\workspace`：智能体工作区
+- `%LOCALAPPDATA%\Z-AgentHub\data\rag`：RAG 文档、分块、向量与转换后的 Markdown
+- `%LOCALAPPDATA%\Z-AgentHub\data\wiki`：zWiki-LF 数据库与页面数据
+- `%LOCALAPPDATA%\Z-AgentHub\logs`：安装日志、Wiki 日志、诊断报告（`reports/`）
 
 升级安装会保留用户数据目录；卸载程序会停止后台服务并删除程序文件，但保留 `%LOCALAPPDATA%\Z-AgentHub` 下的用户数据。如需彻底清除，请在卸载后手动删除该数据目录。
 
@@ -182,15 +180,13 @@ $token = (Get-Content "$app\z_agenthub.json" -Raw -Encoding UTF8 | ConvertFrom-J
 
 ## 7. 常见问题
 
-| 现象 | 处理 |
-| --- | --- |
-| 模型端点不可达 | 确认本地模型服务已启动（LM Studio 默认 `1234`，Ollama 默认 `11434`）或网络/密钥正确；打开“模型与系统配置”重新选择模型 |
-| 回答没有引用 / 检索效果差 | 为 RAG 配置 Embedding 模型；未配置时使用离线词法向量，语义召回较弱但可正常工作 |
-| zWiki-LF 显示未连接 | 确认 `8790` 端口未被占用；打开“系统诊断”查看提示，或先用“zWiki-LF Wiki”快捷方式单独启动 |
-| 端口 `19200` 或 `8790` 被占用 | 修改 `z_agenthub.json` 的 `deployment.port` 与 `wiki-service.json` / `rag.weaver.wiki_base_url` 后重启；诊断报告会提示具体冲突 |
-| 上传文档提示格式不支持或为空 | 检查扩展名与文件大小（默认上限 16MB）；扫描版 PDF 没有文本层时需要先 OCR |
-| 浏览器没有自动登录 | 在桌面端“设置”或 `z_agenthub.json` 中查看 `operator` 令牌并手动粘贴；令牌仅保存在当前标签页会话中 |
-| 安装/启动被 Windows 安全提示拦截 | 这是本地未签名安装包/脚本的常规提示；确认文件来源后允许运行即可 |
+- **模型端点不可达**：确认本地模型服务已启动（LM Studio 默认 `1234`，Ollama 默认 `11434`）或网络/密钥正确；打开“模型与系统配置”重新选择模型。
+- **回答没有引用 / 检索效果差**：为 RAG 配置 Embedding 模型；未配置时使用离线词法向量，语义召回较弱但可正常工作。
+- **zWiki-LF 显示未连接**：确认 `8790` 端口未被占用；打开“系统诊断”查看提示，或先用“zWiki-LF Wiki”快捷方式单独启动。
+- **端口 `19200` 或 `8790` 被占用**：修改 `z_agenthub.json` 的 `deployment.port` 与 `wiki-service.json` / `rag.weaver.wiki_base_url` 后重启；诊断报告会提示具体冲突。
+- **上传文档提示格式不支持或为空**：检查扩展名与文件大小（默认上限 16MB）；扫描版 PDF 没有文本层时需要先 OCR。
+- **浏览器没有自动登录**：在桌面端“设置”或 `z_agenthub.json` 中查看 `operator` 令牌并手动粘贴；令牌仅保存在当前标签页会话中。
+- **安装/启动被 Windows 安全提示拦截**：这是本地未签名安装包/脚本的常规提示；确认文件来源后允许运行即可。
 
 ## 8. 隐私与安全
 

@@ -25,11 +25,11 @@ flowchart LR
 | [DESKTOP_GUI](DESKTOP_GUI.md) | Lazarus + FPC 原生桌面控制台、点击路径与构建 | 桌面用户、界面开发者 |
 | [UI_DESIGN](UI_DESIGN.md) | Web 控制台结构、点击路径、状态与实机截图 | 控制台用户、前端维护者 |
 | [DESIGN](DESIGN.md) | 控制台语义 token、组件规范与禁止清单 | 界面开发者、评审者 |
-| [INSTALL_GUIDE](INSTALL_GUIDE.md) | Windows / Linux 一体化离线安装程序、首次模型与运行时配置、Weaver + zWiki-LF 使用与卸载 | 安装用户、运维人员 |
+| [INSTALL_GUIDE](INSTALL_GUIDE.md) | Windows / Linux 离线安装程序、模型与运行时配置、Weaver 使用 | 安装用户、运维人员 |
 | [GPU_CAPABILITIES](GPU_CAPABILITIES.md) | 本地 GPU 绘画 / 图片判断 / 状态探活与 curl 示例 | GPU 部署者、API 接入方 |
 | [RAG_GUIDE](RAG_GUIDE.md) | 文档转 Markdown、切块向量化、混合检索、接口与 Demo | RAG 使用者、API 接入方 |
 | [LLAMA_CPP_RUNTIME](LLAMA_CPP_RUNTIME.md) | 参数目录、预设、兼容翻译、进程托管与 /api/llama 接口 | llama.cpp 使用者、API 接入方 |
-| [RUNTIME_BACKENDS](RUNTIME_BACKENDS.md) | CPU / CUDA / vLLM 后端选择、探测、控制台视图、/api/runtime 与 CLI | 运行时使用者、部署与 API 接入方 |
+| [RUNTIME_BACKENDS](RUNTIME_BACKENDS.md) | CPU / CUDA / vLLM 后端选择、探测、控制台与 API | 运行时使用者、部署方 |
 
 ## 最小验证路径
 

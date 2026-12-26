@@ -23,10 +23,10 @@ flowchart LR
 | [CLIENT_INTEGRATION](CLIENT_INTEGRATION_en.md) | Clients and 26-language MCP providers | Multilingual client authors |
 | [DEPLOYMENT](DEPLOYMENT_en.md) | Config, auth, network, ops, troubleshooting | Deployment and ops teams |
 | [DESKTOP_GUI](DESKTOP_GUI_en.md) | Desktop console, build, paths | Desktop users and developers |
-| [INSTALL_GUIDE](INSTALL_GUIDE.md) | Windows / Linux installers, first-run model and runtime setup, Weaver, zWiki-LF (Chinese) | Installers and operators |
+| [INSTALL_GUIDE](INSTALL_GUIDE.md) | Windows / Linux installers and runtime (Chinese) | Installers, operators |
 | [RAG_GUIDE](RAG_GUIDE_en.md) | MarkItDown, hybrid retrieval, APIs, demos | RAG users and integrators |
 | [LLAMA_CPP_RUNTIME](LLAMA_CPP_RUNTIME_en.md) | Catalog, presets, compat, hosting, /api/llama | llama.cpp users and integrators |
-| [RUNTIME_BACKENDS](RUNTIME_BACKENDS_en.md) | CPU / CUDA / vLLM backend selection, probing, console view, /api/runtime and CLI | Runtime users, deployment and API integrators |
+| [RUNTIME_BACKENDS](RUNTIME_BACKENDS_en.md) | CPU / CUDA / vLLM selection, probing, API | Runtime users and integrators |
 | [UI_DESIGN](UI_DESIGN_en.md) | Web console paths, states, screenshots | Console users, frontend maintainers |
 | [DESIGN](DESIGN.md) | Console tokens, components, rules (Chinese) | UI developers and reviewers |
 

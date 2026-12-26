@@ -11,9 +11,9 @@ See also: [llama.cpp runtime guide](LLAMA_CPP_RUNTIME_en.md) (282-option catalog
 | id | Engine | Preset / launch | Best for |
 | --- | --- | --- | --- |
 | `auto` | Auto | First available in `cuda -> vllm -> cpu` | Default when unsure |
-| `cpu` | llama.cpp (CPU build) | `cpu-only` preset, `llama-server` | Laptops, office PCs without a dGPU, CPU-only servers |
-| `cuda` | llama.cpp (CUDA build) | `balanced` preset, `llama-server` | Single / multi NVIDIA GPU, minimal dependencies |
-| `vllm` | vLLM | `vllm serve <model>` or `python -m vllm.entrypoints.openai.api_server --model <model>` | Tensor / pipeline parallelism, high concurrency, continuous batching |
+| `cpu` | llama.cpp CPU build | `cpu-only` preset | Laptops, office PCs without dGPU, CPU servers |
+| `cuda` | llama.cpp CUDA build | `balanced` preset | Single / multi NVIDIA GPU, low deps |
+| `vllm` | vLLM | `vllm serve <model>` (or Python module, see 2.2) | Multi-GPU parallelism, high concurrency |
 
 > Apple Silicon (Metal) and Vulkan llama.cpp builds are part of the llama.cpp family: set the executable via `runtime.cpu_binary` (or `llama.binary`) and pick the CPU backend in the console; the full llama.cpp option catalog still applies.
 
@@ -33,38 +33,50 @@ Defaults live in the `runtime` section of [`z_agenthub.example.json`](../z_agent
 
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `backend` | string | `auto` | `auto` / `cpu` / `cuda` / `vllm` (aliases `gpu`→`cuda`, `llama.cpp`→`cpu`) |
+| `backend` | string | `auto` | `auto` / `cpu` / `cuda` / `vllm` (aliases below) |
 | `cpu_binary` | string | `""` | CPU `llama-server` path (empty = auto-detect) |
 | `cuda_binary` | string | `""` | CUDA `llama-server` path (empty = auto-detect) |
-| `apply_agent` | bool | `true` | Repoint `agent.provider` / `backend_url` / `model` / `api_key` on selection |
+| `apply_agent` | bool | `true` | Repoint `agent` routing on selection |
+
+- Aliases: `gpu` -> `cuda`, `llama.cpp` / `llama_cpp` -> `cpu`, unknown values fall back to `auto`.
+- With `apply_agent=true` and a non-`auto` choice, saving sets `agent.provider=local` and points `backend_url`, `model` and `api_key` at the selected backend.
 
 ### `runtime.vllm`
+
+**Common fields**
 
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `enabled` | bool | `false` | Set automatically when vLLM is selected |
 | `python` | string | `""` | Python interpreter with vLLM installed |
-| `binary` | string | `""` | `vllm` executable (takes precedence over `python`) |
-| `model` | string | `""` | Hugging Face model id or local path (required to start) |
+| `binary` | string | `""` | `vllm` executable (preferred over `python`) |
+| `model` | string | `""` | HF model id or local path (required to start) |
 | `host` / `port` | string / int | `127.0.0.1` / `19210` | Bind address / port |
 | `api_key` | string | `""` | Optional vLLM server key |
-| `served_model_name` | string | `""` | Exposed model name (defaults to last path segment) |
-| `dtype` | string | `auto` | `auto` / `float16` / `bfloat16` / `float32` ... |
+| `served_model_name` | string | `""` | Exposed model name (default: last path segment) |
+| `dtype` | string | `auto` | Weight dtype: `auto` / `float16` and so on |
 | `tensor_parallel_size` | int | `1` | Tensor parallel GPUs |
 | `pipeline_parallel_size` | int | `1` | Pipeline parallel stages |
 | `gpu_memory_utilization` | float | `0.9` | GPU memory fraction (0–1) |
 | `max_model_len` | int | `0` | Max context length (0 = vLLM default) |
 | `max_num_seqs` | int | `0` | Max concurrent sequences (0 = default) |
+
+**Advanced fields**
+
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
 | `trust_remote_code` | bool | `false` | Allow custom model repo code |
-| `enforce_eager` | bool | `false` | Disable CUDA graphs (troubleshooting / save VRAM) |
+| `enforce_eager` | bool | `false` | Disable CUDA graphs (debug / save VRAM) |
 | `quantization` | string | `""` | Quantization mode (e.g. `awq`, `gptq`) |
 | `download_dir` | string | `""` | Model download cache dir |
 | `extra_args` | string[] | `[]` | Extra raw args forwarded to vLLM |
-| `env` | object | `{}` | Child process env (`HF_TOKEN`, `CUDA_VISIBLE_DEVICES`; secrets are masked in public output) |
-| `log_dir` | string | `.z_agenthub/vllm` | Log / state dir (`vllm-server.log`, `state.json`) |
+| `env` | object | `{}` | Child process env (secrets masked in output) |
+| `log_dir` | string | `.z_agenthub/vllm` | Log / state dir |
 | `startup_timeout_s` | int | `900` | Max wait for `/health` |
 | `stop_timeout_s` | int | `40` | Graceful stop wait |
 | `auto_restart` | bool | `false` | Reserved |
+
+- `env` may carry `HF_TOKEN`, `CUDA_VISIBLE_DEVICES`, etc.; `log_dir` holds `vllm-server.log` and `state.json`.
 
 ### Interaction with `llama`
 
@@ -94,14 +106,16 @@ Permissions: `viewer` for reads; `operator`+ for saving and lifecycle actions (r
 
 | Method & path | Role | Purpose |
 | --- | --- | --- |
-| `GET /api/runtime/backends?probe=1` | viewer | Probe all backends, effective backend, hardware summary, agent routing |
-| `GET /api/runtime/status?probe=1` | viewer | `backends` plus `services.llama` / `services.vllm` runtime state, PID, health |
+| `GET /api/runtime/backends?probe=1` | viewer | Probe backends, effective one, hardware, routing |
+| `GET /api/runtime/status?probe=1` | viewer | Plus llama / vLLM service state, PID, health |
 | `GET /api/runtime/logs?lines=160` | viewer | Log tail of the active backend |
 | `GET /api/runtime/config` | viewer | Redacted `runtime` config |
-| `POST /api/runtime/select` | operator | Body `{"backend":"cpu|cuda|vllm|auto","vllm":{...}}`; persists and reloads |
-| `POST /api/runtime/start` | operator | Optional `{"model","wait","timeout"}` |
-| `POST /api/runtime/stop` | operator | Stop active runtime (both llama.cpp and vLLM services) |
+| `POST /api/runtime/select` | operator | `backend` + optional `vllm`; saves and reloads |
+| `POST /api/runtime/start` | operator | Start backend; optional `model` + timeouts |
+| `POST /api/runtime/stop` | operator | Stop active runtime (llama.cpp and vLLM) |
 | `POST /api/runtime/restart` | operator | Stop then start |
+
+- `select.backend` accepts `cpu` / `cuda` / `vllm` / `auto`; `start.timeout` defaults to 900 seconds.
 
 Errors: `400` invalid input, `409` backend unavailable / missing model, `404` unknown sub-path. `/api/llama/*` is unchanged.
 
@@ -138,14 +152,12 @@ See [INSTALL_GUIDE.md](INSTALL_GUIDE.md) for details.
 
 ## 7. Troubleshooting
 
-| Symptom | Fix |
-| --- | --- |
-| CUDA card: unavailable · `no_gpu` | A CUDA build exists but no NVIDIA GPU/driver was detected; check the driver / `nvidia-smi` or use CPU |
-| CUDA card: unavailable · `missing` | No CUDA `llama-server`; set `runtime.cuda_binary` |
-| vLLM card: “待配置模型” (needs_model) | vLLM is installed but `runtime.vllm.model` is empty; fill the vLLM form or config |
-| vLLM card: unavailable · `missing` | Install vLLM (`pip install vllm`) or point `runtime.vllm.python` at an interpreter that has it |
-| Start fails waiting for `/health` | Check the log panel: model still downloading, insufficient VRAM (lower `gpu_memory_utilization` / `max_model_len`) or port in use |
-| Chat still uses the old URL | Ensure `runtime.apply_agent=true`; click “重新探测” to verify `agent.backend_url` |
-| Selection not applied | Config file read-only or another Hub holds the old config; saving writes the file and reloads in place |
+- **CUDA card: unavailable · `no_gpu`**: a CUDA build exists but no NVIDIA GPU/driver was detected; check the driver and `nvidia-smi`, or use CPU.
+- **CUDA card: unavailable · `missing`**: no CUDA `llama-server`; set `--cuda-binary` or `runtime.cuda_binary`.
+- **vLLM card: needs_model (“待配置模型”)**: vLLM is installed but `runtime.vllm.model` is empty; fill the vLLM form or config.
+- **vLLM card: unavailable · `missing`**: the current Python lacks vLLM; run `pip install vllm` or point `runtime.vllm.python` at an interpreter that has it.
+- **Start fails waiting for `/health`**: check the log panel; common causes are an unfinished model download, insufficient VRAM (lower `gpu_memory_utilization` or `max_model_len`) or a busy port.
+- **Chat still uses the old URL**: ensure `runtime.apply_agent=true`, then click “重新探测” to verify `agent.backend_url`.
+- **Selection not applied**: the config file may be read-only or another Hub holds it; saving writes the file and reloads in place.
 
 > Privacy note: the `backends` / `hardware` JSON includes a local hardware summary; console cards only show GPU count, never model names.
