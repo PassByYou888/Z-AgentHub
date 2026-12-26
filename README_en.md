@@ -7,7 +7,7 @@
 Z-AgentHub is a mature, directly runnable Python agent runtime delivered through nine completed engineering stages. It includes a full agent loop, unified model providers and relay gateway, image multimodal input, persistent chat sessions, DAG orchestration, sub-agents, triggers, MCP server, authentication and audit, evaluation and operations. It is also a native LingoFuse server that exposes one stable JSON call surface to independent Pascal, C++, C#, TypeScript, Go, Rust, Java, Python, Ruby, Dart, Nim, Elixir, Julia, Zig, Kotlin, R, and other agent clients, and it ships a native Lazarus + FPC desktop console for one-click deploy/start/stop, status and logs, live chat, and configuration editing. **On the tool-integration side, LingoFuse-Tools `pascal_c_to_mcp` covers MCP tool provider generation for 26 target languages**: Pascal, Python, C++, C#, Rust, Node.js, TypeScript, Go, Java, Kotlin, Ruby, Dart, Swift, Zig, Nim, VB.NET, Elixir, Erlang, Julia, R, Fortran, Lean 4, Gleam, MoonBit, V, and Odin. It also includes a built-in **RAG information support subsystem**: Word, PDF, and HTML documents are converted to Markdown with Microsoft's open-source MarkItDown, chunked into a local store, and served to models through BM25 + dense hybrid retrieval with numbered citations.
 
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
-![Version 1.1.2](https://img.shields.io/badge/version-1.1.2-0b6bcb)
+![Version 1.1.3](https://img.shields.io/badge/version-1.1.3-0b6bcb)
 ![Tests 252/252](https://img.shields.io/badge/tests-252%2F252-2e7d32)
 ![License MIT](https://img.shields.io/badge/license-MIT-yellow)
 ![MCP Languages 26](https://img.shields.io/badge/MCP%20languages-26-0b6bcb)
@@ -354,16 +354,16 @@ Z-AgentHub hosts llama.cpp (`llama-server`) natively: 282 startup options are no
 
 See the [llama.cpp runtime guide](docs/LLAMA_CPP_RUNTIME_en.md) for the full `llama` config section, presets, merge priority, compatibility maps and endpoints.
 
-### Inference runtime backends (CPU / CUDA / vLLM)
+### Inference runtime backends (CPU / CUDA / Vulkan / vLLM)
 
-The same Hub, Agent route and console can switch between three engines through the `runtime` config section; saving rewrites the config and reloads the Hub in place:
+The same Hub, Agent route and console can switch between several engines through the `runtime` config section; saving rewrites the config and reloads the Hub in place:
 
-- **CPU / CUDA · llama.cpp**: reuses the 282-option catalog and 11 presets (`cpu-only` for CPU, `balanced` for CUDA); explicit `runtime.cpu_binary` / `runtime.cuda_binary` overrides plus auto-detection of CPU / CUDA / Vulkan builds on PATH and common bundled runtime directories.
+- **CPU / CUDA / Vulkan · llama.cpp**: reuses the 282-option catalog and 11 presets (`cpu-only` for CPU, `balanced` for CUDA and Vulkan); explicit `runtime.cpu_binary` / `runtime.cuda_binary` / `runtime.vulkan_binary` overrides plus auto-detection of the bundled `runtime/llama/<cpu|vulkan|cuda>/` runtime first, then PATH and common bundled runtime directories.
 - **vLLM**: `src/hub_runtime_backends.py` supervises `vllm serve` or `python -m vllm.entrypoints.openai.api_server`, with model id / local path, port, `served_model_name`, `dtype`, `tensor_parallel_size`, `pipeline_parallel_size`, `gpu_memory_utilization`, `max_model_len`, `max_num_seqs`, `trust_remote_code`, `enforce_eager`, `quantization`, `extra_args`, `env` and startup timeout.
-- **Auto**: `runtime.backend=auto` picks the first usable backend in `cuda -> vllm -> cpu` order; explicit selections repoint `agent.backend_url`, `agent.model` and `agent.api_key`.
-- **Console Runtime view**: four backend cards (AUTO / CPU / CUDA / VLLM) with availability badges and live probe details, a vLLM parameter form, save-and-apply, start / stop / restart, status grid and log panel in light and dark skins.
+- **Auto**: `runtime.backend=auto` picks the first usable backend in `cuda -> vulkan -> vllm -> cpu` order; explicit selections repoint `agent.backend_url`, `agent.model` and `agent.api_key`.
+- **Console Runtime view**: five backend cards (AUTO / CPU / CUDA / VULKAN / VLLM) with availability badges and live probe details, a vLLM parameter form, save-and-apply, start / stop / restart, status grid and log panel in light and dark skins.
 - **API and CLI**: `/api/runtime/*` (backends / status / logs / config / select / start / stop / restart; writes require operator); `src/hub_runtime_backends.py` and `src/hub_setup.py backends|configure`; the interactive wizard and `doctor` both cover runtime backends.
-- **Installers**: Windows (Inno Setup 7) and Linux (self-extracting `.run`) packages ship with 1.1.2.
+- **Installers**: Windows and Linux ship **three bundled-runtime variants** each — `cpu`, `vulkan`, `cuda` (`-win-cpu/-win-vulkan/-win-cuda`, `-linux-cpu/-linux-vulkan/-linux-cuda`). Every package bundles the matching llama.cpp `llama-server` and libraries (CUDA 12.4 on Windows, CUDA 12.8 on Linux), so no engine download is needed after install; users only provide model files.
 
 Full config reference, API, CLI, install and troubleshooting: [Runtime backends guide](docs/RUNTIME_BACKENDS_en.md).
 
@@ -433,7 +433,7 @@ See [Native Desktop Console](docs/DESKTOP_GUI_en.md) for click paths, configurat
 - [Web Console UI Design](docs/UI_DESIGN_en.md)
 - [Console Design System (Chinese)](docs/DESIGN.md)
 - [RAG Information Support Guide](docs/RAG_GUIDE_en.md)
-- [Inference Runtime Backends (CPU / CUDA / vLLM)](docs/RUNTIME_BACKENDS_en.md)
+- [Inference Runtime Backends (CPU / CUDA / Vulkan / vLLM)](docs/RUNTIME_BACKENDS_en.md)
 - [Install Guide (Windows / Linux) (Chinese)](docs/INSTALL_GUIDE.md)
 - [Documentation Index](docs/README.md)
 - [Chinese README](README.md)

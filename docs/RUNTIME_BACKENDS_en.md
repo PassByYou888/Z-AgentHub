@@ -1,6 +1,6 @@
-# Inference runtime backends (CPU / CUDA / vLLM)
+# Inference runtime backends (CPU / CUDA / Vulkan / vLLM)
 
-Z-AgentHub no longer binds its background model to a single engine. The `runtime` config section lets the same Hub, the same Agent route and the same Web console switch between **CPU llama.cpp**, **CUDA llama.cpp**, **vLLM (OpenAI-compatible server)** or **Auto** (first usable in `cuda -> vllm -> cpu` order). Saving a selection rewrites `z_agenthub.json`, repoints `agent.backend_url` / `agent.model` / `agent.api_key` to the chosen backend (when `runtime.apply_agent` is true) and reloads the Hub in place.
+Z-AgentHub no longer binds its background model to a single engine. The `runtime` config section lets the same Hub, the same Agent route and the same Web console switch between **CPU llama.cpp**, **CUDA llama.cpp**, **Vulkan llama.cpp**, **vLLM (OpenAI-compatible server)** or **Auto** (first usable in `cuda -> vulkan -> vllm -> cpu` order). Windows and Linux installers each ship three bundled llama.cpp runtime variants (CPU / Vulkan / CUDA) so the matching backend is found right after install. Saving a selection rewrites `z_agenthub.json`, repoints `agent.backend_url` / `agent.model` / `agent.api_key` to the chosen backend (when `runtime.apply_agent` is true) and reloads the Hub in place.
 
 See also: [llama.cpp runtime guide](LLAMA_CPP_RUNTIME_en.md) (282-option catalog, 11 presets, compat translation), [Install guide](INSTALL_GUIDE.md) (Windows / Linux installers), [RAG guide](RAG_GUIDE_en.md).
 
@@ -10,16 +10,17 @@ See also: [llama.cpp runtime guide](LLAMA_CPP_RUNTIME_en.md) (282-option catalog
 
 | id | Engine | Preset / launch | Best for |
 | --- | --- | --- | --- |
-| `auto` | Auto | First available in `cuda -> vllm -> cpu` | Default when unsure |
+| `auto` | Auto | First of `cuda -> vulkan -> vllm -> cpu` | Default when unsure |
 | `cpu` | llama.cpp CPU build | `cpu-only` preset | Laptops, office PCs without dGPU, CPU servers |
 | `cuda` | llama.cpp CUDA build | `balanced` preset | Single / multi NVIDIA GPU, low deps |
+| `vulkan` | llama.cpp Vulkan build | `balanced` preset | AMD / Intel / NVIDIA and iGPUs |
 | `vllm` | vLLM | `vllm serve <model>` (or Python module, see 2.2) | Multi-GPU parallelism, high concurrency |
 
-> Apple Silicon (Metal) and Vulkan llama.cpp builds are part of the llama.cpp family: set the executable via `runtime.cpu_binary` (or `llama.binary`) and pick the CPU backend in the console; the full llama.cpp option catalog still applies.
+> Apple Silicon (Metal) remains part of the llama.cpp family: set the executable via `runtime.cpu_binary` (or `llama.binary`) and pick the CPU backend. Vulkan is now a first-class backend selectable via `runtime.vulkan_binary`.
 
 ### Binary discovery
 
-CPU / CUDA search order for `llama-server`: `runtime.cpu_binary` / `runtime.cuda_binary` → `Z_AGENTHUB_CPU_LLAMA_BINARY` / `Z_AGENTHUB_CUDA_LLAMA_BINARY` → `llama.binary` / `llama.binary_candidates` → `Z_AGENTHUB_LLAMA_BINARY`, `PATH` → well-known locations (e.g. LM Studio bundled llama.cpp runtimes with CPU / CUDA / Vulkan builds). Paths containing `cuda` / `nvidia` count as CUDA builds; paths without accelerator tokens count as CPU builds; `llama-server --list-devices` CUDA output is used as a fallback signal.
+CPU / CUDA / Vulkan search order for `llama-server`: `runtime.cpu_binary` / `runtime.cuda_binary` / `runtime.vulkan_binary` → env `Z_AGENTHUB_CPU_LLAMA_BINARY` / `Z_AGENTHUB_CUDA_LLAMA_BINARY` / `Z_AGENTHUB_VULKAN_LLAMA_BINARY` → bundled `runtime/llama/<cpu|cuda|vulkan>/llama-server[.exe]` → `llama.binary` / `llama.binary_candidates` → `Z_AGENTHUB_LLAMA_BINARY`, `PATH` → well-known locations (e.g. LM Studio runtimes). Paths containing `cuda` / `nvidia` count as CUDA builds, `vulkan` as Vulkan builds; paths without accelerator tokens count as CPU builds; `llama-server --list-devices` output is used as a fallback signal. On Linux, the binary directory is also prepended to `LD_LIBRARY_PATH` for probing and launching, so bundled CUDA / Vulkan `.so` files need no system install.
 
 vLLM search order: `runtime.vllm.binary` → `runtime.vllm.python` → `Z_AGENTHUB_VLLM_PYTHON` → `vllm` on `PATH` → `sys.executable` → `python3` / `python` on `PATH`. Probe runs `vllm --version` or `python -c "import vllm; print(vllm.__version__)"` and is cached for 60 seconds.
 
@@ -33,12 +34,13 @@ Defaults live in the `runtime` section of [`z_agenthub.example.json`](../z_agent
 
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `backend` | string | `auto` | `auto` / `cpu` / `cuda` / `vllm` (aliases below) |
+| `backend` | string | `auto` | `auto`, `cpu`, `cuda`, `vulkan`, `vllm` |
 | `cpu_binary` | string | `""` | CPU `llama-server` path (empty = auto-detect) |
 | `cuda_binary` | string | `""` | CUDA `llama-server` path (empty = auto-detect) |
+| `vulkan_binary` | string | `""` | Vulkan `llama-server` path (empty = auto-detect) |
 | `apply_agent` | bool | `true` | Repoint `agent` routing on selection |
 
-- Aliases: `gpu` -> `cuda`, `llama.cpp` / `llama_cpp` -> `cpu`, unknown values fall back to `auto`.
+- Aliases: `gpu` -> `cuda`, `vk` / `vulkan-llama` -> `vulkan`, `llama.cpp` / `llama_cpp` -> `cpu`, unknown values fall back to `auto`.
 - With `apply_agent=true` and a non-`auto` choice, saving sets `agent.provider=local` and points `backend_url`, `model` and `api_key` at the selected backend.
 
 ### `runtime.vllm`
@@ -82,8 +84,9 @@ Defaults live in the `runtime` section of [`z_agenthub.example.json`](../z_agent
 
 - `cpu`: sets `llama.profile=cpu-only`, `llama.enabled=true`, binary from `runtime.cpu_binary` or detected CPU build.
 - `cuda`: sets `llama.profile=balanced` (if empty or `cpu-only`), `llama.enabled=true`, binary from `runtime.cuda_binary` or detected CUDA build.
+- `vulkan`: same profile rules as CUDA, binary from `runtime.vulkan_binary` or the bundled / detected Vulkan build.
 - User-defined presets (`llama.profiles`) are never overwritten.
-- `auto` leaves `llama.profile` alone and prefers a CUDA build when present; `/api/llama/*` managers also follow `runtime.backend`.
+- `auto` leaves `llama.profile` alone and prefers CUDA -> Vulkan -> CPU; `/api/llama/*` managers also follow `runtime.backend`.
 
 ---
 
@@ -92,7 +95,7 @@ Defaults live in the `runtime` section of [`z_agenthub.example.json`](../z_agent
 Sidebar **运行 → 推理运行时** (`#view=runtime&theme=light|dark`):
 
 1. Summary stats: selected backend, effective backend (resolved for `auto`), run phase, chat model.
-2. Four radio cards (`AUTO` / `CPU` / `CUDA` / `VLLM`) with availability badges and real probe details; clicking selects (not persisted yet).
+2. Five radio cards (`AUTO` / `CPU` / `CUDA` / `VULKAN` / `VLLM`) with availability badges and real probe details; clicking selects (not persisted yet).
 3. vLLM parameter form appears when `VLLM` is selected (model, port, TP, GPU memory fraction, max context length).
 4. **保存并应用** (`POST /api/runtime/select`): writes config, reloads Hub in place, repoints `agent`.
 5. **启动 / 停止 / 重启** (`POST /api/runtime/start|stop|restart`) with the same process supervision as llama.cpp (state file, log tail, `/health` probing).
@@ -115,7 +118,7 @@ Permissions: `viewer` for reads; `operator`+ for saving and lifecycle actions (r
 | `POST /api/runtime/stop` | operator | Stop active runtime (llama.cpp and vLLM) |
 | `POST /api/runtime/restart` | operator | Stop then start |
 
-- `select.backend` accepts `cpu` / `cuda` / `vllm` / `auto`; `start.timeout` defaults to 900 seconds.
+- `select.backend` accepts `cpu` / `cuda` / `vulkan` / `vllm` / `auto`; `start.timeout` defaults to 900 seconds.
 
 Errors: `400` invalid input, `409` backend unavailable / missing model, `404` unknown sub-path. `/api/llama/*` is unchanged.
 
@@ -126,6 +129,7 @@ Errors: `400` invalid input, `409` backend unavailable / missing model, `404` un
 ```bash
 python src/hub_runtime_backends.py --config z_agenthub.json backends
 python src/hub_runtime_backends.py --config z_agenthub.json select cpu
+python src/hub_runtime_backends.py --config z_agenthub.json select vulkan
 python src/hub_runtime_backends.py --config z_agenthub.json select vllm \
   --vllm-model Qwen/Qwen2.5-7B-Instruct --vllm-python /opt/vllm/bin/python --vllm-port 19210
 python src/hub_runtime_backends.py --config z_agenthub.json status | start | stop | restart | logs
@@ -143,8 +147,8 @@ python src/hub_setup.py configure --config z_agenthub.json --runtime-backend vll
 
 ## 6. Installers
 
-- **Windows**: `installer/build_installer.ps1` (Inno Setup 7) → `dist/Z-AgentHub-Setup-1.1.2.exe`. The “模型与系统配置” shortcut runs the interactive wizard including the runtime backend step; “系统诊断” reports the runtime backend state.
-- **Linux**: `installer/build_linux.sh` → self-extracting `dist/Z-AgentHub-Setup-1.1.2-linux.run` (bash header + tar.gz with `install.sh`, launcher, `.desktop` icon, systemd user unit). Run `z-agenthub-configure` after install or use the console Runtime view.
+- **Windows**: `installer/build_installer.ps1 -Variant cpu|vulkan|cuda` (or `-AllVariants`, Inno Setup 6/7) → `dist/Z-AgentHub-Setup-1.1.3-win-<variant>.exe`. Each package bundles the matching `runtime/llama/<variant>/` (llama-server + DLLs; CUDA uses the 12.4 build + CUDA runtime DLLs), pinned by `-LlamaTag` (default `b13723`) and cached under `installer/cache/llama/<tag>/`.
+- **Linux**: `installer/build_linux.sh --variant cpu|vulkan|cuda` (or `--all-variants`) → self-extracting `dist/Z-AgentHub-Setup-1.1.3-linux-<variant>.run` with bundled `runtime/llama/<variant>/` (llama-server + `.so`; CUDA uses the 12.8 build + CUDA runtime libs). Run `z-agenthub-configure` after install or use the console Runtime view.
 
 See [INSTALL_GUIDE.md](INSTALL_GUIDE.md) for details.
 
@@ -153,7 +157,9 @@ See [INSTALL_GUIDE.md](INSTALL_GUIDE.md) for details.
 ## 7. Troubleshooting
 
 - **CUDA card: unavailable · `no_gpu`**: a CUDA build exists but no NVIDIA GPU/driver was detected; check the driver and `nvidia-smi`, or use CPU.
-- **CUDA card: unavailable · `missing`**: no CUDA `llama-server`; set `--cuda-binary` or `runtime.cuda_binary`.
+- **CUDA card: unavailable · `missing`**: no CUDA `llama-server`; install the CUDA variant package or set `--cuda-binary` / `runtime.cuda_binary`.
+- **Vulkan card: unavailable · `missing`**: no Vulkan `llama-server`; install the Vulkan variant package or set `--vulkan-binary` / `runtime.vulkan_binary`.
+- **Vulkan card: unavailable · `no_gpu`**: Vulkan build is ready but no Vulkan device was detected; update the GPU driver or use the CPU variant.
 - **vLLM card: needs_model (“待配置模型”)**: vLLM is installed but `runtime.vllm.model` is empty; fill the vLLM form or config.
 - **vLLM card: unavailable · `missing`**: the current Python lacks vLLM; run `pip install vllm` or point `runtime.vllm.python` at an interpreter that has it.
 - **Start fails waiting for `/health`**: check the log panel; common causes are an unfinished model download, insufficient VRAM (lower `gpu_memory_utilization` or `max_model_len`) or a busy port.

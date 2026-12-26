@@ -130,10 +130,10 @@
 
 ### 2.8 推理运行时（1.1.2 新增）
 
-点击路径：侧栏「运行 → 推理运行时」。副标题「在本机 CPU、CUDA 与 vLLM 之间选择并启停推理后端」。
+点击路径：侧栏「运行 → 推理运行时」。副标题「在本机 CPU、CUDA、Vulkan 与 vLLM 之间选择并启停推理后端」。
 
 - 「当前运行时」摘要条：顶部小卡片显示当前选择、生效后端、可用后端数量与模型端点。
-- 「推理后端」四张 `.runtime-card` 卡片（自动选择 / CPU · llama.cpp / CUDA · llama.cpp / vLLM）：每张带单选框、一句话说明、可用性标签（可用 / 不可用 / 未验证）与探测详情（二进制名、GPU 数量、vLLM 版本等）；当前生效与当前选中的卡片高亮并标注。选 vLLM 或选中任意后端时下方出现/更新 `.runtime-note` 参数区（vLLM 模型、端口、张量并行卡数、显存占用比例、最大上下文长度）。
+- 「推理后端」五张 `.runtime-card` 卡片（自动选择 / CPU · llama.cpp / CUDA · llama.cpp / Vulkan · llama.cpp / vLLM，1.1.3 新增 Vulkan）：每张带单选框、一句话说明、可用性标签（可用 / 不可用 / 未验证）与探测详情（二进制名、GPU 数量、vLLM 版本等）；当前生效与当前选中的卡片高亮并标注。选 vLLM 或选中任意后端时下方出现/更新 `.runtime-note` 参数区（vLLM 模型、端口、张量并行卡数、显存占用比例、最大上下文长度）。
 - 动作条：「保存并应用」（主按钮，写回配置并原地重载 Hub）、「启动」「停止」「重启」「查看日志」「刷新」；`viewer` 角色下按钮锁定为只读并给出提示；结果在 `#runtime-action-status` 原地显示，错误走 toast。
 - 「运行状态」键值网格与「运行日志」等宽日志框（`vllm-server.log` 尾部），支持再次点击折叠。
 
@@ -209,6 +209,10 @@
 - 对比度：`ui_audit.py contrast --strict` 对两套皮肤 34 组关键配色实测，0 项不达标；`ui_audit.py scan` 对 `src/console_assets` 未发现令牌块之外的裸色值或像素字号。
 - 真实数据链路：通过控制台提交任务、发起对话、停止生成、查看任务详情、织机检索与文档预览均走真实 `/api/*`，未使用假数据或占位图。
 - 回归测试：全量 `unittest` 227 项通过；`styles.css` 仍含 `--accent`，`index.html` 保留 `id="chat-session"`、`id="chat-new-btn"`、`id="chat-wait"` 与脚本引用。
+
+### v5（1.1.3）增量说明
+
+- 1.1.3 在「推理运行时」视图新增第 5 张后端卡片 `Vulkan · llama.cpp`（由 `/api/runtime/backends` 动态渲染，样式复用既有 `.runtime-card` 与徽标）；自动探测文案更新为 `CUDA → Vulkan → vLLM → CPU`；Windows / Linux 安装包内置 CPU / Vulkan / CUDA 三选一 llama.cpp 运行时。
 
 ### v4（1.1.2）增量验证
 

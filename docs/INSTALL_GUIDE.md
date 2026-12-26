@@ -1,6 +1,6 @@
 # Z-AgentHub 一体化安装与使用指南（Windows / Linux）
 
-本指南对应 **Z-AgentHub 1.1.2 一体化安装程序**（Windows 与 Linux 两个版本）。安装包把桌面控制台、Hub 运行时、RAG / Weaver 知识织机、zWiki-LF Wiki 服务与内置 Python 运行环境打包在一起；**不预置任何模型权重或 API Key**，模型由用户在首次启动时自行选择（本地 OpenAI 兼容服务、云端 API、内置 CPU / CUDA llama.cpp 或 vLLM 均可）。
+本指南对应 **Z-AgentHub 1.1.3 一体化安装程序**。Windows 与 Linux 各提供 **CPU / Vulkan / CUDA 三种内置 llama.cpp 运行时变体**，安装包把桌面控制台、Hub 运行时、RAG / Weaver 知识织机、zWiki-LF Wiki 服务、内置 Python 运行环境与对应的 llama.cpp 运行时打包在一起；**不预置任何模型权重或 API Key**，装好后引擎已就绪，用户只需自行下载模型文件并在首次启动时选择（本地 OpenAI 兼容服务、云端 API、内置 CPU / CUDA / Vulkan llama.cpp 或 vLLM 均可）。
 
 ## 1. 安装包里有什么
 
@@ -11,14 +11,14 @@
 | RAG / Weaver 知识织机 | 文档转 Markdown、切块入库、混合检索、带引用问答、Wiki 桥 | 随 Hub |
 | zWiki-LF Wiki 服务 | 本地 Wiki 信息系统与 Web 页面，与 Hub 双向同步 / 检索 / 提交审核 | `127.0.0.1:8790` |
 | 内置 Python 3.12 运行时 | Flask、MarkItDown（可选扩展）、LingoFuse 等运行依赖，离线可用 | — |
-| 推理运行时后端 | CPU / CUDA llama.cpp 与 vLLM 切换启停，控制台与向导可选 | llama.cpp `18080` · vLLM `19210` |
+| 推理运行时后端 | 内置 CPU / Vulkan / CUDA llama.cpp 与 vLLM | llama.cpp `18080` · vLLM `19210` |
 | 模型配置向导与系统诊断 | 选择本地 / 云端模型、推理运行时、Embedding 与 Wiki 联动；生成脱敏诊断报告 | — |
 
 > 所有服务默认只监听 `127.0.0.1`。安装包不包含模型权重，也不会上传本机硬件信息。
 
 ## 2. 安装
 
-1. 双击 `Z-AgentHub-Setup-1.1.2.exe`。
+1. 按机器选择并双击安装程序之一：`Z-AgentHub-Setup-1.1.3-win-cpu.exe`（任意 CPU）、`Z-AgentHub-Setup-1.1.3-win-vulkan.exe`（Vulkan 显卡 / 核显）、`Z-AgentHub-Setup-1.1.3-win-cuda.exe`（NVIDIA 显卡，内置 CUDA 12.4 构建与 CUDA 运行时 DLL）。三个包功能一致、只内置的 llama.cpp 运行时不同，已内置到安装目录 `runtime\llama\<cpu|vulkan|cuda>\`，无需联网另外下载。
 2. 按向导选择安装目录（默认 `%LOCALAPPDATA%\Programs\Z-AgentHub`，按当前用户安装，不需要管理员权限）。
 3. 安装完成后会自动生成首次运行配置与数据目录，并提供“立即启动 Z-AgentHub 控制台”选项。
 4. 安装程序会为每个功能创建独立图标的开始菜单快捷方式（桌面快捷方式默认只放主控制台）。
@@ -36,13 +36,13 @@
 | 停止后台服务 | 停止图标 | 仅停止本安装目录启动的 Hub / Wiki Python 进程 |
 | 卸载 Z-AgentHub | 安装程序图标 | 卸载程序，保留用户数据目录 |
 
-桌面程序 `bin\ZAgentHub.Desktop.exe` 自身也内嵌了 Z-AgentHub 品牌图标与版本信息；安装程序 `Z-AgentHub-Setup-1.1.2.exe` 使用独立的安装图标。
+桌面程序 `bin\ZAgentHub.Desktop.exe` 自身也内嵌了 Z-AgentHub 品牌图标与版本信息；三种安装程序 `Z-AgentHub-Setup-1.1.3-win-cpu.exe` / `-win-vulkan.exe` / `-win-cuda.exe` 使用独立的安装图标。
 
 ### Linux 安装（自解压 `.run`）
 
-1. 执行 `chmod +x Z-AgentHub-Setup-1.1.2-linux.run && ./Z-AgentHub-Setup-1.1.2-linux.run`，默认安装到 `~/.local/share/Z-AgentHub`，数据在 `~/.local/share/Z-AgentHub-data`（可用 `--prefix` / `--data-root` 覆盖）。
-2. 安装脚本检测 `python3`（3.10+）并创建独立 venv，安装 `Flask`、`markdown-it-py` 等离线依赖，生成命令 `z-agenthub`、`z-agenthub-configure`、`z-agenthub-doctor`、`z-agenthub-stop` 与开始菜单项 `Z-AgentHub.desktop`（带品牌图标）。
-3. 运行 `z-agenthub-configure` 完成模型与推理运行时（CPU / CUDA / vLLM）选择，或运行 `z-agenthub` 启动并在浏览器打开控制台。
+1. 按机器选择安装包之一：`Z-AgentHub-Setup-1.1.3-linux-cpu.run`、`Z-AgentHub-Setup-1.1.3-linux-vulkan.run`（内置 Vulkan 构建与 `.so`）、`Z-AgentHub-Setup-1.1.3-linux-cuda.run`（内置 CUDA 12.8 构建与 CUDA 运行时库）。执行 `chmod +x <安装包> && ./<安装包>`，默认安装到 `~/.local/share/Z-AgentHub`，数据在 `~/.local/share/Z-AgentHub-data`（可用 `--prefix` / `--data-root` 覆盖）。对应运行时位于 `runtime/llama/<cpu|vulkan|cuda>/`，无需系统安装 llama.cpp 或 CUDA Toolkit。
+2. 安装脚本检测 `python3`（3.10+），生成命令 `z-agenthub`、`z-agenthub-configure`、`z-agenthub-doctor`、`z-agenthub-stop` 与开始菜单项 `Z-AgentHub.desktop`（带品牌图标）。
+3. 运行 `z-agenthub-configure` 完成模型与推理运行时（CPU / CUDA / Vulkan / vLLM）选择，或运行 `z-agenthub` 启动并在浏览器打开控制台。
 4. 需要开机自启时可安装用户级 systemd 服务：`systemctl --user enable --now z-agenthub.service`（安装包内附 `z-agenthub.service` 模板）。
 
 ## 3. 首次启动：自己选择模型
@@ -62,7 +62,7 @@
 
 1. 选择后端类型，确认模型服务地址。
 2. 向导会请求 `/models` 列出可用模型，按序号选择或直接填写模型名。
-3. **推理运行时后端**：列出自动选择 / CPU · llama.cpp / CUDA · llama.cpp / vLLM 的实时可用性与详情，按序号选择；选 CPU 或 CUDA 可填自定义 `llama-server` 路径（留空自动探测），选 vLLM 需填模型 id 或本地路径、可填 Python 路径与端口 / 张量并行卡数。保存后会同步把模型路由指向所选后端。
+3. **推理运行时后端**：列出自动选择 / CPU · llama.cpp / CUDA · llama.cpp / Vulkan · llama.cpp / vLLM 的实时可用性与详情，按序号选择；选 CPU / CUDA / Vulkan 可填自定义 `llama-server` 路径（留空自动探测内置运行时），选 vLLM 需填模型 id 或本地路径、可填 Python 路径与端口 / 张量并行卡数。保存后会同步把模型路由指向所选后端。
 4. 选择是否用同一端点做 Embedding（语义检索）；不配置时 RAG 自动使用内置离线 `hash-lexical-v1`，无需网络也可入库与检索。
 5. 确认是否启用本地 zWiki-LF Wiki 联动（默认启用，地址 `http://127.0.0.1:8790`）。
 6. 保存后自动运行一次系统诊断并显示结果。
@@ -78,7 +78,7 @@ $py  = "$app\python\python.exe"
 # 查询本地端点模型列表
 & $py -X utf8 "$app\src\hub_setup.py" models --provider local --base-url "http://127.0.0.1:1234/v1"
 
-# 探测推理运行时后端（CPU / CUDA / vLLM）并切换
+# 探测推理运行时后端（CPU / CUDA / Vulkan / vLLM）并切换
 & $py -X utf8 "$app\src\hub_setup.py" backends --config "$app\z_agenthub.json"
 & $py -X utf8 "$app\src\hub_setup.py" configure --config "$app\z_agenthub.json" --runtime-backend cpu
 & $py -X utf8 "$app\src\hub_setup.py" configure --config "$app\z_agenthub.json" --runtime-backend vllm `
@@ -197,7 +197,7 @@ $token = (Get-Content "$app\z_agenthub.json" -Raw -Encoding UTF8 | ConvertFrom-J
 
 ## 9. 构建安装包（开发者）
 
-前置工具：Inno Setup 7（默认 `C:\Tools\InnoSetup7\ISCC.exe`）、已编译的 `bin\ZAgentHub.Desktop.exe`、Lazarus/FPC（重编桌面端时使用）、内置 Python 运行时来源（默认 `R:\zWiki-LF\installer\stage\payload\runtime\python`）。
+前置工具：Inno Setup 6 或 7（默认 `C:\Tools\InnoSetup7\ISCC.exe`，不在默认路径时用 `-Iscc` 指定）、已编译的 `bin\ZAgentHub.Desktop.exe`、Lazarus/FPC（重编桌面端时使用）、内置 Python 运行时来源（默认 `R:\zWiki-LF\installer\stage\payload\runtime\python`）。
 
 ```powershell
 # 1. 重新生成桌面端（可选，脚本变更后必须）
@@ -206,13 +206,18 @@ $token = (Get-Content "$app\z_agenthub.json" -Raw -Encoding UTF8 | ConvertFrom-J
 # 2. 生成配套图标（确定性 Pillow 绘制，不使用 AI 生图）
 python installer\tools\make_companion_icons.py
 
-# 3. 组装 stage 并构建安装程序，输出到 dist\Z-AgentHub-Setup-1.1.2.exe
-powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1
+# 3. 组装 stage 并构建单个变体（cpu / vulkan / cuda），或一次构建三包
+powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1 -Variant cpu
+powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1 -AllVariants
+# 输出：dist\Z-AgentHub-Setup-1.1.3-win-cpu.exe / -win-vulkan.exe / -win-cuda.exe
 
 # 4. Linux 安装包（在 Linux 主机、仓库根目录执行；无需 Inno Setup）
-bash installer/build_linux.sh
-# 输出：dist/Z-AgentHub-Setup-1.1.2-linux.run
+bash installer/build_linux.sh --variant cpu        # 或 vulkan / cuda
+bash installer/build_linux.sh --all-variants
+# 输出：dist/Z-AgentHub-Setup-1.1.3-linux-cpu.run / -linux-vulkan.run / -linux-cuda.run
 ```
+
+> 变体构建默认使用 llama.cpp 官方 tag `b13723`（可用 `-LlamaTag` / `--llama-tag` 覆盖）；下载的资产缓存在 `installer/cache/llama/<tag>/`。Windows 使用 `win-cpu-x64`、`win-vulkan-x64`、`win-cuda-12.4-x64` + `cudart-win-cuda-12.4-x64`；Linux 使用 `ubuntu-x64`、`ubuntu-vulkan-x64`、`ubuntu-cuda-12.8-x64` + `cudart-ubuntu-cuda-12.8-x64`。
 
 构建脚本会：
 
@@ -220,7 +225,8 @@ bash installer/build_linux.sh
 - 复制 zWiki-LF 应用（排除旧的 `service.local.json`，避免携带构建机绝对路径）；
 - 复制内置 Python 运行时，并尝试离线安装 MarkItDown 文档转换依赖（失败时保留内置回退转换器并在构建日志中提示）；
 - 生成 `使用说明.html`（由本 Markdown 指南渲染）；
-- 调用 Inno Setup 7 编译安装程序，并输出体积与 SHA256；
+- 把对应变体的 llama.cpp 运行时解压到 `stage\runtime\llama\<variant>\`（只保留 `llama-server.exe` 与 DLL，附 `BUILD.txt` 与 `LICENSE-llama.cpp.txt`）；
+- 调用 Inno Setup 6/7 编译安装程序，并输出体积与 SHA256；
 - `installer/build_linux.sh` 在 Linux 上把 `src/`、`docs/`、`assets/`、`installer/linux/` 打包为 tar.gz 并拼接 bash 自解压头，输出 `dist/Z-AgentHub-Setup-<版本>-linux.run`。
 
 ## 10. 验证清单（本机隔离安装测试）
@@ -232,5 +238,5 @@ bash installer/build_linux.sh
 3. 运行模型配置向导的非交互路径与 `doctor` 诊断，确认未配置模型时为提醒而非失败；
 4. 通过桌面端自动启动（`Z_AGENTHUB_AUTOSTART=1`）验证 Hub、Wiki 拉起与退出时一并停止；
 5. 静默卸载，确认程序文件与快捷方式清理且用户数据目录保留；
-6. 推理运行时：控制台「推理运行时」页四张后端卡片显示正确可用性，切换 CPU / CUDA / vLLM 后配置写回且 `agent.backend_url` 指向对应后端，`/api/runtime/*` 鉴权与错误码符合预期；
-7. Linux 安装包在隔离目录解压安装，`z-agenthub --check` / `z-agenthub-doctor` 可用，`.desktop` 图标与启动器生成完整。
+6. 推理运行时：控制台「推理运行时」页五张后端卡片显示正确可用性，切换 CPU / CUDA / Vulkan / vLLM 后配置写回且 `agent.backend_url` 指向对应后端，`/api/runtime/*` 鉴权与错误码符合预期；
+7. Linux 安装包（cpu / vulkan / cuda 三变体）在隔离目录解压安装，`z-agenthub --check` / `z-agenthub-doctor` 可用，`.desktop` 图标、启动器与内置 `runtime/llama/<variant>/` 生成完整。

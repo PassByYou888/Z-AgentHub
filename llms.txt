@@ -6,7 +6,7 @@
 
 - Name: Z-AgentHub
 - Chinese name: Z 智能体应用中枢
-- Version: 1.1.2
+- Version: 1.1.3
 - Runtime: Python 3.10 or newer, core uses only the standard library
 - Desktop console: Lazarus 4.8 + FPC 3.2.2 native LCL GUI in desktop/ (one-click deploy/start/stop, live chat, logs, config editor)
 - License: MIT

@@ -12,7 +12,7 @@
 一个已经完成九阶段建设、可直接运行的成熟 Python 智能体运行时：内置完整智能体主循环、多模型 Provider 与中转站、图像多模态、多轮会话、任务编排、多智能体协作、MCP Server、鉴权与审计、评测与运营能力，同时原生提供 LingoFuse 服务端接口，供 Pascal、C++、C#、TypeScript、Go、Rust、Java、Python、Ruby、Dart、Nim、Elixir、Julia、Zig、Kotlin、R 等官方 Agent 客户端统一接入；并提供 Lazarus + FPC 原生桌面控制台，一键完成部署、启停、状态日志、实时对话与配置编辑。**工具接入语言侧，经 LingoFuse-Tools 的 `pascal_c_to_mcp` 已覆盖 26 种目标语言的 MCP 工具提供者生成**：Pascal、Python、C++、C#、Rust、Node.js、TypeScript、Go、Java、Kotlin、Ruby、Dart、Swift、Zig、Nim、VB.NET、Elixir、Erlang、Julia、R、Fortran、Lean 4、Gleam、MoonBit、V、Odin。内置 **RAG 信息支持子系统**：Word / PDF / HTML 等文档经微软开源 MarkItDown 转成 Markdown 后切块入库，以 BM25 + 向量混合检索为模型提供带编号出处的资料。
 
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
-![Version 1.1.2](https://img.shields.io/badge/version-1.1.2-0b6bcb)
+![Version 1.1.3](https://img.shields.io/badge/version-1.1.3-0b6bcb)
 ![Tests 252/252](https://img.shields.io/badge/tests-252%2F252-2e7d32)
 ![License MIT](https://img.shields.io/badge/license-MIT-yellow)
 ![MCP Languages 26](https://img.shields.io/badge/MCP%20languages-26-0b6bcb)
@@ -387,16 +387,16 @@ Z-AgentHub 内置对 llama.cpp（`llama-server`）的托管：把 282 个启动�
 
 配置段 `llama` 的完整字段、预设、合并优先级、兼容映射与接口细节见 [llama.cpp 运行时指南](docs/LLAMA_CPP_RUNTIME.md)。
 
-### 推理运行时后端（CPU / CUDA / vLLM）
+### 推理运行时后端（CPU / CUDA / Vulkan / vLLM）
 
-同一套 Hub、Agent 路由与控制台可在三种引擎间切换，配置在 `runtime` 段，保存即写回配置并原地重载：
+同一套 Hub、Agent 路由与控制台可在多种引擎间切换，配置在 `runtime` 段，保存即写回配置并原地重载：
 
-- **CPU / CUDA · llama.cpp**：复用 282 参数目录与 11 个预设，CPU 默认 `cpu-only`、CUDA 默认 `balanced`；支持 `runtime.cpu_binary` / `runtime.cuda_binary` 显式指定，也会自动识别 PATH 与常见内置运行时目录中的 CPU / CUDA / Vulkan 构建。
+- **CPU / CUDA / Vulkan · llama.cpp**：复用 282 参数目录与 11 个预设，CPU 默认 `cpu-only`、CUDA 与 Vulkan 默认 `balanced`；支持 `runtime.cpu_binary` / `runtime.cuda_binary` / `runtime.vulkan_binary` 显式指定，并优先自动发现安装包内置的 `runtime/llama/<cpu|vulkan|cuda>/` 运行时。
 - **vLLM**：`src/hub_runtime_backends.py` 托管 `vllm serve` 或 `python -m vllm.entrypoints.openai.api_server`，支持模型 id / 本地路径、端口、`served_model_name`、`dtype`、张量并行 `tensor_parallel_size`、流水线并行 `pipeline_parallel_size`、`gpu_memory_utilization`、`max_model_len`、`max_num_seqs`、`trust_remote_code`、`enforce_eager`、`quantization`、`extra_args`、`env` 与启动超时。
-- **自动选择**：`runtime.backend=auto` 按 `cuda → vllm → cpu` 取第一个可用后端；保存 CPU / CUDA / vLLM 时自动把 `agent.backend_url`、`agent.model`、`agent.api_key` 指向所选后端。
-- **控制台「推理运行时」视图**：四张后端卡片（AUTO / CPU / CUDA / VLLM）带可用性徽标与真实探测详情，vLLM 参数表单，保存并应用、启动 / 停止 / 重启、状态与日志面板，浅色与深色两套皮肤。
+- **自动选择**：`runtime.backend=auto` 按 `cuda → vulkan → vllm → cpu` 取第一个可用后端；保存任一后端时自动把 `agent.backend_url`、`agent.model`、`agent.api_key` 指向所选后端。
+- **控制台「推理运行时」视图**：五张后端卡片（AUTO / CPU / CUDA / VULKAN / VLLM）带可用性徽标与真实探测详情，vLLM 参数表单，保存并应用、启动 / 停止 / 重启、状态与日志面板，浅色与深色两套皮肤。
 - **接口与 CLI**：`/api/runtime/*`（backends / status / logs / config / select / start / stop / restart，写入类需 operator 权限）；`src/hub_runtime_backends.py` 与 `src/hub_setup.py backends|configure` 提供命令行入口；交互式配置向导与 `doctor` 均覆盖运行时后端。
-- **安装程序**：Windows（Inno Setup 7）与 Linux（自解压 `.run`）安装包均随 1.1.2 提供，安装后可在向导或控制台切换后端。
+- **安装程序**：Windows 与 Linux 各提供 **CPU / Vulkan / CUDA 三种内置运行时变体**（文件后缀 `-win-cpu/-win-vulkan/-win-cuda` 与 `-linux-cpu/-linux-vulkan/-linux-cuda`）。每个安装包已内置对应 llama.cpp `llama-server` 与依赖库（Windows CUDA 为 12.4，Linux CUDA 为 12.8），用户装完不用再下载接口，只需自行准备模型文件；安装后仍可在向导或控制台切换后端。
 
 完整字段、API、CLI、安装与排错见 [推理运行时后端指南](docs/RUNTIME_BACKENDS.md)。
 
@@ -454,13 +454,15 @@ pmmake pmmake.pms --build --mode=Release
 - 安装、模型配置、日常使用、数据目录、诊断命令、卸载保留策略与构建步骤详见 [Windows 一体化安装与使用指南](docs/INSTALL_GUIDE.md)。
 
 ```powershell
-# Windows 构建（需要已编译的 bin\ZAgentHub.Desktop.exe、内置 Python 运行时与 Inno Setup 7）
-powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1
-# 输出：dist\Z-AgentHub-Setup-1.1.2.exe
+# Windows 构建（需要已编译的 bin\ZAgentHub.Desktop.exe、内置 Python 运行时与 Inno Setup 6/7）
+powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1 -Variant cpu    # 或 vulkan / cuda
+powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1 -AllVariants   # 一次构建三包
+# 输出：dist\Z-AgentHub-Setup-1.1.3-win-cpu.exe（另有 -win-vulkan.exe / -win-cuda.exe）
 
 # Linux 构建（在 Linux 主机执行，输出自解压安装脚本）
-bash installer/build_linux.sh
-# 输出：dist/Z-AgentHub-Setup-1.1.2-linux.run
+bash installer/build_linux.sh --variant cpu    # 或 vulkan / cuda
+bash installer/build_linux.sh --all-variants   # 一次构建三包
+# 输出：dist/Z-AgentHub-Setup-1.1.3-linux-cpu.run（另有 -linux-vulkan.run / -linux-cuda.run）
 ```
 
 ## 目录结构
@@ -487,7 +489,7 @@ bash installer/build_linux.sh
 - [控制台设计系统](docs/DESIGN.md)
 - [本地 GPU 能力（绘画 / 图片判断）](docs/GPU_CAPABILITIES.md)
 - [RAG 信息支持系统指南](docs/RAG_GUIDE.md)
-- [推理运行时后端指南（CPU / CUDA / vLLM）](docs/RUNTIME_BACKENDS.md)
+- [推理运行时后端指南（CPU / CUDA / Vulkan / vLLM）](docs/RUNTIME_BACKENDS.md)
 - [一体化安装与使用指南（Windows / Linux）](docs/INSTALL_GUIDE.md)
 - [文档总目录](docs/README.md)
 - [English README](README_en.md)

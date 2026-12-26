@@ -680,7 +680,7 @@ begin
     case I of
       0: begin
         DrawTextL(CardR.Left + 18, CardR.Top + 14, 'Hub 版本', C_Muted, 12, False);
-        DrawTextL(CardR.Left + 18, CardR.Top + 44, '1.1.2', C_Text, 24, True);
+        DrawTextL(CardR.Left + 18, CardR.Top + 44, '1.1.3', C_Text, 24, True);
         DrawTextL(CardR.Left + 18, CardR.Top + 84, 'manifest schema v1', C_Muted, 12, False);
       end;
       1: begin
@@ -983,7 +983,7 @@ begin
 
   if FActivePage = 'overview' then
   begin
-    DrawPageHeader('总览', '本地中枢状态与快速入口 · Z-AgentHub 1.1.2', W);
+    DrawPageHeader('总览', '本地中枢状态与快速入口 · Z-AgentHub 1.1.3', W);
     DrawOverview;
   end
   else if FActivePage = 'chat' then

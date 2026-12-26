@@ -1,6 +1,6 @@
-# 推理运行时后端（CPU / CUDA / vLLM）
+# 推理运行时后端（CPU / CUDA / Vulkan / vLLM）
 
-Z-AgentHub 的后台模型不再绑定单一引擎：`runtime` 配置段让同一套 Hub、同一个 Agent 路由与同一个 Web 控制台在 **CPU llama.cpp**、**CUDA llama.cpp**、**vLLM（OpenAI 兼容服务）** 之间切换，也可以交给 **自动选择**。切换后 `agent.backend_url` / `agent.model` / `agent.api_key` 会同步指向所选后端，保存即生效（Hub 原地重载配置，无需手动重启）。
+Z-AgentHub 的后台模型不再绑定单一引擎：`runtime` 配置段让同一套 Hub、同一个 Agent 路由与同一个 Web 控制台在 **CPU llama.cpp**、**CUDA llama.cpp**、**Vulkan llama.cpp**、**vLLM（OpenAI 兼容服务）** 之间切换，也可以交给 **自动选择**。切换后 `agent.backend_url` / `agent.model` / `agent.api_key` 会同步指向所选后端，保存即生效（Hub 原地重载配置，无需手动重启）。Windows 与 Linux 安装包各提供 CPU / Vulkan / CUDA 三种内置 llama.cpp 运行时变体，装完即可探测到对应后端。
 
 相关文档：[llama.cpp 运行时指南](LLAMA_CPP_RUNTIME.md)（282 个参数目录、11 个预设、兼容翻译）、[安装指南](INSTALL_GUIDE.md)（Windows / Linux 安装程序）、[RAG 指南](RAG_GUIDE.md)。
 
@@ -10,24 +10,26 @@ Z-AgentHub 的后台模型不再绑定单一引擎：`runtime` 配置段让同�
 
 | 后端 id | 引擎 | 默认预设 / 启动方式 | 适用场景 |
 | --- | --- | --- | --- |
-| `auto` | 自动 | 按 `cuda → vllm → cpu` 取首个可用 | 不清楚机器适合哪种构建 |
+| `auto` | 自动 | 按 `cuda → vulkan → vllm → cpu` 取首个可用 | 不清楚机器适合哪种构建 |
 | `cpu` | llama.cpp CPU 构建 | `cpu-only` 预设 | 笔记本、无独显办公机、纯 CPU 服务器 |
 | `cuda` | llama.cpp CUDA 构建 | `balanced` 预设 | 单卡 / 多卡 NVIDIA GPU，低依赖 |
+| `vulkan` | llama.cpp Vulkan 构建 | `balanced` 预设 | AMD / Intel / NVIDIA 显卡与核显，跨平台通用 |
 | `vllm` | vLLM | `vllm serve <model>`，或 Python 模块方式（见 §2.2） | 多卡并行、高并发、连续批处理 |
 
-> 苹果芯片（Metal）与 Vulkan 构建的 llama.cpp 也属于 llama.cpp 家族：把可执行文件路径填进 `runtime.cpu_binary`（或 `llama.binary`）并在控制台选择 CPU 后端即可使用，参数仍走 llama.cpp 282 参数目录。
+> 苹果芯片（Metal）仍属于 llama.cpp 家族：把可执行文件路径填进 `runtime.cpu_binary`（或 `llama.binary`）并在控制台选择 CPU 后端即可使用。Vulkan 已是独立后端，可用 `runtime.vulkan_binary` 显式指定。
 
 ### 可执行文件怎么被发现
 
-CPU / CUDA 后端按以下顺序找 `llama-server`（Windows 为 `llama-server.exe`）：
+CPU / CUDA / Vulkan 后端按以下顺序找 `llama-server`（Windows 为 `llama-server.exe`）：
 
-1. `runtime.cpu_binary` / `runtime.cuda_binary`（显式覆盖，优先级最高）
-2. 环境变量 `Z_AGENTHUB_CPU_LLAMA_BINARY` / `Z_AGENTHUB_CUDA_LLAMA_BINARY`
-3. `llama.binary`、`llama.binary_candidates`
-4. `Z_AGENTHUB_LLAMA_BINARY`、`PATH`
-5. 常见安装位置（例如本机的 LM Studio 内置 llama.cpp 运行时目录，含 CPU / CUDA / Vulkan 多套构建）
+1. `runtime.cpu_binary` / `runtime.cuda_binary` / `runtime.vulkan_binary`（显式覆盖，优先级最高）
+2. 环境变量 `Z_AGENTHUB_CPU_LLAMA_BINARY` / `Z_AGENTHUB_CUDA_LLAMA_BINARY` / `Z_AGENTHUB_VULKAN_LLAMA_BINARY`
+3. **安装包内置运行时**：`<应用根目录>/runtime/llama/<cpu|cuda|vulkan>/llama-server[.exe]`
+4. `llama.binary`、`llama.binary_candidates`
+5. `Z_AGENTHUB_LLAMA_BINARY`、`PATH`
+6. 常见安装位置（例如本机的 LM Studio 内置 llama.cpp 运行时目录）
 
-分类规则：路径中带 `cuda` / `nvidia` 视为 CUDA 构建；不带 `cuda/vulkan/rocm/metal/sycl/opencl/hip/openvino/dml` 等加速词的视为 CPU 构建；CUDA 探测还会用 `llama-server --list-devices` 的 CUDA 设备输出兜底判断。同一目录存在多套 CUDA 构建时取版本号最新的一套。
+分类规则：路径中带 `cuda` / `nvidia` 视为 CUDA 构建，带 `vulkan` 视为 Vulkan 构建；不带 `cuda/vulkan/rocm/metal/sycl/opencl/hip/openvino/dml` 等加速词的视为 CPU 构建；CUDA / Vulkan 探测还会用 `llama-server --list-devices` 的设备输出兜底判断。Linux 上探测与启动会自动把二进制所在目录加入 `LD_LIBRARY_PATH`，因此内置 CUDA / Vulkan 的 `.so` 无需系统安装。
 
 vLLM 的发现顺序：`runtime.vllm.binary` → `runtime.vllm.python` → 环境变量 `Z_AGENTHUB_VLLM_PYTHON` → `PATH` 上的 `vllm` → 当前解释器 `sys.executable` → `PATH` 上的 `python3` / `python`。探测通过 `vllm --version` 或 `python -c "import vllm; print(vllm.__version__)"` 完成，结果缓存 60 秒。
 
@@ -41,12 +43,13 @@ vLLM 的发现顺序：`runtime.vllm.binary` → `runtime.vllm.python` → 环�
 
 | 字段 | 类型 | 默认 | 说明 |
 | --- | --- | --- | --- |
-| `backend` | string | `auto` | `auto` / `cpu` / `cuda` / `vllm`（支持别名） |
+| `backend` | string | `auto` | `auto` / `cpu` / `cuda` / `vulkan` / `vllm` 等 |
 | `cpu_binary` | string | `""` | CPU 版 `llama-server` 路径（留空自动探测） |
 | `cuda_binary` | string | `""` | CUDA 版 `llama-server` 路径（留空自动探测） |
+| `vulkan_binary` | string | `""` | Vulkan 版 `llama-server` 路径（留空自动探测） |
 | `apply_agent` | bool | `true` | 保存选择时同步改写 `agent` 路由 |
 
-- 别名：`gpu`→`cuda`、`llama.cpp` / `llama_cpp`→`cpu`、未知值回退 `auto`。
+- 别名：`gpu`→`cuda`、`vk` / `vulkan-llama`→`vulkan`、`llama.cpp` / `llama_cpp`→`cpu`、未知值回退 `auto`。
 - `apply_agent=true` 且选择非 `auto` 时，保存会把 `agent.provider` 设为 `local`，并让 `backend_url`、`model`、`api_key` 指向所选后端。
 
 ### 2.2 `runtime.vllm`
@@ -100,8 +103,9 @@ vllm serve <model> --host 127.0.0.1 --port 19210 [--tensor-parallel-size 2] [--g
 
 - 选 `cpu`：`llama.profile` 置为 `cpu-only`，`llama.enabled=true`，`llama-server` 使用 `runtime.cpu_binary`（或自动探测到的 CPU 构建）。
 - 选 `cuda`：`llama.profile` 置为 `balanced`（若原本是 `cpu-only` 或空），`llama.enabled=true`，使用 `runtime.cuda_binary`（或自动探测到的 CUDA 构建）。
+- 选 `vulkan`：规则同 CUDA，使用 `runtime.vulkan_binary`（或内置 / 自动探测到的 Vulkan 构建）。
 - 用户自定义预设（`llama.profiles` 中的自定义键）不会被强制改写。
-- `auto` 不改 `llama.profile`，但会优先选择 CUDA 构建；`/api/llama/*` 的 Manager 同样遵循 `runtime.backend` 的二进制与预设选择。
+- `auto` 不改 `llama.profile`，按 CUDA → Vulkan → CPU 选择 llama 构建；`/api/llama/*` 的 Manager 同样遵循 `runtime.backend` 的二进制与预设选择。
 
 ### 2.4 示例
 
@@ -137,7 +141,7 @@ vllm serve <model> --host 127.0.0.1 --port 19210 [--tensor-parallel-size 2] [--g
 控制台侧边栏「运行 → 推理运行时」（`#view=runtime&theme=light|dark`）提供：
 
 1. **顶部摘要**：当前选择、生效后端（`auto` 时显示自动解析结果）、运行状态、对话模型。
-2. **四张后端卡片**（单选）：`AUTO` / `CPU` / `CUDA` / `VLLM`，每张显示可用性徽标（可用 / 待配置模型 / 未探测 / 不可用）与真实探测详情；点击卡片即选中（不落盘）。
+2. **五张后端卡片**（单选）：`AUTO` / `CPU` / `CUDA` / `VULKAN` / `VLLM`，每张显示可用性徽标（可用 / 待配置模型 / 未探测 / 不可用）与真实探测详情；点击卡片即选中（不落盘）。
 3. **vLLM 参数表单**：选中 `VLLM` 时出现，可填模型 id、端口、张量并行卡数（TP）、显存占用比例、最大上下文长度。
 4. **保存并应用**：`POST /api/runtime/select`，写回 `z_agenthub.json` 并让 Hub 原地重载配置；`apply_agent=true` 时 `agent` 路由同步指向该后端。
 5. **启动 / 停止 / 重启**：`POST /api/runtime/start|stop|restart`，走与 llama.cpp 相同的子进程托管（状态文件 + 日志尾部 + `/health` 探活）。
@@ -160,7 +164,7 @@ vllm serve <model> --host 127.0.0.1 --port 19210 [--tensor-parallel-size 2] [--g
 | `POST /api/runtime/stop` | operator | 停止运行时（含 llama.cpp 与 vLLM） |
 | `POST /api/runtime/restart` | operator | 停止后重新启动 |
 
-- `select` 的 `backend` 可取值 `cpu` / `cuda` / `vllm` / `auto`；`start` 的 `timeout` 默认 900 秒。
+- `select` 的 `backend` 可取值 `cpu` / `cuda` / `vulkan` / `vllm` / `auto`；`start` 的 `timeout` 默认 900 秒。
 
 错误语义：参数不合法返回 `400`，后端不可用 / 未配置模型等返回 `409`，未知子路径返回 `404`。`/api/llama/*` 接口保持不变，仍可单独做参数规划、预设、兼容翻译与启停。
 
@@ -188,6 +192,7 @@ curl -X POST -H "Authorization: Bearer <operator-token>" -H "Content-Type: appli
 ```bash
 python src/hub_runtime_backends.py --config z_agenthub.json backends          # 探测后端（加 --no-probe 只按路径判断）
 python src/hub_runtime_backends.py --config z_agenthub.json select cpu        # 写回 CPU 后端
+python src/hub_runtime_backends.py --config z_agenthub.json select vulkan     # 写回 Vulkan 后端
 python src/hub_runtime_backends.py --config z_agenthub.json select vllm --vllm-model Qwen/Qwen2.5-7B-Instruct --vllm-port 19210 --vllm-python C:/vllm-env/Scripts/python.exe
 python src/hub_runtime_backends.py --config z_agenthub.json status            # 进程状态
 python src/hub_runtime_backends.py --config z_agenthub.json start             # 启动当前后端（--no-wait 立即返回）
@@ -221,15 +226,17 @@ python src/hub_setup.py configure --config z_agenthub.json \
 
 ## 6. 安装向导与打包
 
-- **Windows**：`installer/build_installer.ps1`（Inno Setup 7）生成 `dist/Z-AgentHub-Setup-1.1.2.exe`，安装后「模型与系统配置」快捷方式即调用 `hub_setup.py configure --interactive`，向导内可选运行时后端；「系统诊断」会显示运行时后端状态。
-- **Linux**：`installer/build_linux.sh` 生成自解压安装脚本 `dist/Z-AgentHub-Setup-1.1.2-linux.run`（bash 头 + tar.gz，内置 `install.sh` / 启动器 / `.desktop` 图标 / systemd 用户服务单元）。安装后运行 `z-agenthub-configure` 交互向导选择后端，或直接在控制台「推理运行时」页切换。详见 [安装指南](INSTALL_GUIDE.md)。
+- **Windows**：`installer/build_installer.ps1 -Variant cpu|vulkan|cuda`（或 `-AllVariants`，Inno Setup 6/7）生成 `dist/Z-AgentHub-Setup-1.1.3-win-<variant>.exe`。每个包在 `runtime/llama/<variant>/` 内置对应的 `llama-server.exe` 与 DLL（CUDA 为 12.4 构建 + CUDA 运行时 DLL），默认 tag `b13723`，可用 `-LlamaTag` 覆盖；资产缓存在 `installer/cache/llama/<tag>/`。
+- **Linux**：`installer/build_linux.sh --variant cpu|vulkan|cuda`（或 `--all-variants`）生成自解压 `dist/Z-AgentHub-Setup-1.1.3-linux-<variant>.run`，在 `runtime/llama/<variant>/` 内置 `llama-server` 与 `.so`（CUDA 为 12.8 构建 + CUDA 运行时库）。安装后运行 `z-agenthub-configure` 交互向导选择后端，或直接在控制台「推理运行时」页切换。详见 [安装指南](INSTALL_GUIDE.md)。
 
 ---
 
 ## 7. 故障排查
 
-- **CUDA 显示「不可用 · no_gpu」**：CUDA 构建找到了但没探测到 NVIDIA 显卡/驱动；检查驱动与 `nvidia-smi`，或先用 CPU 后端。
-- **CUDA 显示「不可用 · missing」**：未找到 CUDA 版 `llama-server`；用 `--cuda-binary` 或 `runtime.cuda_binary` 指定。
+- **CUDA 显示「不可用 · no_gpu」**：CUDA 构建找到了但没探测到 NVIDIA 显卡/驱动；检查驱动与 `nvidia-smi`，或改用 CPU / Vulkan 安装包。
+- **CUDA 显示「不可用 · missing」**：未找到 CUDA 版 `llama-server`；安装 CUDA 变体安装包，或用 `--cuda-binary` / `runtime.cuda_binary` 指定。
+- **Vulkan 显示「不可用 · no_gpu」**：Vulkan 构建已就绪但未探测到 Vulkan 设备；安装或更新显卡驱动后点「重新探测」，或改用 CPU 安装包。
+- **Vulkan 显示「不可用 · missing」**：未找到 Vulkan 版 `llama-server`；安装 Vulkan 变体安装包，或用 `--vulkan-binary` / `runtime.vulkan_binary` 指定。
 - **vLLM 显示「待配置模型」**：vLLM 已安装但 `runtime.vllm.model` 为空；在控制台 vLLM 表单或配置里填写模型 id / 本地路径。
 - **vLLM 显示「不可用 · missing」**：当前 Python 未安装 vLLM；`pip install vllm` 或把 `runtime.vllm.python` 指向已装 vLLM 的解释器。
 - **启动失败：`等待 /health 未通过`**：查看「后端日志」面板；常见原因是模型下载未完成、显存不足（调低 `gpu_memory_utilization` 或 `max_model_len`）或端口被占用。

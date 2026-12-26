@@ -131,7 +131,7 @@ object MainForm: TMainForm
     Height = 620
     Top = 96
     Width = 892
-    Caption = '系统概览 · Z-AgentHub 1.1.2'
+    Caption = '系统概览 · Z-AgentHub 1.1.3'
     ClientHeight = 620
     ClientWidth = 892
     ParentBackground = False
