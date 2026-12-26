@@ -27,6 +27,8 @@ flowchart LR
 | [RAG_GUIDE](RAG_GUIDE_en.md) | MarkItDown, hybrid retrieval, APIs, demos | RAG users and integrators |
 | [LLAMA_CPP_RUNTIME](LLAMA_CPP_RUNTIME_en.md) | Catalog, presets, compat, hosting, /api/llama | llama.cpp users and integrators |
 | [SEARCH_GUIDE](SEARCH_GUIDE_en.md) | Search plugins, AI rewrite, crawl, site search | AI Search users and integrators |
+| [ZSEARCH_STUDIO](ZSEARCH_STUDIO.md) | Desktop search tool, 11 plugins, filter, CLI | Desktop users and tool adopters |
+| [UI_DESIGN](UI_DESIGN.md) | Forms, controls, themes and screenshot craft | UI developers and reviewers |
 
 ## Minimum Verification Path
 
@@ -38,6 +40,7 @@ flowchart LR
 - Run `python demo/search/01_plugins_catalog.py` and read the [AI Search guide](SEARCH_GUIDE_en.md) for the search pipeline.
 - Run `python src/llama_cli.py plan --model <model> --profile balanced` to build a llama.cpp launch plan, and read the [llama.cpp runtime guide](LLAMA_CPP_RUNTIME_en.md) for the parameter system.
 - Read the desktop console guide and build/run `bin\ZAgentHub.Desktop.exe` with `pmmake pmmake.pms --build --mode=Release`.
+- Run the native search tool `bin\zsearch.exe` and read [ZSearch Studio](ZSEARCH_STUDIO.md) for the desktop search loop and CLI.
 
 ## Related Entries
 

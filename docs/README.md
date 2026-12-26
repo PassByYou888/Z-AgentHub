@@ -28,6 +28,8 @@ flowchart LR
 | [RAG_GUIDE](RAG_GUIDE.md) | 文档转 Markdown、切块向量化、混合检索、接口与 Demo | RAG 使用者、API 接入方 |
 | [LLAMA_CPP_RUNTIME](LLAMA_CPP_RUNTIME.md) | 参数目录、预设、兼容翻译、进程托管与 /api/llama 接口 | llama.cpp 使用者、API 接入方 |
 | [SEARCH_GUIDE](SEARCH_GUIDE.md) | 自研搜索插件、AI 改写、边搜边爬、站点深搜与接口 | AI 搜索使用者、API 接入方 |
+| [ZSEARCH_STUDIO](ZSEARCH_STUDIO.md) | 原生桌面搜索工具、11 插件、反馈过滤与 CLI | 桌面用户、工具传播使用者 |
+| [UI_DESIGN](UI_DESIGN.md) | ZSearch Studio 窗体、控件、主题与截图工艺 | 界面开发者、视觉复验者 |
 
 ## 最小验证路径
 
@@ -39,6 +41,7 @@ flowchart LR
 - 运行 `python demo/search/01_plugins_catalog.py` 查看 11 个自研搜索插件，阅读 [AI 搜索指南](SEARCH_GUIDE.md) 了解搜索全链路。
 - 运行 `python src/llama_cli.py plan --model <模型名> --profile balanced` 生成 llama.cpp 启动规划，阅读 [llama.cpp 运行时指南](LLAMA_CPP_RUNTIME.md) 了解参数体系。
 - 阅读原生桌面控制台文档，使用 `pmmake pmmake.pms --build --mode=Release` 构建并运行 `bin\ZAgentHub.Desktop.exe`。
+- 运行原生搜索工具 `bin\zsearch.exe`，阅读 [ZSearch Studio 说明](ZSEARCH_STUDIO.md) 了解桌面搜索闭环与 CLI。
 
 ## 相关入口
 
