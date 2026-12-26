@@ -30,8 +30,8 @@
   };
 
   const THEME_KEY = "z_agenthub_theme";
-  const THEME_CHOICES = ["system", "light", "dark"];
-  const darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  // Two skins only: light and dark. No "follow system" mode.
+  const THEME_CHOICES = ["light", "dark"];
 
   function el(tag, attrs, ...children) {
     const node = document.createElement(tag);
@@ -91,15 +91,12 @@
       const saved = window.localStorage.getItem(THEME_KEY);
       if (THEME_CHOICES.includes(saved)) return saved;
     } catch (err) { /* storage may be unavailable */ }
-    return "system";
+    return "light";
   }
 
   function applyTheme(preference, preview) {
-    const pref = THEME_CHOICES.includes(preference) ? preference : "system";
-    const resolved = pref === "system"
-      ? (darkQuery && darkQuery.matches ? "dark" : "light")
-      : pref;
-    document.documentElement.setAttribute("data-theme", resolved);
+    const pref = THEME_CHOICES.includes(preference) ? preference : "light";
+    document.documentElement.setAttribute("data-theme", pref);
     for (const btn of document.querySelectorAll(".theme-opt")) {
       btn.setAttribute("aria-checked", String(btn.dataset.themeChoice === pref));
     }
@@ -1048,26 +1045,36 @@
     $("weaver-wiki-search-btn").disabled = disabled;
   }
 
+  function fileGlyph() {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5");
+    svg.appendChild(path);
+    return svg;
+  }
+
   function renderWeaverFiles() {
     const box = clear($("weaver-file-list"));
     const files = state.weaverFiles || [];
     for (const file of files) {
-      box.appendChild(el("div", { className: "item-row weaver-row" },
-        el("div", { className: "item-main" },
-          el("div", { className: "item-title file-chip", text: file.name }),
-          el("div", { className: "item-sub", text: formatBytes(file.size) })
+      box.appendChild(el("div", { className: "file-item" },
+        el("span", { className: "file-icon", "aria-hidden": "true" }, fileGlyph()),
+        el("div", { className: "file-main" },
+          el("div", { className: "file-name", text: file.name }),
+          el("div", { className: "file-size", text: formatBytes(file.size) })
         ),
-        el("div", { className: "item-actions" },
-          el("button", {
-            type: "button",
-            className: "ghost small-btn",
-            text: "移除",
-            onClick: () => {
-              state.weaverFiles = (state.weaverFiles || []).filter((f) => f !== file);
-              renderWeaverFiles();
-            },
-          })
-        )
+        el("button", {
+          type: "button",
+          className: "ghost small-btn",
+          text: "移除",
+          "aria-label": "移除 " + file.name,
+          onClick: () => {
+            state.weaverFiles = (state.weaverFiles || []).filter((f) => f !== file);
+            renderWeaverFiles();
+          },
+        })
       ));
     }
   }
@@ -1087,21 +1094,24 @@
     const citationMap = {};
     for (const item of citations || []) citationMap[item.chunk_id] = item.ref;
     if (!hits.length) {
-      box.appendChild(el("p", { className: "muted", text: "没有命中任何分块。请确认文档已入库，或换一个检索关键词。" }));
+      box.appendChild(emptyState("没有命中任何分块", "请确认文档已入库，或换一个检索关键词；也可以点右侧「上传文档」把资料喂进知识库。"));
       return;
     }
-    for (const hit of hits) {
+    hits.forEach((hit, index) => {
       const ref = citationMap[hit.chunk_id];
-      const title = (ref ? ("[" + ref + "] ") : "") + (hit.title || hit.doc_id || "未命名文档");
+      const title = hit.title || hit.doc_id || "未命名文档";
       const score = hit.score !== undefined && hit.score !== null ? Number(hit.score).toFixed(3) : "—";
-      box.appendChild(el("div", { className: "item-row weaver-row" },
-        el("div", { className: "item-main" },
-          el("div", { className: "item-title" }, title + " ", badge("score " + score, "info")),
-          el("div", { className: "item-sub", text: (hit.source || "") + (hit.heading ? (" › " + hit.heading) : "") }),
-          el("div", { className: "hit-snippet", text: hit.text || "" })
-        )
+      const source = [(hit.doc_id || ""), (hit.source || ""), (hit.heading ? ("› " + hit.heading) : "")].filter(Boolean).join(" · ");
+      box.appendChild(el("div", { className: "hit-card" },
+        el("div", { className: "hit-head" },
+          el("span", { className: "hit-rank", text: ref ? ("[" + ref + "]") : String(index + 1) }),
+          el("span", { className: "hit-title", text: title }),
+          el("span", { className: "hit-score", text: "相关度 " + score })
+        ),
+        source ? el("div", { className: "hit-source", text: source }) : null,
+        el("div", { className: "hit-snippet", text: hit.text || "" })
       ));
-    }
+    });
   }
 
   function renderUploadResult(results, errors) {
@@ -1238,14 +1248,23 @@
     try {
       if (ask) {
         const res = await request("/api/rag/ask", { method: "POST", body: { question: q } });
+        const card = el("div", { className: "answer-card" },
+          el("div", { className: "answer-head" }, el("span", { className: "answer-tag", text: "RAG 回答" }), el("span", { className: "muted small", text: q })),
+          el("div", { className: "answer-text", text: res.answer || "（模型没有给出回答）" }),
+          el("p", { className: "answer-meta", text: "模型：" + (res.model || "—") + " · 检索模式：" + (res.retrieval_mode || "—") + " · 引用分块 " + ((res.hits || []).length) + " 条" + (res.degraded ? (" · 降级：" + res.degraded) : "") })
+        );
         clear(answerBox);
-        answerBox.appendChild(el("div", { className: "answer-text", text: res.answer || "（模型没有给出回答）" }));
-        answerBox.appendChild(el("p", { className: "inline-note", text: "模型：" + (res.model || "—") + " · 检索模式：" + (res.retrieval_mode || "—") + (res.degraded ? (" · 降级：" + res.degraded) : "") }));
+        answerBox.appendChild(card);
         renderHits(hitsBox, res.hits || [], res.citations || []);
       } else {
         const res = await request("/api/rag/search", { method: "POST", body: { query: q } });
+        const card = el("div", { className: "answer-card" },
+          el("div", { className: "answer-head" }, el("span", { className: "answer-tag", text: "检索结果" }), el("span", { className: "muted small", text: q })),
+          el("p", { className: "answer-note", text: "命中 " + (res.count || 0) + " 条分块" })
+        );
+        card.appendChild(el("p", { className: "answer-meta", text: "检索模式：" + (res.retrieval_mode || "—") + " · 耗时 " + (res.elapsed_ms ?? "—") + " ms" + (res.degraded ? (" · 降级：" + res.degraded) : "") }));
         clear(answerBox);
-        answerBox.appendChild(el("p", { className: "inline-note", text: "命中 " + (res.count || 0) + " 条 · 检索模式：" + (res.retrieval_mode || "—") + " · 耗时 " + (res.elapsed_ms ?? "—") + " ms" + (res.degraded ? (" · 降级：" + res.degraded) : "") }));
+        answerBox.appendChild(card);
         renderHits(hitsBox, res.hits || [], []);
       }
     } catch (err) {
@@ -1259,27 +1278,40 @@
 
   function renderWeaverDocs() {
     const box = clear($("weaver-doc-list"));
+    const countEl = $("weaver-doc-count");
     const wiki = ((state.weaver || {}).weaver || {}).wiki || {};
     const wikiReady = Boolean(wiki.enabled && wiki.connected);
     const filter = ($("weaver-doc-filter").value || "").trim().toLowerCase();
-    const docs = (state.weaverDocuments || []).filter((doc) => {
+    const allDocs = state.weaverDocuments || [];
+    const docs = allDocs.filter((doc) => {
       if (!filter) return true;
       const haystack = [doc.title, doc.source, doc.doc_id, (doc.tags || []).join(" ")].join(" ").toLowerCase();
       return haystack.indexOf(filter) >= 0;
     });
+    if (countEl) {
+      countEl.textContent = filter
+        ? ("共 " + allDocs.length + " 篇已入库 · 匹配 " + docs.length + " 篇")
+        : ("共 " + allDocs.length + " 篇已入库");
+    }
     if (!docs.length) {
-      box.appendChild(el("p", { className: "muted", text: "没有匹配的文档。可以上传文档或摄取本地路径，也可以先同步 Wiki 页面。" }));
+      if (allDocs.length) {
+        box.appendChild(emptyState("没有匹配的文档", "换个关键词，或清空上方的筛选框查看全部已入库文档。"));
+      } else {
+        box.appendChild(emptyState("知识库还是空的", "从右侧「上传文档」投入第一批资料，或用「本地路径摄取」批量导入已有文档；也可以先同步 Wiki 页面。"));
+      }
       return;
     }
     for (const doc of docs) {
-      const tags = el("div", { className: "tag-list" }, (doc.tags || []).map((tag) => el("span", { className: "tag", text: tag })));
-      box.appendChild(el("div", { className: "item-row weaver-row" },
-        el("div", { className: "item-main" },
-          el("div", { className: "item-title", text: doc.title || doc.doc_id }),
-          el("div", { className: "item-sub", text: doc.doc_id + " · " + (doc.source || "") + " · " + (doc.converter || "") + " · " + (doc.chunk_count ?? 0) + " 块 · " + (doc.chars ?? 0) + " 字" }),
+      const tags = (doc.tags || []).length
+        ? el("div", { className: "tag-list" }, (doc.tags || []).map((tag) => el("span", { className: "tag", text: tag })))
+        : null;
+      box.appendChild(el("div", { className: "doc-card" },
+        el("div", { className: "doc-main" },
+          el("div", { className: "doc-title", text: doc.title || doc.doc_id }),
+          el("div", { className: "doc-meta", text: [doc.source, doc.converter, (doc.chunk_count ?? 0) + " 块", (doc.chars ?? 0) + " 字"].filter(Boolean).join(" · ") }),
           tags
         ),
-        el("div", { className: "item-actions" },
+        el("div", { className: "doc-actions" },
           el("button", { type: "button", className: "ghost small-btn", text: "查看 MD", onClick: () => showWeaverDoc(doc.doc_id) }),
           el("button", {
             type: "button",
@@ -1304,14 +1336,12 @@
       const res = await request("/api/rag/documents/" + encodeURIComponent(docId) + "?max_chars=6000");
       const doc = res.document || {};
       clear(box);
-      box.appendChild(el("div", { className: "item-row weaver-row" },
-        el("div", { className: "item-main" },
-          el("div", { className: "item-title", text: doc.title || docId }),
-          el("div", { className: "item-sub", text: "doc_id=" + docId + " · " + (doc.converter || "") + " · 共 " + (res.markdown_chars ?? 0) + " 字符" + (res.truncated ? "（以下为前 6000 字符预览）" : "") })
+      box.appendChild(el("div", { className: "detail-head" },
+        el("div", { className: "doc-main" },
+          el("div", { className: "doc-title", text: doc.title || docId }),
+          el("div", { className: "doc-meta", text: "doc_id=" + docId + " · " + (doc.converter || "") + " · 共 " + (res.markdown_chars ?? 0) + " 字符" + (res.truncated ? "（以下为前 6000 字符预览）" : "") })
         ),
-        el("div", { className: "item-actions" },
-          el("button", { type: "button", className: "ghost small-btn", text: "关闭", onClick: () => { box.hidden = true; clear(box); } })
-        )
+        el("button", { type: "button", className: "ghost small-btn", text: "关闭", onClick: () => { box.hidden = true; clear(box); } })
       ));
       box.appendChild(el("pre", { className: "markdown-preview", text: res.markdown || "（没有可预览的 Markdown 内容）" }));
     } catch (err) {
@@ -1506,9 +1536,8 @@
     { id: "weaver", label: "知识织机", hint: "上传文档、RAG 检索与 Wiki 同步", run: () => switchView("weaver") },
     { id: "system", label: "系统与安全", hint: "部署配置、检查点、原始数据", run: () => switchView("system") },
     { id: "refresh", label: "刷新数据", hint: "重新读取健康、清单、任务与会话", run: () => loadAll().then(() => toast("已刷新")) },
-    { id: "theme-system", label: "主题：跟随系统", hint: "深浅色跟随操作系统设置", run: () => setThemeFromUi("system") },
-    { id: "theme-light", label: "主题：浅色", hint: "始终使用浅色", run: () => setThemeFromUi("light") },
-    { id: "theme-dark", label: "主题：深色", hint: "始终使用深色", run: () => setThemeFromUi("dark") },
+    { id: "theme-light", label: "主题：浅色", hint: "切换到浅色界面", run: () => setThemeFromUi("light") },
+    { id: "theme-dark", label: "主题：深色", hint: "切换到深色界面", run: () => setThemeFromUi("dark") },
     { id: "logout", label: "退出登录", hint: "清除当前标签页的访问令牌", run: () => logout("") },
   ];
   const palette = { open: false, index: 0, items: [], returnFocus: null };
@@ -1516,7 +1545,7 @@
   function setThemeFromUi(choice) {
     state.pendingTheme = "";
     applyTheme(choice);
-    toast(choice === "system" ? "主题已设为跟随系统" : (choice === "light" ? "主题已设为浅色" : "主题已设为深色"));
+    toast(choice === "dark" ? "主题已切换为深色" : "主题已切换为浅色");
   }
 
   function renderPalette(query) {
@@ -1805,11 +1834,6 @@
   async function boot() {
     consumeLaunchHash();
     applyTheme(state.pendingTheme || readThemePreference(), Boolean(state.pendingTheme));
-    if (darkQuery && darkQuery.addEventListener) {
-      darkQuery.addEventListener("change", () => {
-        if (!state.pendingTheme && readThemePreference() === "system") applyTheme("system");
-      });
-    }
     initEvents();
     initWeaverEvents();
     initPalette();
