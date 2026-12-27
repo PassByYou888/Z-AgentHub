@@ -9,6 +9,7 @@ uses
   cthreads,
   {$ENDIF}
   Interfaces, Forms, ZAgentHub.Desktop.Main;
+{$R *.res}
 
 begin
   RequireDerivedFormResource := True;
