@@ -501,6 +501,25 @@ def _normalize_risk(value: Any) -> str:
     return risk if risk in ("read", "write", "execute") else "execute"
 
 
+_ENV_PLACEHOLDER_RE = re.compile(
+    r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}|%([A-Za-z_][A-Za-z0-9_]*)%"
+)
+
+
+def _expand_env_value(value: Any) -> str:
+    """Expand ``env:VAR``, ``${VAR}`` and ``%VAR%`` in MCP config fields."""
+    text = str(value or "")
+    stripped = text.strip()
+    if stripped.startswith("env:"):
+        return os.environ.get(stripped[4:].strip(), "")
+
+    def replace(match: "re.Match[str]") -> str:
+        name = match.group(1) or match.group(2) or ""
+        return os.environ.get(name, "")
+
+    return _ENV_PLACEHOLDER_RE.sub(replace, text)
+
+
 def add_stdio_mcp_tools(
     registry: ToolRegistry,
     server: Dict[str, Any],
@@ -520,22 +539,25 @@ def add_stdio_mcp_tools(
     }
     command_value = server.get("command")
     if isinstance(command_value, list):
-        command = [str(c) for c in command_value]
+        command = [_expand_env_value(c) for c in command_value]
     elif isinstance(command_value, str) and command_value.strip():
-        command = [command_value.strip()]
+        command = [_expand_env_value(command_value.strip())]
     else:
         info["error"] = "MCP 配置缺少 command"
         return info
     extra_args = server.get("args")
     if isinstance(extra_args, list):
-        command.extend(str(a) for a in extra_args)
+        command.extend(_expand_env_value(a) for a in extra_args)
+    if not command or not str(command[0]).strip():
+        info["error"] = "MCP 配置的 command 展开后为空（检查环境变量占位符）"
+        return info
     env = server.get("env") if isinstance(server.get("env"), dict) else {}
-    env = {str(k): str(v) for k, v in env.items()}
-    cwd = server.get("cwd")
+    env = {str(k): _expand_env_value(v) for k, v in env.items()}
+    cwd = _expand_env_value(server.get("cwd") or "")
     if cwd and base_dir is not None and not Path(cwd).is_absolute():
         cwd = str((base_dir / cwd).resolve())
     timeout_s = float(server.get("timeout_s") or 30)
-    client = StdioMCPClient(command, env=env, cwd=cwd, timeout_s=timeout_s)
+    client = StdioMCPClient(command, env=env, cwd=(cwd or None), timeout_s=timeout_s)
     try:
         client.initialize()
         tools = client.list_tools()
@@ -561,10 +583,7 @@ def add_stdio_mcp_tools(
 
 
 def _header_value(value: Any) -> str:
-    text = str(value or "")
-    if text.startswith("env:"):
-        return os.environ.get(text[4:].strip(), "")
-    return text
+    return _expand_env_value(value)
 
 
 def add_http_mcp_tools(

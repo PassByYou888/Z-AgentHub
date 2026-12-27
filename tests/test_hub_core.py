@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import threading
@@ -360,6 +361,74 @@ for line in sys.stdin:
         })
         self.assertFalse(info["ok"])
         self.assertIn("error", info)
+
+    def test_stdio_mcp_expands_env_placeholders(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            script = self._make_server(root)
+            old = {k: os.environ.get(k) for k in ("MOCK_MCP_PY", "MOCK_MCP_DIR", "MOCK_MCP_FLAG")}
+            os.environ["MOCK_MCP_PY"] = sys.executable
+            os.environ["MOCK_MCP_DIR"] = str(root)
+            os.environ["MOCK_MCP_FLAG"] = "utf8"
+            registry = ToolRegistry()
+            info = add_stdio_mcp_tools(registry, {
+                "id": "mock-env",
+                "language": "python",
+                "command": "${MOCK_MCP_PY}",
+                "args": ["-X", "%MOCK_MCP_FLAG%", "${MOCK_MCP_DIR}/mock_mcp.py", "--probe", "%MOCK_MCP_DIR%"],
+                "cwd": "${MOCK_MCP_DIR}",
+                "env": {"MOCK_FLAG": "${MOCK_MCP_FLAG}"},
+                "risk": "read",
+                "timeout_s": 10,
+            })
+            try:
+                self.assertTrue(info["ok"], info)
+                self.assertIn("mcp__mock-env__echo", registry.names())
+                called = registry.call("mcp__mock-env__echo", {"text": "expanded"})
+                self.assertTrue(called["ok"], called)
+                self.assertEqual(called["result"], "expanded")
+            finally:
+                if info.get("client") is not None:
+                    info["client"].close()
+                for k, v in old.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
+
+            empty = ToolRegistry()
+            os.environ.pop("MOCK_MCP_PY", None)
+            missing = add_stdio_mcp_tools(empty, {
+                "id": "missing-env",
+                "command": "${MOCK_MCP_PY}",
+                "args": ["--stdio"],
+            })
+            self.assertFalse(missing["ok"])
+            self.assertIn("展开后为空", missing["error"])
+
+    def test_stdio_mcp_env_whole_field(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._make_server(root)
+            old = os.environ.get("MOCK_MCP_PY")
+            os.environ["MOCK_MCP_PY"] = sys.executable
+            registry = ToolRegistry()
+            info = add_stdio_mcp_tools(registry, {
+                "id": "mock-env-prefix",
+                "command": "env:MOCK_MCP_PY",
+                "args": ["-X", "utf8", str(root / "mock_mcp.py")],
+                "timeout_s": 10,
+            })
+            try:
+                self.assertTrue(info["ok"], info)
+                self.assertIn("mcp__mock-env-prefix__echo", registry.names())
+            finally:
+                if info.get("client") is not None:
+                    info["client"].close()
+                if old is None:
+                    os.environ.pop("MOCK_MCP_PY", None)
+                else:
+                    os.environ["MOCK_MCP_PY"] = old
 
 
 class MockMcpHttpHandler(BaseHTTPRequestHandler):
