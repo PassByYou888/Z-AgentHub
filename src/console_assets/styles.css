@@ -9,26 +9,26 @@
   color-scheme: light;
 
   /* surface roles (4 levels: bg -> surface -> surface-2 -> surface-3) */
-  --bg: #F3F5F9;
+  --bg: #F3F5FB;
   --surface: #FFFFFF;
-  --surface-2: #F7F9FC;
-  --surface-3: #EDF1F6;
+  --surface-2: #F1F4FA;
+  --surface-3: #E4EAF5;
   --sidebar: #FBFCFE;
   --border: #D8E0EA;
   --border-control: #7C8CA3;
 
   /* text roles */
-  --text: #16202E;
-  --text-2: #334155;
+  --text: #0F172A;
+  --text-2: #5C6B82;
   --muted: #52627A;
   --placeholder: #64748B;
-  --disabled-bg: #EDF1F6;
+  --disabled-bg: #E4EAF5;
   --disabled-text: #5D6B7F;
 
   /* accent + states */
-  --accent: #0F6CBD;
-  --accent-hover: #0C5A9E;
-  --accent-soft: #E3F0FB;
+  --accent: #4338CA;
+  --accent-hover: #3730A3;
+  --accent-soft: #EEF2FF;
   --on-accent: #FFFFFF;
   --success: #15803D;
   --success-soft: #E9F7EE;
@@ -37,17 +37,17 @@
   --danger: #B42318;
   --danger-soft: #FCE8E8;
   --on-danger: #FFFFFF;
-  --info: #0F6CBD;
-  --info-soft: #E3F0FB;
+  --info: #4338CA;
+  --info-soft: #EEF2FF;
 
   /* interaction + overlay roles */
-  --focus: #0F6CBD;
+  --focus: #4338CA;
   --hover: #E9F0F8;
   --selection: #D6E8F8;
   --scrim: rgba(15, 23, 42, 0.45);
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.08);
   --shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
-  --toast-bg: #16202E;
+  --toast-bg: #0F172A;
   --toast-text: #F8FAFC;
 
   /* type scale (6 steps) */
@@ -77,22 +77,22 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0B121D;
-  --surface: #131D2C;
-  --surface-2: #1A2638;
-  --surface-3: #23324A;
+  --bg: #0B1120;
+  --surface: #111A2E;
+  --surface-2: #17233C;
+  --surface-3: #1F2D48;
   --sidebar: #0F1826;
   --border: #27374C;
   --border-control: #6B7F99;
-  --text: #F1F5FA;
-  --text-2: #CBD5E1;
+  --text: #E6EEF9;
+  --text-2: #94A3B8;
   --muted: #9EAEC2;
   --placeholder: #8C9DB3;
   --disabled-bg: #1A2434;
   --disabled-text: #8494AA;
-  --accent: #5AB9F8;
-  --accent-hover: #86CDFB;
-  --accent-soft: #123A57;
+  --accent: #818CF8;
+  --accent-hover: #A5B4FC;
+  --accent-soft: #1E2A4F;
   --on-accent: #08131F;
   --success: #4ADE80;
   --success-soft: #0F3320;
@@ -101,8 +101,8 @@
   --danger: #F87171;
   --danger-soft: #3B1A1F;
   --on-danger: #2A0E10;
-  --info: #5AB9F8;
-  --info-soft: #123A57;
+  --info: #818CF8;
+  --info-soft: #1E2A4F;
   --focus: #7DD3FC;
   --hover: #1E2C42;
   --selection: #1B4363;
