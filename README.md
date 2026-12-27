@@ -534,6 +534,28 @@ bash installer/build_linux.sh --all-variants   # 一次构建三包
 - RAG 文档转换可选依赖 MarkItDown（`pip install "markitdown[all]"`）；不安装时使用内置转换器，核心运行时仍只依赖标准库。
 - 本仓库不携带模型权重、API Key 与第三方服务账号。
 
+## Z 系工具体系与仓库互链
+
+- 工具体系底座：Z-AgentHub（含 Z-AgentHub RAG 信息支持子系统）。
+- 依赖 Z-AgentHub 的工具：Z-AgentHub RAG、Z-AgentChat、ZSearch Studio、zWiki-LF。
+- 层级关系：Z-AgentChat 是最高层应用；其下为中间层 ZSearch Studio；底座为 Z-AgentHub（含 RAG）。
+- 检索链路：Z-AgentChat 触发搜索时，把搜索请求转给 ZSearch Studio；ZSearch Studio 按当前环境决定是否检索 zWiki-LF，并同时把查询转给 Z-AgentHub RAG。
+- 本仓库定位：本仓库是 Z 系工具体系的总底座；Z-AgentHub RAG 信息支持子系统位于本仓库内，Z-AgentChat、ZSearch Studio、zWiki-LF 均依赖本仓库。
+
+### 其他 Z 系工具仓库
+
+- Z-Studio Desktop：https://github.com/PassByYou888/Z-Studio
+- Z-AgentChat：https://github.com/PassByYou888/Z-AgentChat
+- ZSearch Studio：https://github.com/PassByYou888/ZSearch-Studio
+- Z-MediaStudio：https://github.com/PassByYou888/Z-MediaStudio
+- Z.ImLang Studio：https://github.com/PassByYou888/Z-ImLang
+- zCaption Studio（zCaption-LF）：https://github.com/PassByYou888/zCaption-LF
+- zWiki-LF：https://github.com/PassByYou888/zWiki-LF
+- zFileTunnel-LF：https://github.com/PassByYou888/zFileTunnel-LF
+- Z-Snap：https://github.com/PassByYou888/Z-Snap
+- zSDCPP-LF（zSDStudio）：https://github.com/PassByYou888/zSDCPP-LF
+- zShell（远程执行工作室）：https://github.com/PassByYou888/zShell
+
 ## 项目统计
 
 ### 技术体系构成
