@@ -543,9 +543,11 @@ class HubConfig:
             raw_backend = "cuda"
         if raw_backend in ("llama", "llama.cpp", "llama_cpp"):
             raw_backend = "cpu"
-        if raw_backend not in ("auto", "cpu", "cuda", "vllm"):
+        if raw_backend in ("vk", "vulkan-llama", "vulkan_llama"):
+            raw_backend = "vulkan"
+        if raw_backend not in ("auto", "cpu", "cuda", "vulkan", "vllm"):
             raise HubConfigError(
-                f"runtime.backend 不支持：{self.runtime.get('backend')}；可选 auto/cpu/cuda/vllm"
+                f"runtime.backend 不支持：{self.runtime.get('backend')}；可选 auto/cpu/cuda/vulkan/vllm"
             )
         self.runtime["backend"] = raw_backend
         if not isinstance(self.runtime.get("vllm"), dict):
